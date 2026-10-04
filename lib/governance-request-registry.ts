@@ -24,6 +24,8 @@ import type { AgentRole } from '@/types/agent'
 const AIMAESTRO_DIR = getStateDir()
 const REQUESTS_FILE = path.join(AIMAESTRO_DIR, 'governance-requests.json')
 
+import { resealFile } from '@/lib/identity-seal'
+
 /** Ensure ~/.aimaestro directory exists */
 function ensureAimaestroDir() {
   if (!fs.existsSync(AIMAESTRO_DIR)) {
@@ -83,6 +85,8 @@ export function saveGovernanceRequests(file: GovernanceRequestsFile): void {
   const tmpFile = REQUESTS_FILE + `.tmp.${process.pid}`
   fs.writeFileSync(tmpFile, JSON.stringify(file, null, 2), 'utf-8')
   fs.renameSync(tmpFile, REQUESTS_FILE)
+  // TRDD-W4MTW35A: reseal the legitimate write.
+  resealFile(REQUESTS_FILE)
 }
 
 /**

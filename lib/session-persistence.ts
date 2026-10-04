@@ -15,6 +15,8 @@ export interface PersistedSession {
 const PERSISTENCE_DIR = getStateDir()
 const SESSIONS_FILE = path.join(PERSISTENCE_DIR, 'sessions.json')
 
+import { resealFile, unsealFile } from '@/lib/identity-seal'
+
 /**
  * Ensure the persistence directory exists
  */
@@ -57,6 +59,8 @@ export function savePersistedSessions(sessions: PersistedSession[]) {
     const tmpPath = SESSIONS_FILE + '.tmp.' + process.pid
     fs.writeFileSync(tmpPath, data, 'utf-8')
     fs.renameSync(tmpPath, SESSIONS_FILE)
+    // TRDD-W4MTW35A: sessions.json remaps session -> agent, i.e. an identity remap.
+    resealFile(SESSIONS_FILE)
 
     return true
   } catch (error) {
@@ -121,6 +125,9 @@ export function clearPersistedSessions() {
   try {
     if (fs.existsSync(SESSIONS_FILE)) {
       fs.unlinkSync(SESSIONS_FILE)
+      // TRDD-W4MTW35A: the deletion is legitimate — record the absence so verify()
+      // does not read it as tampering.
+      unsealFile(SESSIONS_FILE)
     }
     return true
   } catch (error) {

@@ -185,6 +185,8 @@ const HOSTS_ENV_VAR = 'AIMAESTRO_HOSTS'
 // Use user's home directory for hosts.json - shared across all projects
 const HOSTS_CONFIG_PATH = statePath('hosts.json')
 
+import { resealFile } from '@/lib/identity-seal'
+
 let cachedHosts: Host[] | null = null
 // SF-026: Track file mtime so the cache is invalidated when hosts.json is edited externally
 let cachedHostsMtimeMs: number | null = null
@@ -519,6 +521,8 @@ export function saveHosts(hosts: Host[]): { success: boolean; error?: string } {
     const tmpFile = `${HOSTS_CONFIG_PATH}.tmp.${process.pid}`
     fs.writeFileSync(tmpFile, JSON.stringify(config, null, 2), 'utf-8')
     fs.renameSync(tmpFile, HOSTS_CONFIG_PATH)
+    // TRDD-W4MTW35A: hosts.json feeds host identity in the mesh — reseal.
+    resealFile(HOSTS_CONFIG_PATH)
     clearHostsCache()
 
     return { success: true }
@@ -847,6 +851,8 @@ export function setOrganization(
     const tmpFile = `${HOSTS_CONFIG_PATH}.tmp.${process.pid}`
     fs.writeFileSync(tmpFile, JSON.stringify(config, null, 2), 'utf-8')
     fs.renameSync(tmpFile, HOSTS_CONFIG_PATH)
+    // TRDD-W4MTW35A: reseal.
+    resealFile(HOSTS_CONFIG_PATH)
     clearHostsCache()
 
     console.log(`[Hosts] Organization set to "${name}" by ${config.organizationSetBy}`)
@@ -922,6 +928,8 @@ export function adoptOrganization(
     const tmpFile = `${HOSTS_CONFIG_PATH}.tmp.${process.pid}`
     fs.writeFileSync(tmpFile, JSON.stringify(config, null, 2), 'utf-8')
     fs.renameSync(tmpFile, HOSTS_CONFIG_PATH)
+    // TRDD-W4MTW35A: reseal.
+    resealFile(HOSTS_CONFIG_PATH)
     clearHostsCache()
 
     console.log(`[Hosts] Adopted organization "${organization}" from ${setBy}`)

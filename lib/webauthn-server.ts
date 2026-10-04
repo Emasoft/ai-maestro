@@ -44,6 +44,9 @@ import { getStateDir } from '@/lib/ecosystem-constants'
 // ============================================================================
 
 const CREDENTIALS_FILENAME = 'webauthn-credentials.json'
+
+import { resealFile } from '@/lib/identity-seal'
+
 const RP_NAME = 'AI Maestro'
 // TRDD-OC9ELGSO P2: rpId + origin are DERIVED per-request from the Host header
 // by resolveWebAuthnRp() (below), against a strict allow-list. These two
@@ -307,6 +310,8 @@ function writeCredentials(creds: StoredCredential[]): void {
   // Ensure final file also has correct permissions (rename preserves tmp perms,
   // but be explicit for defense in depth)
   fs.chmodSync(filePath, 0o600)
+  // TRDD-W4MTW35A: webauthn credentials authenticate the system owner — reseal.
+  resealFile(filePath)
 }
 
 // ============================================================================

@@ -33,6 +33,8 @@ const LEDGER_PATHS = [
   path.join(AIMAESTRO_DIR, 'settings', 'watched-settings.json'),
 ]
 
+import { verifyIdentitySeal } from '@/lib/identity-seal'
+
 let _readOnlyMode = false
 let _tamperDetails: string | null = null
 // R33: the file store must be rebuilt from the (host-signed) portfolio ledger
@@ -57,6 +59,19 @@ export async function verifyAllLedgers(): Promise<{ ok: boolean; details: string
   const results: string[] = []
   let allOk = true
 
+  // TRDD-W4MTW35A — the identity-file seal. Same trust question as the ledgers below
+  // (are the identity-bearing files what this system last authorised?) so the seal
+  // verifies ALONGSIDE them and feeds the same read-only-on-tamper verdict. autoSeal
+  // is boot-only: a fresh install bootstrap-seals instead of booting read-only.
+  try {
+    const seal = verifyIdentitySeal({ autoSealIfMissing: true })
+    results.push(seal.details)
+    if (!seal.ok) allOk = false
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    results.push('[SKIP] identity-seal: ' + msg)
+  }
+
   for (const registryPath of LEDGER_PATHS) {
     const ledger = new SignedLedger(registryPath)
     const label = path.basename(registryPath)
@@ -65,14 +80,14 @@ export async function verifyAllLedgers(): Promise<{ ok: boolean; details: string
       const result = await ledger.verify()
       if (result.ok) {
         const stats = ledger.stats()
-        results.push(`[OK] ${label}: ${stats.entryCount} entries verified`)
+        results.push('[OK] ' + label + ': ' + stats.entryCount + ' entries verified')
       } else {
         allOk = false
-        results.push(`[TAMPER] ${label}: seq ${result.seq} — ${result.reason}`)
+        results.push('[TAMPER] ' + label + ': seq ' + result.seq + ' — ' + result.reason)
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
-      results.push(`[SKIP] ${label}: ${msg}`)
+      results.push('[SKIP] ' + label + ': ' + msg)
     }
   }
 
@@ -100,7 +115,7 @@ export async function verifyAllLedgers(): Promise<{ ok: boolean; details: string
       const { reconstructPortfoliosFromLedger } = await import('@/lib/portfolio-ledger')
       const rebuilt = await reconstructPortfoliosFromLedger()
       if (rebuilt > 0) {
-        console.log(`[SECURITY] Portfolio store reconstructed from ledger (${rebuilt} subject file(s))`)
+        console.log('[SECURITY] Portfolio store reconstructed from ledger (' + rebuilt + ' subject file(s))')
       }
     } catch (err) {
       console.warn('[SECURITY] Portfolio store reconstruction skipped:', err instanceof Error ? err.message : err)
@@ -119,7 +134,7 @@ export async function verifyAllLedgers(): Promise<{ ok: boolean; details: string
     try {
       const backfilled = await backfillAidAssociations()
       if (backfilled > 0) {
-        console.log(`[SECURITY] AID associations backfilled from registry (${backfilled} agent(s))`)
+        console.log('[SECURITY] AID associations backfilled from registry (' + backfilled + ' agent(s))')
       }
     } catch (err) {
       console.warn('[SECURITY] AID-association backfill skipped:', err instanceof Error ? err.message : err)

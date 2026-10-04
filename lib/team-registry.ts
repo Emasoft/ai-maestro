@@ -206,6 +206,9 @@ const AIMAESTRO_DIR = getStateDir()
 const TEAMS_DIR = path.join(AIMAESTRO_DIR, 'teams')
 const TEAMS_FILE = path.join(TEAMS_DIR, 'teams.json')
 const teamsLedger = new SignedLedger(TEAMS_FILE)
+
+import { resealFile } from '@/lib/identity-seal'
+
 // REG-MIN-03: `_prevTeams` is the previous-snapshot reference used by
 // `saveTeams()` to compute the JSON-patch diff for the signed ledger. It is
 // updated at the END of both `loadTeams()` (line ~224) AND `saveTeams()`
@@ -285,6 +288,8 @@ export function saveTeams(teams: Team[]): void {
   const tmpFile = TEAMS_FILE + '.tmp.' + process.pid
   fs.writeFileSync(tmpFile, JSON.stringify(file, null, 2), 'utf-8')
   fs.renameSync(tmpFile, TEAMS_FILE)
+  // TRDD-W4MTW35A: teams decide title/authority — reseal the legitimate write.
+  resealFile(TEAMS_FILE)
   _prevTeams = teams
 
   if (diff.length > 0) {

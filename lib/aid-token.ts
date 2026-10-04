@@ -79,6 +79,8 @@ const TOKEN_LIFETIME_SECONDS = 3600 // 1 hour
 const PROOF_TIMESTAMP_WINDOW_SECONDS = 300 // 5 minutes anti-replay
 const TOKENS_DIR = statePath('governance-tokens')
 
+import { resealFile } from '@/lib/identity-seal'
+
 // In-memory token cache (avoids disk reads on every auth request).
 // AUTH-MIN-01 fix: TTL reduced from 30s to 5s. The previous 30-second window
 // meant a revoked token (agent deleted, key rotated) remained usable in-cache
@@ -169,6 +171,8 @@ function saveTokens(tokens: AIDTokenRecord[]): void {
   const tmpPath = filePath + '.tmp'
   fs.writeFileSync(tmpPath, JSON.stringify(tokens, null, 2), { mode: 0o600 })
   fs.renameSync(tmpPath, filePath)
+  // TRDD-W4MTW35A: active tokens ARE agent credentials — reseal.
+  resealFile(filePath)
   _tokenCache = tokens
   _tokenIndex = rebuildTokenIndex(tokens)
   _tokenCacheTimestamp = Date.now()

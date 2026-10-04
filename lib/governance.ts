@@ -22,6 +22,9 @@ import { SignedLedger } from '@/lib/signed-ledger'
 const AIMAESTRO_DIR = getStateDir()
 const GOVERNANCE_FILE = path.join(AIMAESTRO_DIR, 'governance.json')
 const governanceLedger = new SignedLedger(GOVERNANCE_FILE)
+
+import { resealFile } from '@/lib/identity-seal'
+
 let _prevGovernance: GovernanceConfig | null = null
 
 // REG-MIN-04 fix: one-shot guard so the auto-userName migration save in
@@ -184,6 +187,8 @@ export function saveGovernance(config: GovernanceConfig): void {
   const tmpFile = GOVERNANCE_FILE + `.tmp.${process.pid}`
   fs.writeFileSync(tmpFile, JSON.stringify(config, null, 2), 'utf-8')
   fs.renameSync(tmpFile, GOVERNANCE_FILE)
+  // TRDD-W4MTW35A: governance.json decides title/authority — reseal the legitimate write.
+  resealFile(GOVERNANCE_FILE)
   _prevGovernance = config
 
   if (diff.length > 0) {

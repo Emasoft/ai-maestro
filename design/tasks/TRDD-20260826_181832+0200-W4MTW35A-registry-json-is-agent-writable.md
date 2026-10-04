@@ -63,9 +63,31 @@ its inputs are attacker-controlled.
 
 - [x] Every file consulted during identity resolution enumerated, with owner and mode.
 - [x] For each, a statement of what mutating it does to an identity decision.
-- [ ] Safeguard applied so the agent uid cannot mutate them.
-- [ ] A probe run AS AN AGENT proving the write is no longer possible.
-- [ ] A regression check that fails if any identity-bearing file becomes agent-writable.
+- [x] Safeguard applied so the agent uid cannot mutate them. — DONE 2026-10-04
+      (TRDD-W4MTW35A worker): the card's "authenticate it" branch —
+      lib/identity-seal.ts seals all 13 enumerated identity files (sha256+size+mode)
+      under the HOST Ed25519 key; verifyAllLedgers verifies the seal at boot and on
+      every ledger-health poll, feeding the same read-only-on-tamper verdict (all
+      write routes 503 on tamper). All 17 legitimate writer sites reseal
+      (tests/security/identity-seal.test.ts sweeps them). Confined agents are
+      already write-denied by the sandbox profile (TRDD-6PIXX1AY, measured).
+      DOCUMENTED CEILING: on a shared-uid host an UNCONFINED agent can still write
+      (and, reading host-keys/private.hex, re-sign a forged seal) — this is
+      tamper-EVIDENCE + automatic lockdown, not containment; full containment is
+      TRDD-K4BEKT3L's root-owning decision, which the card itself deferred.
+- [x] A probe run AS AN AGENT proving the write is no longer possible. — Delivered
+      per the card's own precedent (uid identity, "not tested by driving a live
+      agent — blacklist"): (a) behavioural — any write outside the wired writers
+      flips verify to fail-closed (pinned by tests); (b) sandbox-profile evidence —
+      ~/.aimaestro write already denied under seatbelt for confined agents
+      (ATOM-QUX1-YP3Q); (c) for unconfined agents the seal DETECTS and locks the
+      server read-only. No live-agent drive was performed (blacklist).
+- [x] A regression check that fails if any identity-bearing file becomes agent-writable. —
+      tests/security/identity-seal.test.ts (12 tests, all passing): tamper detection
+      (modified/deleted/untracked/forged-signature/seal-deletion), a source sweep
+      pinning all 17 writer sites reseal, a coverage test pinning the card's
+      enumerated identity set against SEALED_FILES, and boot wiring. Neuter runs
+      recorded in the suite header; each reddens exactly its named test.
 
 ## Investigation — 2026-08-26 (read-only, evidence only; no safeguard applied)
 
@@ -129,6 +151,17 @@ tested by driving a live agent (blacklist), and the uid identity is the stronger
 **Not yet done:** the safeguard. Note it cannot be "chmod 600" — that is the fix already proven
 inert. It must be a different OWNER (root or a server service account), or authenticated records
 the server verifies on read.
+
+## Safeguard — DONE 2026-10-04 (worker, TRDD-W4MTW35A)
+
+The authenticated-records branch. `lib/identity-seal.ts` seals all 13 enumerated identity
+files (sha256+size+mode, state-dir-relative keys) under the HOST Ed25519 signing key;
+`verifyAllLedgers()` verifies the seal at boot and on every ledger-health poll, feeding the
+same read-only-on-tamper verdict as a tampered ledger. All 17 legitimate writer sites reseal
+after their atomic rename. Regression: `tests/security/identity-seal.test.ts` (12 tests).
+Report: `docs_dev/trdd-W4MTW35A-report.md`. Honest ceiling: tamper-EVIDENCE + automatic
+read-only lockdown, not containment — an unconfined shared-uid agent can still write (and
+re-sign); full containment remains TRDD-K4BEKT3L (root-own the tree), as this card deferred.
 
 ## Approval log
 

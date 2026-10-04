@@ -31,6 +31,8 @@ const REGISTRY_FILE = path.join(AGENTS_DIR, 'registry.json')
  */
 export const registryLedger = new SignedLedger(REGISTRY_FILE)
 
+import { resealFile } from '@/lib/identity-seal'
+
 // System helper names that must never be registered as agents, assigned to teams,
 // or receive/send AMP messages.  These are ephemeral UI-only helpers (e.g. the
 // agent creation wizard persona).
@@ -319,6 +321,9 @@ export function saveAgents(agents: Agent[]): boolean {
     const tmpPath = `${REGISTRY_FILE}.tmp.${process.pid}`
     fs.writeFileSync(tmpPath, data, 'utf-8')
     fs.renameSync(tmpPath, REGISTRY_FILE)
+    // TRDD-W4MTW35A: the registry IS the identity map — reseal so the next seal verify
+    // matches disk instead of reading this legitimate write as tampering.
+    resealFile(REGISTRY_FILE)
 
     // SF-006: Eagerly populate cache with the agents just saved to prevent
     // concurrent loadAgents() from using stale mtime within the same tick

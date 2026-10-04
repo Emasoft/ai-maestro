@@ -31,9 +31,16 @@ vi.mock('fs', () => ({
 }))
 
 let uuidCounter = 0
-vi.mock('crypto', () => ({
-  randomUUID: vi.fn(() => `uuid-${++uuidCounter}`),
-}))
+vi.mock('crypto', async importOriginal => {
+  const actual = await importOriginal<typeof import('crypto')>()
+  return {
+    // Spread the REAL module: identity-seal (TRDD-W4MTW35A) rides in with the transfer
+    // registry via resealFile -> host-keys -> crypto; a crypto mock carrying only
+    // randomUUID broke the seal's signing path (generateKeyPairSync 'not a function').
+    ...actual,
+    randomUUID: vi.fn(() => `uuid-${++uuidCounter}`),
+  }
+})
 
 vi.mock('@/lib/file-lock', () => ({
   withLock: vi.fn((_name: string, fn: () => unknown) => Promise.resolve(fn())),

@@ -90,12 +90,18 @@ vi.mock('@/lib/file-lock', () => ({
 // Mock crypto: randomUUID returns predictable sequential IDs
 // ============================================================================
 
-vi.mock('crypto', () => ({
-  default: {
+vi.mock('crypto', async importOriginal => {
+  const actual = await importOriginal<typeof import('crypto')>()
+  return {
+    // Spread the REAL module first: identity-seal (TRDD-W4MTW35A) now rides in with
+    // governance-request-registry via resealFile -> host-keys -> crypto, and a crypto
+    // mock carrying only randomUUID made generateKeyPairSync 'not a function' on the
+    // seal's signing path. createHash/digests stay real too.
+    ...actual,
+    default: { ...actual, randomUUID: vi.fn(() => nextUUID()) },
     randomUUID: vi.fn(() => nextUUID()),
-  },
-  randomUUID: vi.fn(() => nextUUID()),
-}))
+  }
+})
 
 // ============================================================================
 // Import module under test (after mocks are declared)

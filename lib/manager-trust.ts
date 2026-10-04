@@ -38,6 +38,8 @@ export interface ManagerTrustFile {
 const AIMAESTRO_DIR = getStateDir()
 const TRUST_FILE = path.join(AIMAESTRO_DIR, 'manager-trust.json')
 
+import { resealFile } from '@/lib/identity-seal'
+
 const DEFAULT_TRUST_FILE: ManagerTrustFile = {
   version: 1,
   trustedManagers: [],
@@ -123,6 +125,8 @@ export function saveManagerTrust(file: ManagerTrustFile): void {
   const tmpFile = TRUST_FILE + `.tmp.${process.pid}`
   fs.writeFileSync(tmpFile, JSON.stringify(file, null, 2), 'utf-8')
   fs.renameSync(tmpFile, TRUST_FILE)
+  // TRDD-W4MTW35A: manager trust decides cross-host authority — reseal.
+  resealFile(TRUST_FILE)
 }
 
 // ---------------------------------------------------------------------------

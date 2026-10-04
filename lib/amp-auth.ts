@@ -19,6 +19,8 @@ import { getStateDir } from '@/lib/ecosystem-constants'
 const AIMAESTRO_DIR = getStateDir()
 const API_KEYS_FILE = path.join(AIMAESTRO_DIR, 'amp-api-keys.json')
 
+import { resealFile } from '@/lib/identity-seal'
+
 // Key format constants
 const KEY_PREFIX_LIVE = 'amp_live_sk_'
 const KEY_PREFIX_TEST = 'amp_test_sk_'
@@ -98,6 +100,8 @@ function saveApiKeys(keys: AMPApiKeyRecord[]): void {
     const tmpFile = API_KEYS_FILE + `.tmp.${process.pid}`
     fs.writeFileSync(tmpFile, JSON.stringify(keys, null, 2), { mode: 0o600 })
     fs.renameSync(tmpFile, API_KEYS_FILE)
+    // TRDD-W4MTW35A: AMP keys authenticate agents — reseal.
+    resealFile(API_KEYS_FILE)
     // CC-P4-006: Eagerly populate cache so next read picks up fresh data
     _apiKeysCache = keys
     _apiKeysCacheTimestamp = Date.now()

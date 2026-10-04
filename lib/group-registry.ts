@@ -46,6 +46,9 @@ const AIMAESTRO_DIR = getStateDir()
 const TEAMS_DIR = path.join(AIMAESTRO_DIR, 'teams')
 const GROUPS_FILE = path.join(TEAMS_DIR, 'groups.json')
 const groupsLedger = new SignedLedger(GROUPS_FILE)
+
+import { resealFile } from '@/lib/identity-seal'
+
 let _prevGroups: Group[] = []
 const TEAMS_FILE = path.join(TEAMS_DIR, 'teams.json')
 const MIGRATION_MARKER = path.join(TEAMS_DIR, '.groups-migrated')
@@ -167,12 +170,14 @@ function migrateOpenTeamsToGroupsLocked(): void {
   const groupsTmp = GROUPS_FILE + '.tmp.' + process.pid
   fs.writeFileSync(groupsTmp, JSON.stringify(groupsFile, null, 2), 'utf-8')
   fs.renameSync(groupsTmp, GROUPS_FILE)
+  resealFile(GROUPS_FILE)
 
   // Write teams.json atomically (without the migrated open teams)
   const teamsFile = { version: 1, teams: remainingTeams }
   const teamsTmp = TEAMS_FILE + '.tmp.' + process.pid
   fs.writeFileSync(teamsTmp, JSON.stringify(teamsFile, null, 2), 'utf-8')
   fs.renameSync(teamsTmp, TEAMS_FILE)
+  resealFile(TEAMS_FILE)
 
   // Write marker file so migration never runs again
   fs.writeFileSync(MIGRATION_MARKER, now, 'utf-8')
@@ -257,6 +262,8 @@ export function saveGroups(groups: Group[]): void {
   const tmpFile = GROUPS_FILE + '.tmp.' + process.pid
   fs.writeFileSync(tmpFile, JSON.stringify(file, null, 2), 'utf-8')
   fs.renameSync(tmpFile, GROUPS_FILE)
+  // TRDD-W4MTW35A: reseal so the seal tracks the legitimate write.
+  resealFile(GROUPS_FILE)
   _prevGroups = groups
 
   if (diff.length > 0) {

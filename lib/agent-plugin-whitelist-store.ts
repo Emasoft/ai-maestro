@@ -32,6 +32,8 @@ export function systemSettingsPath(): string {
   return path.join(os.homedir(), '.aimaestro', 'system-settings.json')
 }
 
+import { resealFile } from '@/lib/identity-seal'
+
 /** A plugin key is `name@marketplace`, both halves non-empty, no whitespace. */
 export const PLUGIN_KEY_RE = /^[^\s@]+@[^\s@]+$/
 
@@ -61,5 +63,7 @@ export async function writeAgentPluginWhitelist(list: string[], storePath: strin
   if (bad.length) throw new Error(`invalid plugin key(s): ${bad.join(', ')}`)
   const clean = Array.from(new Set(list))
   await updateJson(storePath, data => { data[AGENT_PLUGIN_WHITELIST_KEY] = clean }, { createIfMissing: true })
+  // TRDD-W4MTW35A: system-settings.json is sealed — reseal after the updateJson write.
+  resealFile(storePath)
   return clean
 }

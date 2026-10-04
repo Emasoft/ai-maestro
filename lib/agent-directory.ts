@@ -20,6 +20,8 @@ import { getStateDir } from '@/lib/ecosystem-constants'
 const AIMAESTRO_DIR = getStateDir()
 const DIRECTORY_FILE = path.join(AIMAESTRO_DIR, 'agent-directory.json')
 
+import { resealFile } from '@/lib/identity-seal'
+
 // Cache TTL in milliseconds (5 minutes)
 const CACHE_TTL = 5 * 60 * 1000
 
@@ -118,6 +120,8 @@ function saveDirectory(directory: AgentDirectory): boolean {
     directory.lastSync = new Date().toISOString()
     fs.writeFileSync(tmpPath, JSON.stringify(directory, null, 2), 'utf-8')
     fs.renameSync(tmpPath, DIRECTORY_FILE)
+    // TRDD-W4MTW35A: the directory is a name->host identity map — reseal.
+    resealFile(DIRECTORY_FILE)
     directoryCache = directory
     cacheTimestamp = Date.now()
     return true

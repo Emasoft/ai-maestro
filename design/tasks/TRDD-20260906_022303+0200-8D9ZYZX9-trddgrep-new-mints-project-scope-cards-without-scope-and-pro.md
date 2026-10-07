@@ -4,7 +4,7 @@ status: tasked
 title: trddgrep new mints project-scope cards without scope and project-id
 column: backburner
 created: 2026-09-06T02:23:03+0200
-updated: 2026-10-07T11:07:06+0200
+updated: 2026-10-07T11:08:08+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 task-type: bugfix
@@ -132,3 +132,4 @@ In lib/trdd-create.ts: when the repo's design/requirements/PRRD.md carries a `pr
 ## Notes
 
 - 2026-10-07 — `trddgrep new --min-approval none` wrote `mandate: true` with `mandated-by: none` on TRDD-6KD79BQD; rules/aimaestro/aimaestro-trdd-approval.md says a self-mandate at none records `mandated-by: self`. Also wrote `status: tasked` beside `column: backburner` — not examined.
+2026-10-07 — `trddgrep append --create` can only create a section at the END of a card, so a STATE block cannot be placed after the title as the TRDD rule requires (hit on TRDD-ADYYHLIC).

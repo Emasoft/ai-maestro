@@ -4,7 +4,7 @@ title: Tests time out or fail timing assertions under full-suite load
 column: backburner
 status: tasked
 created: 2026-10-07T06:59:56+0200
-updated: 2026-10-07T07:02:12+0200
+updated: 2026-10-07T10:56:25+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -33,3 +33,7 @@ Under full-suite load (load average up to about 83 on 14 cores) the suite goes r
 - [ ] Each fix removes the slow or load-dependent step; a larger timeout alone does not count.
 - [ ] server-liveness and the ratchet case are either fixed here or split into their own cards with a cause stated.
 - [ ] A full run at load average above 40 has no timeout failures, or every remaining one is named on a card.
+
+## Notes
+
+- 2026-10-07 — the pre-commit PII gate (tests/governance/no-personal-addresses-in-tracked-files.test.ts, 'actually scans the tracked corpus') timed out at 30000ms and blocked a commit; passed on one retry. A whole-corpus scan under a 30s test timeout is a load-fragile COMMIT gate. Same family as today's reds: agent-soft-delete-restore-roundtrip and foreign-import-approval 30s timeouts, server-liveness drift assertion (floor since lowered, 65ed88ce3). Tests and gates that depend on real external state fail under machine load.

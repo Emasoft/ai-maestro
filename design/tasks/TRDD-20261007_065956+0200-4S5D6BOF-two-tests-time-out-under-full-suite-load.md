@@ -4,7 +4,7 @@ title: Tests time out or fail timing assertions under full-suite load
 column: backburner
 status: tasked
 created: 2026-10-07T06:59:56+0200
-updated: 2026-10-07T10:56:25+0200
+updated: 2026-10-07T11:07:06+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -37,3 +37,4 @@ Under full-suite load (load average up to about 83 on 14 cores) the suite goes r
 ## Notes
 
 - 2026-10-07 — the pre-commit PII gate (tests/governance/no-personal-addresses-in-tracked-files.test.ts, 'actually scans the tracked corpus') timed out at 30000ms and blocked a commit; passed on one retry. A whole-corpus scan under a 30s test timeout is a load-fragile COMMIT gate. Same family as today's reds: agent-soft-delete-restore-roundtrip and foreign-import-approval 30s timeouts, server-liveness drift assertion (floor since lowered, 65ed88ce3). Tests and gates that depend on real external state fail under machine load.
+- 2026-10-07 — fifth load-shaped red: full suite on 59d8b6e2f, tests/unit/trddgrep-new-and-move.test.ts '#167 (e): an ARCHIVED card refuses every append' timed out at 30000ms (it spawns the trddgrep CLI several times); suite 421s, load 18 start / 104 end on 14 cores. Not rerun.

@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
   // The author's authority comes from the VERIFIED identity — owner = 'user';
   // an agent's title maps onto the ladder, and any title without approval
   // authority (member, architect, integrator, …) is 'none'.
-  const title = typeof ctx.governanceTitle === 'string' ? ctx.governanceTitle : ''
+  // The registry title is lowercased; an un-normalised capitalised request title would silently downgrade a real mandate to a proposal (TRDD-ADYYHLIC).
+  const title = typeof ctx.governanceTitle === 'string' ? ctx.governanceTitle.toLowerCase() : ''
   // The mandate decision needs the title on the request AND the registry to agree: the token is
   // signed from the registry (what verify checks), so deciding from the request alone could write
   // `mandate: true` on a card the server then refuses to sign. Taking the LOWER of the two never

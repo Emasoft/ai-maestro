@@ -54,6 +54,13 @@ describe('POST /api/trdd/create — the mandate decision', () => {
     expect(r.json.mandateToken).toBe('tok-1')
   })
 
+  it('capitalised request title MANAGER, registry says manager: still a mandate (title is case-normalised)', async () => {
+    ctx = { isSystemOwner: false, agentId: 'a1', governanceTitle: 'MANAGER' }; registryTitle = 'manager'
+    const r = await create()
+    expect(r.json.mandate).toBe(true)
+    expect(r.text).toMatch(/^mandate: true$/m)
+  })
+
   it('request says manager, registry says member: a PROPOSAL, with no mandate fields written', async () => {
     ctx = { isSystemOwner: false, agentId: 'a1', governanceTitle: 'manager' }; registryTitle = 'member'
     const r = await create()

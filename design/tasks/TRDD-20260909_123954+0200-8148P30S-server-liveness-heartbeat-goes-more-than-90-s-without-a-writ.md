@@ -4,7 +4,7 @@ status: tasked
 title: server-liveness heartbeat goes more than 90 s without a write while the server is alive, handing the rotator tick to the janitor
 column: backburner
 created: 2026-09-09T12:39:54+0200
-updated: 2026-09-28T08:16:52+0200
+updated: 2026-10-07T10:57:31+0200
 current-owner: governance-rules-session
 created-by: governance-rules-session
 task-type: bugfix
@@ -15,6 +15,7 @@ mandated-by: none
 approved: true
 approval-judge: governance-rules-session
 approval-datetime: 2026-09-09T12:39:54+0200
+implementation-commits: [2fd28c4c, 9bc1c55f, 65ed88ce3]
 ---
 
 # server-liveness heartbeat goes more than 90 s without a write while the server is alive, handing the rotator tick to the janitor

@@ -23,7 +23,7 @@ approval-datetime: 2026-10-07T10:56:19+0200
 
 ## Problem
 
-(a) app/api/trdd/create/route.ts lines 45 and 47 and lib/trdd-create.ts line 243 test `x in AUTHORITY_RANK`, so constructor/toString/__proto__ pass. Traced consequence in the route: rank compares against a function, cannot yield a mandate, but the junk value reaches createTrdd as authorAuthority. Fix: Object.hasOwn.
+(a) app/api/trdd/create/route.ts lines 46 and 48 (as of c85f57dca) and lib/trdd-create.ts line 243 test `x in AUTHORITY_RANK`, so constructor/toString/__proto__ pass. Traced consequence in the route: rank compares against a function, cannot yield a mandate, but the junk value reaches createTrdd as authorAuthority. Fix: Object.hasOwn.
 
 (b) Other consumers of ctx.governanceTitle were not checked for a casing mismatch against lowercase tables.
 

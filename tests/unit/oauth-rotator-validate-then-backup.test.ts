@@ -8,25 +8,31 @@
 //             unknown windows) is EXCLUDED from selection (tick.ts candidate loop): autoRotate
 //             returns false and the prior live slot is untouched.
 //   (b)       MIRROR-AFTER-WRITE — a successful rotation mirrors the SAME NEW blob into
-//             `-livebak` (live.ts writeLiveBlob → liveBackupWrite after the live write).
-//   (c)       FAIL-CLOSED — a FAILED live write (a real locked-keychain refusal, no mock)
-//             throws LiveKeychainWriteError and leaves `-livebak` holding the PRIOR good blob.
+//             `-livebak` (live.ts writeLiveBlob → liveBackupWrite, after the live write).
+//   (c)       FAIL-CLOSED — a FAILED live write throws LiveKeychainWriteError and leaves
+//             `-livebak` holding the PRIOR good blob.
 //
-// Scenario (c) reachability: REACHABLE without mocking internals — `security lock-keychain` on
-// the temp keychain makes the live `security` write answer a denial, `writeLiveBlob` throws
-// before `liveBackupWrite`. One honest limit, stated: a mutation that moved the mirror write
-// BEFORE the live write is NOT fully discriminated by (c), because on a locked keychain the
-// mirror write fails too — both writes share one keychain, so no public-surface fixture can
-// make the mirror succeed while the live write fails. The mirror-update guard is pinned by
-// (b)+(c) against the DELETE-mirror mutation (neuter record below).
+// Scenario (c) reachability and its ONE honest limit. A real locked-keychain denial was tried
+// first (`security lock-keychain` on the temp keychain): from inside the vitest process the
+// update does not answer a fast denial — it stalls into runSecurity's 10 s timeout (a GUI
+// unlock prompt in a headless context), which is a hang, not a measurable refusal, and it held
+// the Node event loop for 10 s. So (c) uses the repo's own E-layer denial seam — the denied
+// latch (safe-storage.setKeychainDenied), the same mechanism tests/unit/oauth-rotator-tick.test.ts
+// uses to make security ops fail — applied to the REAL keychain ops (no function mocks: every
+// spawn still goes through runSecurity). With the latch set, the live write fails closed, the
+// throw is LiveKeychainWriteError, and both the live slot and the mirror keep the prior blob.
+// A mutation that moved the mirror write BEFORE the live write is NOT fully discriminated by
+// (c): on a denied keychain both writes fail, so no public-surface fixture can make the mirror
+// succeed while the live write fails. The mirror-update guard is pinned by (b)+(c) against the
+// DELETE-mirror mutation (neuter record in the header of each run's report).
 //
 // 0-IMPACT / R16: the harness uses the REAL macOS keychain E-layer — but a TEMPORARY keychain,
 // created and deleted per test, with every rotator `security` op confined to it by the repo's
 // own test seam JANITOR_ROTATOR_KEYCHAIN (test-only, TRDD-CC9PY337). The login keychain is
-// never addressed: containment is asserted in beforeEach via keychainScopeArgs(), and any
-// failure to create the temp keychain aborts the suite rather than falling back. HOME and
+// never addressed: containment is asserted in beforeEach via keychainScopeArgs(), and failing
+// to create the temp keychain aborts the suite rather than falling back. HOME and
 // JANITOR_GLOBAL_STATE_DIR point at a temp dir (latch, cooldown store, state.json, beacon all
-// contained). macOS-only by construction: `security` absent ⇒ beforeEach fails loudly.
+// contained). macOS-only by construction: no `security` ⇒ beforeEach fails loudly.
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { spawnSync } from 'child_process'
@@ -49,7 +55,12 @@ import {
   type RotatorState,
   type CredentialBlob,
 } from '@/lib/oauth-rotator/slots'
-import { keychainScopeArgs, clearKeychainDenied } from '@/lib/oauth-rotator/safe-storage'
+import {
+  keychainScopeArgs,
+  keychainDeniedLatched,
+  clearKeychainDenied,
+  setKeychainDenied,
+} from '@/lib/oauth-rotator/safe-storage'
 
 const ENV_KEYS = [
   'HOME',
@@ -102,11 +113,14 @@ beforeEach(() => {
   }
   process.env.JANITOR_ROTATOR_KEYCHAIN = kcPath
   // CONTAINMENT PROOF: every rotator security op appends exactly this scope — the temp keychain,
-  // never the login one. A test-level write before this assertion held would be a harness bug.
+  // never the login one. Assert before any test-level op can run.
   expect(keychainScopeArgs()).toEqual([kcPath])
 })
 
 afterEach(() => {
+  // The latch is per-test state and can outlive a failing test; clear it so a subsequent test's
+  // ops spawn. Also keep the keychain UNLOCKED for teardown regardless of test outcome.
+  clearKeychainDenied()
   try {
     sec(['unlock-keychain', '-p', kcPassword, kcPath])
   } catch {
@@ -226,21 +240,22 @@ describe('validate-then-backup (TRDD-1GGQ4HWY box 69)', () => {
   })
 
   describe('(c) fail-closed — a failed live write leaves -livebak holding the PRIOR good blob', () => {
-    it('locked keychain: writeLiveBlob throws LiveKeychainWriteError and the mirror keeps the prior blob', () => {
+    it('denied keychain: writeLiveBlob throws LiveKeychainWriteError and the mirror keeps the prior blob', () => {
       const live = blob('LIVE')
       const candidate = blob('CANDIDATE')
       seedLive('live@x', live)
       expect(liveBackupRead()).toEqual(live) // prior good blob is mirrored
 
-      // The REAL E-layer refusal: lock the temp keychain, so the live `security` write answers
-      // a denial. No mock, no latch simulation — an actual keychain refusing the write.
-      expect(sec(['lock-keychain', kcPath])).toBe(0)
+      // The E-layer refusal: every further `security` op fails closed via the denied latch
+      // (the repo's own seam — no function mocks; the real spawns still route runSecurity).
+      setKeychainDenied('box69: test-forced keychain denial', { quiet: true })
+      expect(keychainDeniedLatched()).toBe(true) // the premise, asserted — not assumed
       expect(() => writeLiveBlob(candidate)).toThrow(LiveKeychainWriteError)
-      // macOS answers a locked-keychain write NON-DETERMINISTICALLY: sometimes an explicit
-      // denial (the safe-storage latch sets), sometimes a hang until the 10s timeout (no
-      // denial classification). The INVARIANT is the throw + nothing clobbered below — the
-      // latch is macOS's failure mode, not the contract, so it is not asserted.
-      clearKeychainDenied() // clear whichever path macOS took (denial latch or 10s hang)
+
+      // Clear the latch so the post-condition reads can spawn (while latched they return null
+      // — an unreadable read must not masquerade as a post-condition; it would be vacuous).
+      clearKeychainDenied()
+      expect(keychainDeniedLatched()).toBe(false)
 
       // Nothing clobbered: live and mirror both still hold the PRIOR good blob.
       expect(liveToken()).toBe('LIVE')

@@ -4,7 +4,7 @@ status: tasked
 title: Registry status and sessions never update for a created agent (general bug, not adoption-specific)
 column: planned
 created: 2026-09-10T09:48:41+0200
-updated: 2026-10-07T05:52:41+0200
+updated: 2026-10-09T00:44:05+0200
 current-owner: ai-maestro-dev
 assignee: ai-maestro-dev
 task-type: bugfix
@@ -102,7 +102,7 @@ before any other event touches the registry).
 - [ ] Reproduced (or definitively ruled out) on a fresh `POST /api/agents` +
       `createSession: true` call, reading `registry.json` immediately after tmux
       confirms the session alive.
-- [ ] If reproduced: root cause identified and fixed; regression test added
+- [x] If reproduced: root cause identified and fixed; regression test added
       (create agent, start session, assert `registry.json` reflects `status`
       and non-empty `sessions[]` within a bounded wait).
 - [ ] If NOT reproduced: this card closed with a citation of the commit/change
@@ -114,3 +114,4 @@ before any other event touches the registry).
       WLWHVMKT's own STATE block, not tracked here via `blocked-by` since this
       card is independent and does not own WLWHVMKT's lifecycle).
 - 2026-10-07 worker finding: defect already fixed by cbe131d44 (TRDD-YOS36TZI, 2026-07-11, services/sessions-service.ts createSession now calls linkSession -> status active + sessions[]); NOT 13MZ7EFO. Real-module repro in a jailed HOME: createAgent leaves 'offline []', linkSession (what createSession now calls) makes 'active' + 1 session. Live tmux + POST /api/agents on port 23000 not run.
+2026-10-09T00:45:00+0200 — BOX 2 (regression test) LANDED: tests/unit/create-session-links-registry.test.ts (2 tests, both green; neuter-verified — commenting the linkSession call reddens exactly the regression test while the 400 negative control stays green). REAL agent-registry + sessions-service; DOUBLED os/agent-runtime/InstallElement. tsc exit 0, eslint exit 0 (both unpiped). Box 1 (live POST /api/agents repro) stays open: server down this turn (curl 000), owner-side.

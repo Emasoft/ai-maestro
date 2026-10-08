@@ -4,7 +4,7 @@ status: tasked
 title: Capture a live AskUserQuestion menu frame as a fixture so the continuity matcher can be written from it
 column: todo
 created: 2026-09-05T11:33:12+0200
-updated: 2026-10-09T01:11:10+0200
+updated: 2026-10-09T01:15:41+0200
 current-owner: emanuelesabetta
 created-by: emanuelesabetta
 task-type: artifact
@@ -27,6 +27,7 @@ TRDD-U6AS2YWB (the AskUserQuestion continuity event) has all of its machinery la
 - [ ] the capture shows both the menu body and the idle prompt line that follows dismissal, so the matcher and the cursor-ready poll can both be written from it
 - [ ] U6AS2YWB's blocked-by is cleared by the coordinator when this card closes
 2026-10-09T01:11:09+0200 — CAPTURE ATTEMPTED, BLOCKED ON USAGE: drove tmux session 'frank' (live CC 2.1.295, Opus 5.5) with an AskUserQuestion-triggering prompt via send-keys; the session's CC replied 'Your organization has disabled Claude subscription access' on every beat — it cannot call the tool. Monitor watching for the menu render fired a FALSE POSITIVE (the grep matched the injected prompt text itself, pgrep-self-match class); the full pane frame at /tmp/frank-frame.txt shows no menu. No live-capturable session exists while every rotator account is at its usage limit. The prompt stays queued in frank; the capture resumes on the next window. Boxes stay open.
+2026-10-09T01:15:40+0200 — REVIEW CORRECTIONS (three findings paid): (1) ATTRIBUTION FIXED — the pane evidence says 'Your organization has disabled Claude subscription access', an org/account POLICY state, NOT the rotator's usage-limit alert; a usage window does not lift it. Resume condition corrected: capture only when a live session's CC can actually call tools — VERIFY the subscription block cleared, never assume a usage window suffices. (2) QUEUED PROMPT CONSEQUENCE — the prompt parked in frank's input line will render an OPEN AskUserQuestion menu when CC regains tool access, blocking frank until answered; the resume pass must capture the frame AND dismiss the menu (Esc or an option selection). (3) CORRECTED MONITOR PATTERN for the resume: match ONLY menu-specific shapes an injected plain-text prompt cannot contain (box-drawing borders ─│┌┐└┘, option rows like '❯ 1.' / '· 2.'), never generic words — the false positive's 'Question' alternative matched 'AskUserQuestion' inside the injected prompt itself (pgrep-self-match class).
 
 ## Approval log
 

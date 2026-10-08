@@ -4,7 +4,7 @@ status: tasked
 title: Capture a live AskUserQuestion menu frame as a fixture so the continuity matcher can be written from it
 column: todo
 created: 2026-09-05T11:33:12+0200
-updated: 2026-09-05T11:34:26+0200
+updated: 2026-10-09T01:11:10+0200
 current-owner: emanuelesabetta
 created-by: emanuelesabetta
 task-type: artifact
@@ -26,6 +26,7 @@ TRDD-U6AS2YWB (the AskUserQuestion continuity event) has all of its machinery la
 - [ ] a rendered AskUserQuestion menu frame captured from a LIVE Claude Code session (not typed from memory) is committed as a fixture under tests/unit/ with its capture date and Claude Code version in a comment
 - [ ] the capture shows both the menu body and the idle prompt line that follows dismissal, so the matcher and the cursor-ready poll can both be written from it
 - [ ] U6AS2YWB's blocked-by is cleared by the coordinator when this card closes
+2026-10-09T01:11:09+0200 — CAPTURE ATTEMPTED, BLOCKED ON USAGE: drove tmux session 'frank' (live CC 2.1.295, Opus 5.5) with an AskUserQuestion-triggering prompt via send-keys; the session's CC replied 'Your organization has disabled Claude subscription access' on every beat — it cannot call the tool. Monitor watching for the menu render fired a FALSE POSITIVE (the grep matched the injected prompt text itself, pgrep-self-match class); the full pane frame at /tmp/frank-frame.txt shows no menu. No live-capturable session exists while every rotator account is at its usage limit. The prompt stays queued in frank; the capture resumes on the next window. Boxes stay open.
 
 ## Approval log
 

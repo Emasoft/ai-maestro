@@ -1,10 +1,10 @@
 ---
 trdd-id: KU4SI6MQ
 title: Adopt the trddgrep fix row in governance-trdd-kanban.md
-column: blocked
-status: tasked
+column: superseded
+status: archived
 created: 2026-10-08T22:19:24+0200
-updated: 2026-10-08T22:40:57+0200
+updated: 2026-10-08T23:19:09+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -17,8 +17,9 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T22:19:24+0200
-blocked-by: MANAGER approval of the manager-tier re-tiering (edits the shipped governance rule file; D3 floor)
-pre-block-column: backburner
+blocked-by: []
+pre-block-column: 
+superseded-by: [TRDD-JLA4OG1M]
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban.md
@@ -39,3 +40,4 @@ LOW - docs-only rule addition.
 
 - 2026-10-08T22:19:24+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-08T22:42:00+0200 — RE-TIERED to manager (was none, self-mandated): the change edits the shipped governance rule file governance-trdd-kanban.md, which the D3 objective floor maps to manager (SILVER PRRD / governance file). The prior self-mandate is void (Part D4 forged-approval rule). Blocked on that approval.
+- 2026-10-08T23:19:09+0200 — SUPERSEDED by main-agent@ai-maestro. supersede-and-re-propose per review finding 2: parked original carried a void self-mandate at manager floor; successor JLA4OG1M is the proper manager-tier proposal with the installed-copy publish path named. Cleared blocked-by (--clear-blocker override).

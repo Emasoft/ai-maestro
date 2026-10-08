@@ -35,7 +35,7 @@ trddgrep validate on a card with column: blocked and blocked-by: [decision:owner
 
 ## Estimated risk
 LOW - one classifier branch + one WARN path; graph consumers already tolerate warnings.
-Shared-file note (review 2026-10-08): this card, 7P3K5H8B and SZZTVPJF all edit scripts/trddgrep.mjs — sequence them, one writer at a time; YNZO5DX4 touches lib/trdd-graph.ts (classifyBlockerRef), which no sibling touches.
+Shared-file note (review 2026-10-08, corrected for self-contradiction): 7P3K5H8B and SZZTVPJF edit scripts/trddgrep.mjs; this card's PRIMARY target is lib/trdd-graph.ts (classifyBlockerRef) — but if its WARN path needs trddgrep.mjs render changes too, it joins that file's queue. Sequence the trddgrep.mjs writers one at a time.
 
 ## Approval log
 

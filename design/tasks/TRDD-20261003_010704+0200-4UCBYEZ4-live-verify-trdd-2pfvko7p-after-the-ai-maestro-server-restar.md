@@ -1,10 +1,10 @@
 ---
 trdd-id: 4UCBYEZ4
 title: Live-verify TRDD-2PFVKO7P after the ai-maestro server restarts
-column: todo
+column: testing
 status: tasked
 created: 2026-10-03T01:07:04+0200
-updated: 2026-10-08T20:54:26+0200
+updated: 2026-10-08T20:57:04+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -27,7 +27,7 @@ eht: []
 # Live-verify TRDD-2PFVKO7P after the ai-maestro server restarts
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-03
-NEXT ACTION: none — all three boxes verified (box 3 by the completed differential; see the 20:45 and 21:20 approval-log entries). The card awaits its transition through testing/complete.
+NEXT ACTION: none blocking — all three boxes verified (box 3 by the differential; see the 20:45 and 21:20 approval-log entries). OPEN but non-blocking: the twin's failed-then-successful registry pickup (21:20 entry) is unexplained; the tick stands on the successful spawn, and a re-verification needs the twin definition re-fetched from git (deleted post-probe). Card moves to testing now.
 
 ## Acceptance
 - [x] A claude-fable-5-1 session reports a 1,000,000 context limit in the running dashboard. VERIFIED 2026-10-08, corrected same day after review: the claim verified is CODE-PATH + SERVED-BUNDLE, not a dashboard-UI observation — contextLimitForModel('claude-fable-5-1') = 1000000 (lib/context-limits.ts:123-131), and the SERVED bundle is post-fix (compiled chunk .next/server/chunks/9958.js carries the fix's NATIVE_1M_FAMILY_RE regex 'fable)-5(?![0-9])' and the 1e6 constant — settling the Oct-5-process/Oct-7-bundle date conflict: the server lazy-reads chunks from disk, so the running process serves the post-fix build). A dashboard-UI observation was NOT performed; the code-path claim is what the box's computation cites (local-context-breakdown.ts:1167).

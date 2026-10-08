@@ -21,7 +21,7 @@ approval-datetime: 2026-10-05T01:29:48+0200
 derived: false
 
 relevant: [TRDD-L6VV9Q7U]
-implementation-commits: [68e0c7ade, 080b5ac29, 88b459d1b, fb676e33c, 398b1721d, 320b09993]
+implementation-commits: [68e0c7ade, 080b5ac29, 88b459d1b, fb676e33c, 398b1721d, 320b09993, 3a78439f6, f53b8a1f6, 96245c34c, fbcdf7b2e, 5ce4c6a5a, 529e9ea38, 4e9fcf807, d437e8a54, ce0118e0d]
 ---
 
 # Agents may only soft-delete — COS own team may delete and the cemetery stays user-only

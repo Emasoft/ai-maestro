@@ -4,7 +4,7 @@ title: trdd-graph decision-only blocker has no legal non-mangling spelling
 column: backburner
 status: tasked
 created: 2026-10-08T22:18:53+0200
-updated: 2026-10-08T22:18:53+0200
+updated: 2026-10-08T22:41:09+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -35,6 +35,7 @@ trddgrep validate on a card with column: blocked and blocked-by: [decision:owner
 
 ## Estimated risk
 LOW - one classifier branch + one WARN path; graph consumers already tolerate warnings.
+Shared-file note (review 2026-10-08): this card, 7P3K5H8B and SZZTVPJF all edit scripts/trddgrep.mjs — sequence them, one writer at a time; YNZO5DX4 touches lib/trdd-graph.ts (classifyBlockerRef), which no sibling touches.
 
 ## Approval log
 

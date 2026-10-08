@@ -25,7 +25,7 @@ approval-datetime: 2026-10-08T22:19:10+0200
 trddgrep why <id> drops every intermediate blocked card from the blocker tree (its row never prints, so its blockers appear attached to the previous sibling) and prints a blocker twice when a card names it in both npt: and blocked-by:. Exit 0, stderr empty. Reproducer in Emasoft/ai-maestro#176 (cards Q/B/R/P with a two-level blocked chain).
 
 ## Root cause
-scripts/trddgrep.mjs printChain (~:615): the open-blockers branch prints the blocked-by header without the card's own row, unlike the leaf branch (~:610); blockerRefs (~:411) concatenates npt and blocked-by without dedup.
+scripts/trddgrep.mjs printChain (:596): the open-blockers branch prints the blocked-by header (:616) without the card's own row, unlike the leaf branch (:606); blockerRefs (:411) concatenates npt and blocked-by without dedup. Cites verified against the working tree 2026-10-08 (the issue carried them low-confidence).
 
 ## Proposed fix
 Print the card's own row before descending in the open-blockers branch; dedup blocker refs across npt/blocked-by (keep both semantics, print once).

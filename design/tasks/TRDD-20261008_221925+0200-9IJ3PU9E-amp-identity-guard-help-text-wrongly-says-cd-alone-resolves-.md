@@ -22,13 +22,13 @@ approval-datetime: 2026-10-08T22:19:25+0200
 # amp identity-guard help text wrongly says cd alone resolves identity
 
 ## Problem
-The unbound-session refusal printed by amp-kanban-list.sh and amp-helper.sh offers as option 1 changing into the agent's directory. A manual cd cannot resolve identity - only an AI Maestro-spawned session injecting AIM_AGENT_ID/AIM_AGENT_NAME is bound. Moved from Emasoft/ai-maestro-janitor#318.
+The unbound-session refusal printed by scripts/amp-helper.sh (option 1, "Run from the agent's own working directory: cd ~/agents/<name>") offers a manual cd as if it resolves identity on its own; amp-kanban-list.sh sources amp-helper.sh, so one string covers both. A cd alone cannot bind identity — only a server-injected AIM_AGENT_ID/AIM_AGENT_NAME session is bound. Moved from Emasoft/ai-maestro-janitor#318; refusal text verified in-tree 2026-10-08 (scripts/amp-helper.sh:333).
 
 ## Proposed fix
 Reword option 1 to state it only works for an AI Maestro-spawned session (or drop the option).
 
 ## Verification
-grep the two scripts for the reworded text; the refusal flow still lists valid options.
+grep scripts/amp-helper.sh for the reworded text; the refusal flow still lists valid options.
 
 ## Estimated risk
 LOW - one help-string change in two installed scripts.

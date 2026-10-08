@@ -5,7 +5,7 @@ title: Server OAuth manager — ROTATE/REFRESH/REAUTH cascade, keychain custody,
 column: design
 pre-block-column: 
 created: 2026-07-16T20:06:24+0200
-updated: 2026-10-08T22:52:37+0200
+updated: 2026-10-08T23:01:15+0200
 current-owner: ai-maestro
 task-type: security
 scope: project
@@ -174,6 +174,7 @@ Family-A work, in priority order:
    via Node CDP/tmux), the lower-priority "only human step".
 Do NOT flip the flag on (R16 — USER's call). Do NOT push (this is the app, not a plugin).
 2026-10-08T22:58:00+0200 — BOX-69 PIN LANDED (3cfbacde): tests/unit/oauth-rotator-validate-then-backup.test.ts, 4 tests green ×4 runs (1 pre-fix run flaked, see below). Covers both clauses line 316 required: (a1/a2) a failed probe (429 / unknown-usage) excludes the candidate and leaves the prior live slot untouched (probe-before-rotate, tick.ts candidate loop); (b) a successful rotation mirrors the NEW blob into -livebak (mirror-after-write); (c) a locked-keychain live write throws LiveKeychainWriteError and BOTH live and mirror keep the PRIOR blob (fail-closed). Real macOS security E-layer against a per-test TEMP keychain (JANITOR_ROTATOR_KEYCHAIN), no module mocks. FLAKE NOTE: first draft asserted keychainDeniedLatched(); macOS answers locked-keychain writes non-deterministically (denial vs 10s hang), so the latch assertion flaked 2/3 — removed; throw + nothing-clobbered is the invariant. Box 69 checkbox (line 268) can tick; ticking awaits the review fork + the owner's standing box-70 ruling, per the chain-closed note (line 317).
+2026-10-08T23:14:00+0200 — BOX-69 TEST FINAL SHAPE (116aff1f supersedes the 3cfbacde note above): scenario (c) now forces the refusal via the repo's own setKeychainDenied seam (the oauth-rotator-tick.test.ts precedent), applied to real keychain ops — NOT a real 'security lock-keychain', which from inside vitest stalls into the 10s securityd timeout (a GUI unlock prompt on the TEMP keychain in headless context — the user observed it as a keychain permission prompt; it was never the login keychain). 4/4 green x3 runs, tsc clean. Two-writer incident recorded: the presumed-dead box-69 worker was alive and overwrote the test mid-verification; its latch-based version was evaluated on its own evidence, found better (deterministic, no prompt), adopted. Box 69 can tick; the review fork on the whole change set is task #18.
 
 ## Problem / Goal
 

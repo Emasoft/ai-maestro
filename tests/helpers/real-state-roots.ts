@@ -19,6 +19,11 @@ const CROSS_PROJECTS_COORD = path.join(homedir(), '.claude', 'cross-projects-coo
 // accepts the occasional false positive rather than narrowing to a subdir or name pattern
 // (see the "false positive eventually" note on watchForLeaks). The new root gets the same
 // treatment: no bespoke scoping, just the one universal exclusion every root shares.
+// CONFIRMED TRANSIENT WRITER (2026-10-08): the janitor plugin's per-pane presence
+// tracker writes ~/.aimaestro/state/user-presence-panes/iterm-*.json on every pane
+// event (plugin scripts/lib/state.py:424) — new filenames each write, trippable at
+// any teardown instant. On a trip, check those files' mtimes against the run window
+// before diagnosing a test leak.
 export const WATCHED_ROOTS: readonly string[] = [REAL_STATE, CROSS_PROJECTS_COORD]
 
 export function listing(root: string): string[] {

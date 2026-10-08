@@ -5,7 +5,7 @@ title: Server OAuth manager — ROTATE/REFRESH/REAUTH cascade, keychain custody,
 column: design
 pre-block-column: 
 created: 2026-07-16T20:06:24+0200
-updated: 2026-09-05T09:42:03+0200
+updated: 2026-10-08T19:20:24+0200
 current-owner: ai-maestro
 task-type: security
 scope: project
@@ -311,3 +311,4 @@ daemon (Python) uses, so the two coordinate rather than fight:
   is a LIVE writer against the real `Claude Code-credentials`. This does not change the column:
   Phase F remains deferred behind [[9ZIF82HI]], so `backburner` still holds.
 - 2026-09-05T09:42:03+0200 — column → design. blocker H24DF6ZC reached complete (f0f69802); pre-block-column was design Cleared blocked-by (all blockers terminal).
+2026-10-08T19:20:03+0200 — BOX-STATE AUDIT (keep-going tick, no code change): six boxes re-measured against the shipped port. (Box 68 — CONFLICT RECORDED, not resolved: the box demands the server and a simulated #N holder share one mutex 'proven mutually exclusive', but the SHIPPED design (Phase C, tick-lock.ts, USER decision 2026-07-17) deliberately uses DISTINCT locks — server-vs-#N safety is presence/delegation, not a shared kernel flock; the box as written is unsatisfiable by construction and needs an owner ruling to strike or re-word (candidate disposition: same pattern as 9ZIF82HI box 1's strike). (Box 69 — validate-then-backup is STRUCTURALLY SATISFIED but UNPINNED: probe-before-rotate lives in tick.ts's candidate loop (a non-200/429 probe excludes the candidate, 429 drops it, unknown usage drops it — tick.ts:1322-1329) and writeLiveBlob mirrors to -livebak only after a successful write (live.ts:211); no test forces a probe failure and asserts the prior slot survives — writing that pinning test is the box's remaining work. (Box 70 — the janitor#82 constraint is SATISFIED IN THE PORT: the ACL-at-create-only rule (the #82 fix) is carried in keychain.ts:11-17 (CREATE-vs-UPDATE, setAcl only on CREATE) matching rotator.py:522-527 byte-for-byte in intent; the janitor's own TRDD-V5RXQ4NB was not found in any scope root this turn (the issue is closed, the flap is the janitor's internal tracker) — box 70 can tick on this evidence if the owner accepts 'handled in the port' as the resolution; the 'spun out as EHT sibling' arm is moot while the parent stays unactivated. (Boxes 65/66/71 unchanged: 65 is Phase F — deferred behind 9ZIF82HI per the card's own record; 66 and 71 are the R16 live-activation set, the USER's alone. NET: the only agent-drainable work on this card is the box-69 pinning test; box 68 needs a ruling; the rest is R16 or Phase F.

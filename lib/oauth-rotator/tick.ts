@@ -1606,6 +1606,10 @@ export function surveyAlternates(): AlternateSurvey {
  * they are the lower-priority human-recovery leg; this tick is the autonomous continuity core.
  *
  * ⚠ ACTUATES: with real slots present, `autoRotate` can call switchLiveTo (the live write). The
+ * NOTE (TRDD-1GGQ4HWY 2026-10-08 header correction): the browser tiers are the human-recovery
+ * leg, but the integrity-repair pass is NOT — it is an autonomous self-heal, and its omission
+ * here is an autonomous-recovery gap that activates with R16 (the port recovers via
+ * resolveUntrustedLive, degrading a stale mirror to forced reauth instead of self-healing).
  * server MUST gate CALLING this behind the config flag (Phase G) until the R16 go-ahead.
  */
 export async function runTick(deps?: TickDeps): Promise<TickResult> {

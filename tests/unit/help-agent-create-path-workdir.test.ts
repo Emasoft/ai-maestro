@@ -10,9 +10,15 @@ import { join } from 'path'
  *   createAssistantAgent → getRuntime() is the TmuxRuntime singleton →
  *   runtime.createSession('_aim-assistant', process.cwd()) → validateCwd →
  *   assertAuthorizedAgentWorkdir → checkWorkdirPathPolicy refuses the
- *   server's cwd (the install tree) BEFORE any tmux command is executed —
- *   so no tmux session is ever spawned, the service catch converts the throw
- *   to a 500, and the registry write is never reached.
+ *   server's cwd (the install tree) BEFORE any tmux session is spawned —
+ *   so no new-session ever fires (the read-only has-session probe from
+ *   assistantSessionExists runs first and is the only permitted tmux call),
+ *   the service catch converts the throw to a 500, and the registry write
+ *   is never reached.
+ *
+ * SERVICE-level, not route-level: this drives createAssistantAgent directly;
+ * the route's error→status mapping is pinned by delegation (route.ts reads
+ * result.status), not executed here.
  *
  * The REAL runtime runs here; only `child_process` is mocked, recording every
  * tmux invocation so the "nothing spawns" half of the claim is proven, not
@@ -56,7 +62,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('POST /api/help/agent create path — workdir refusal (TRDD-SHGIKNLN)', () => {
+describe('createAssistantAgent (POST /api/help/agent service) — workdir refusal (TRDD-SHGIKNLN)', () => {
   it('the server cwd is refused by the workdir policy (the create-path precondition)', async () => {
     // The refusal's premise: process.cwd() at test time is NOT under ~/agents/
     // and IS a protected/install root. If a future runner relocates the test
@@ -66,17 +72,23 @@ describe('POST /api/help/agent create path — workdir refusal (TRDD-SHGIKNLN)',
     expect(checkWorkdirPathPolicy(process.cwd()).ok).toBe(false)
   })
 
-  it('createAssistantAgent fails 500 at createSession before any tmux command runs', async () => {
+  it('createAssistantAgent fails 500 at createSession before any tmux session spawns', async () => {
     const { createAssistantAgent } = await import('@/services/help-service')
     const result = await createAssistantAgent()
 
     expect(result.status).toBe(500)
     expect(result.data?.success).toBe(false)
-    expect(result.error).toMatch(/working directory is forbidden|agent-workdir-policy/i)
+    // NARROWED to the install-tree arm the card verified — a generic
+    // /agent-workdir-policy/ match would also pass on the external-workdir
+    // arm (agent-workdir-policy.ts:100-147), pinning a different mechanism.
+    expect(result.error).toMatch(/inside the ai-maestro installation/)
     // The load-bearing claim: the throw fires BEFORE tmux spawns a session, so
     // no leaked session can exist — validateCwd runs ahead of the new-session
     // exec. The ONLY tmux call allowed before the throw is the read-only
     // has-session probe from assistantSessionExists().
+    // Non-vacuity: at least one tmux call must have been recorded, or the
+    // two assertions below pass on an empty list.
+    expect(tmuxCalls.length).toBeGreaterThan(0)
     expect(tmuxCalls.filter(c => c.args[0] === 'new-session')).toEqual([])
     expect(tmuxCalls.every(c => c.args[0] === 'has-session')).toBe(true)
   })

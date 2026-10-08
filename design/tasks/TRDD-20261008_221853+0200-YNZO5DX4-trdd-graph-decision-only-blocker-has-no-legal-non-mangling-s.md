@@ -1,0 +1,41 @@
+---
+trdd-id: YNZO5DX4
+title: trdd-graph decision-only blocker has no legal non-mangling spelling
+column: backburner
+status: tasked
+created: 2026-10-08T22:18:53+0200
+updated: 2026-10-08T22:18:53+0200
+current-owner: main-agent@ai-maestro
+created-by: main-agent@ai-maestro
+task-type: bugfix
+min-approval-requirement: none
+scope: project
+project-id: ai-maestro
+assignee: main-agent@ai-maestro
+mandate: true
+mandated-by: none
+approved: true
+approval-judge: main-agent@ai-maestro
+approval-datetime: 2026-10-08T22:18:53+0200
+---
+
+# trdd-graph decision-only blocker has no legal non-mangling spelling
+
+## Problem
+A blocked TRDD whose only blocker is a pending human decision cannot express it without a false ERROR: decision:<who> tokens truncate to a fake id (DECISION) and GRAPH-UNKNOWN-BLOCKER fires; blocked-by: [] fires BLOCKED-WITHOUT-BLOCKER; gh-sentinel refs are a lie in a field whose contract names real external issues (janitor cards QHACQPPG, 9ZPU69UC, POA0157J, 2026-10-08).
+
+## Root cause
+classifyBlockerRef (lib/trdd-graph.ts:160) has only local and external-issue kinds; descriptive tokens fall through to normalizeTrddRef which truncates to 8 chars uppercased.
+
+## Proposed fix
+Teach classifyBlockerRef a non-local decision:<who> kind (arguably a bare descriptive token class too), reported as WARN (decision blocker; no graph edge) not ERROR. Mirrors the rules-reference direction to unblock-when: [decision:<who>].
+
+## Verification
+trddgrep validate on a card with column: blocked and blocked-by: [decision:owner] exits 0 (WARN only); the graph verb renders it without a fake-id edge.
+
+## Estimated risk
+LOW - one classifier branch + one WARN path; graph consumers already tolerate warnings.
+
+## Approval log
+
+- 2026-10-08T22:18:53+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

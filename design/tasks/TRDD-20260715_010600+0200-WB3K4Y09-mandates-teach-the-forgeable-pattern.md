@@ -2,7 +2,7 @@
 trdd-id: WB3K4Y09
 status: tasked
 title: The governance rules teach agents to hand-write approvals, so every real mandate is unverifiable
-column: planned
+column: ai_review
 min-approval-requirement: manager
 approved: true
 approval-judge: ai-maestro-hub-session
@@ -12,7 +12,7 @@ severity: critical
 effort: medium
 task-type: security
 created: 2026-07-15T01:06:00+0200
-updated: 2026-10-09T06:32:28+0200
+updated: 2026-10-09T06:34:12+0200
 scope: project
 labels: [scenario-improvement, scen-029]
 current-owner: scenario-runner

@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { enforceMaestro } from '@/lib/route-auth'
 import { expiresInH, loadState } from '@/lib/oauth-rotator/slots'
 import { readTickStatus } from '@/lib/oauth-rotator/tick-status'
+import { oauthTickEnabled } from '@/lib/oauth-rotator/server-tick'
 import { refreshNeedsHuman, readRefreshCounters, type BlobIdentity } from '@/lib/oauth-rotator/supervisor'
 
 /** Read one optional numeric extra off an index entry without asserting the open shape. */
@@ -92,5 +93,12 @@ export async function GET(request: NextRequest) {
   //   null            → the tick is not beating, or its verdict is stale: UNKNOWN, not fine.
   const tickNextAction = readTickStatus()
 
-  return NextResponse.json({ liveEmail: state.live_email ?? null, accounts, tickNextAction })
+  // TRDD-XQ0E1EZ0 (CVQJNW3A residue): the signal that separates armed-but-not-beating from
+  // never-armed. `tickNextAction` alone cannot — both arrive as null (the card's residue names
+  // the mechanism). `tickArmed` is a REAL read of the flag file each request, not a cached
+  // constant: arming/disarming is the human's act and must be visible on the next poll without a
+  // server restart. Client contract: `tickArmed && tickNextAction === null` → a SEPARATE banner.
+  const tickArmed = oauthTickEnabled()
+
+  return NextResponse.json({ liveEmail: state.live_email ?? null, accounts, tickNextAction, tickArmed })
 }

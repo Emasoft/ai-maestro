@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: blocked
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-08T23:18:07+0200
+updated: 2026-10-09T04:46:56+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -18,7 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:16:43+0200
 superseded-by: 
-blocked-by: MANAGER/USER approval (manager-tier proposal; softens GRAPH-FALSE-COMPLETE)
+blocked-by: [USER decision pending: manager-tier proposal awaiting approval]
 pre-block-column: backburner
 ---
 

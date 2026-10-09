@@ -15,6 +15,7 @@ import type { Agent } from '@/types/agent'
 import { useHosts } from '@/hooks/useHosts'
 import versionInfo from '@/version.json'
 import RotatorReauthBanner from '@/components/RotatorReauthBanner'
+import RotatorTickNotBeatingBanner from '@/components/RotatorTickNotBeatingBanner'
 
 interface MobileDashboardProps {
   agents: Agent[]
@@ -181,6 +182,7 @@ export default function MobileDashboard({
           `MobileWorkTree` and in `MobileHostsList`. Step 1 is only about each pane's
           BOX; without step 2 a long list would overflow its own box and main would clip it. */}
       <RotatorReauthBanner />
+      <RotatorTickNotBeatingBanner />
 
       {/* Main Content */}
       <main className="flex-1 overflow-hidden relative" style={{ minHeight: 0 }}>

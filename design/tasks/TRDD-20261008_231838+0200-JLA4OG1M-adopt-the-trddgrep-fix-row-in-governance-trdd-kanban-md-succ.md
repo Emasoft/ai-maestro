@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: blocked
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-08T23:19:09+0200
+updated: 2026-10-09T04:46:59+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
-blocked-by: MANAGER/USER approval (manager-tier proposal; edits the shipped governance rule file)
+blocked-by: [USER decision pending: manager-tier proposal awaiting approval]
 pre-block-column: backburner
 ---
 

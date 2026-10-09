@@ -18,6 +18,7 @@ import { AgentSubconsciousIndicator } from '@/components/AgentSubconsciousIndica
 import MigrationBanner from '@/components/MigrationBanner'
 import TmuxKeychainAlarmBanner from '@/components/TmuxKeychainAlarmBanner'
 import RotatorReauthBanner from '@/components/RotatorReauthBanner'
+import RotatorTickNotBeatingBanner from '@/components/RotatorTickNotBeatingBanner'
 import { VersionChecker } from '@/components/VersionChecker'
 import AgentSearch from '@/components/AgentSearch'
 import TranscriptExport from '@/components/TranscriptExport'
@@ -703,6 +704,10 @@ export default function DashboardPage() {
         {/* Rotator needs a human re-login — silent when clear (TRDD-CVQJNW3A).
             Also mounted inside MobileDashboard: this arm is unreachable on a phone. */}
         <RotatorReauthBanner />
+
+        {/* Rotator armed but not beating — separate banner, own signal (TRDD-XQ0E1EZ0).
+            Also mounted inside MobileDashboard, same reachability reasoning. */}
+        <RotatorTickNotBeatingBanner />
 
         {/* Main Content Area */}
         <div className="flex flex-1 overflow-hidden relative">

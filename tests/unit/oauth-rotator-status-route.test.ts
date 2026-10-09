@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockEnforceMaestro.mockImplementation(() => null)
   mockReadTickStatus.mockImplementation(() => 'ok')
+  mockOauthTickEnabled.mockImplementation(() => false)
   mockLoadState.mockImplementation(() => ({
     live_email: 'live@example.com',
     live_fp: 'livefingerprint0',
@@ -152,9 +153,10 @@ describe('GET /api/oauth-rotator/status (TRDD-OX5TT5OT)', () => {
     mockLoadState.mockImplementation(() => ({ live_email: null, live_fp: null, slots: {} }))
     const data = (await (await GET(req())).json()) as { liveEmail: null; accounts: unknown[] }
     // Deliberately an EXACT shape, not a subset: this is the assertion that noticed
-    // `tickNextAction` being added (TRDD-CVQJNW3A) rather than letting the contract widen
-    // unremarked. Keep it exact — a `toMatchObject` here would stop doing that job.
-    expect(data).toEqual({ liveEmail: null, accounts: [], tickNextAction: 'ok' })
+    // `tickNextAction` being added (TRDD-CVQJNW3A) and `tickArmed` being added (TRDD-XQ0E1EZ0)
+    // rather than letting the contract widen unremarked. Keep it exact — a `toMatchObject` here
+    // would stop doing that job.
+    expect(data).toEqual({ liveEmail: null, accounts: [], tickNextAction: 'ok', tickArmed: false })
   })
 })
 
@@ -212,5 +214,36 @@ describe('GET /api/oauth-rotator/status — the tick verdict (TRDD-CVQJNW3A)', (
     // The verdict must not disturb what the route already promised.
     expect(body.accounts).toHaveLength(2)
     expect(body.liveEmail).toBe('live@example.com')
+  })
+})
+
+/**
+ * TRDD-XQ0E1EZ0 (CVQJNW3A residue) — `tickArmed`, the signal separating armed-but-not-beating
+ * from never-armed. Both arrive as `tickNextAction: null`; the flag read is what tells them
+ * apart. `oauthTickEnabled` is stubbed here like `readTickStatus`: the route is a READ of the
+ * flag, and what the flag file means is server-tick's own tested contract — this suite pins that
+ * the route SURFACES the value faithfully, never that the filesystem check works.
+ */
+const mockOauthTickEnabled = vi.fn()
+vi.mock('@/lib/oauth-rotator/server-tick', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/oauth-rotator/server-tick')>(
+    '@/lib/oauth-rotator/server-tick',
+  )
+  return { ...actual, oauthTickEnabled: (...a: unknown[]) => mockOauthTickEnabled(...a) }
+})
+
+describe('GET /api/oauth-rotator/status — tickArmed (TRDD-XQ0E1EZ0)', () => {
+  it('surfaces the armed state faithfully — read, not hardcoded', async () => {
+    mockOauthTickEnabled.mockImplementation(() => true)
+    const body = await (await GET(req())).json()
+    expect(body.tickArmed).toBe(true)
+  })
+
+  it('an unarmed install surfaces tickArmed: false — never-armed must stay silent in the UI', async () => {
+    // The R16 default is OFF; a route that always emitted `true` would put the not-beating
+    // banner on every install that never opted in.
+    mockOauthTickEnabled.mockImplementation(() => false)
+    const body = await (await GET(req())).json()
+    expect(body.tickArmed).toBe(false)
   })
 })

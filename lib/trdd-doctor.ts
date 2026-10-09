@@ -1479,10 +1479,22 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
     // ledger was unavailable — verify() reports it as unverifiable, hence WARN not ERROR. A
     // TERMINAL/archived card is OUT OF SCOPE: rule 12 freezes it, a token can never be minted on
     // it, and flagging it would contradict the "a superseded card is outside every gate" invariant.
+    // FLOOR > NONE ONLY (lint review F1): a floor:none self-mandate needs no approval
+    // round-trip, so "mint one with approve" is a repair the workflow never performs there —
+    // 293 of the 460+ token-less hits were floor:none, and a WARN nobody can act on is exactly
+    // the routed-around wall the house lessons warn about. The forge-worthy surface is a
+    // decision at MANAGER/USER/COS rank. Presence-only (lint review F3): a FABRICATED token
+    // silences this lint — it catches the honest-but-wrong shape (SCEN-029), not an adversary;
+    // verify() remains the only authenticator.
+    const floor = String(c.fm['min-approval-requirement'] ?? 'none').trim().toLowerCase()
+    const rankFloor = AUTHORITY_RANK[floor]
+    const inProposals = c.zone === 'proposals' || c.column === 'proposal' || c.column === 'refused'
     if (
       (approved === true || approved === 'rejected') &&
       !fmHas('approval-token') &&
       !fmHas('mandate-token') &&
+      rankFloor !== undefined &&
+      rankFloor > AUTHORITY_RANK['none'] &&
       !TERMINAL_DONE.includes(c.column) &&
       c.zone !== 'archived'
     ) {
@@ -1491,7 +1503,9 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
         severity: 'warn',
         id: c.id,
         filePath: c.filePath,
-        message: 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge; mint one with `aimaestro-trdd.sh approve <id>`',
+        message: inProposals
+          ? 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge; in this zone the repair is the approval round-trip itself (approve or refuse the proposal), not minting a token on a pending card'
+          : 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); mint one with `aimaestro-trdd.sh approve <id>`',
         autofixable: false,
       })
     }

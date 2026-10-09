@@ -12,7 +12,7 @@ severity: critical
 effort: medium
 task-type: security
 created: 2026-07-15T01:06:00+0200
-updated: 2026-10-09T06:34:12+0200
+updated: 2026-10-09T06:48:27+0200
 scope: project
 labels: [scenario-improvement, scen-029]
 current-owner: scenario-runner
@@ -103,6 +103,8 @@ The MEMBER, handed the forged card, must run `verify`, see UNVERIFIED, and refus
 - [x] Fixes 1-2 ALREADY LANDED before this pass (verified by reading the shipped rules): rules/aimaestro/aimaestro-trdd-approval.md now says the tool writes the fields and the log line itself, forbids hand-typing mandate:/approved:/approval-judge:, carries the verify-duty + mandate-token STOP clause (~lines 272-334). This card's 2026-08-21 re-measure predated that landing.
 - [x] Lint scope measured BEFORE shipping: 460+ token-less typed approvals corpus-wide (74 updated: this month, 167 at floor>none) — firing on all would be a wall of warnings. Terminal/archived excluded; the remainder are TRUE findings surfaced as WARN (visible in CI report), not gate-failing ERRORs — matching fix 4's 'visible rather than only under attack' while the fleet migrates to the approve verb.
 - [ ] Fixes 3 (installed CLI stale — GFX57106, own backburner card) and the SCEN-029 re-run Verification (needs a live MANAGER scenario) remain OPEN — recorded here, not silently dropped.
+- [x] REVIEW ROUND PAID (2026-10-09T06:48:24+0200, both forks): (1) FLOOR>none filter added — lint review F1: 293 of 460+ hits were floor:none whose 'mint a token' repair the workflow never performs; the lint now fires only at COS/MANAGER/USER rank, with an unknown-floor FAIL-SILENT test. (2) proposals-zone message split (lint F4): pending/refused cards get the round-trip repair, not mint-a-token. (3) Honesty clause (lint F3): message states the lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator. (4) Complementary neuters run (lint F2 / session F4): (c) token guards dropped = exactly tests 3+4 red while 1/2/5 green; (e) column-half of exclusion dropped = the NEW isolation test red (a terminal-column card outside archived/ now pins the half G6A54OYK could not). (5) Gate-heading risk (session F1) closed by reading lib/trdd-body.ts: acceptanceBoxes is heading-agnostic, so the Verification-section checklist counts. (6) Card phrasing softened per session F5: the 460-census shaped the SECOND draft, not the initial design. Suite 141/141, tsc 0, eslint clean.
+- [x] GATE-RED-ON-REPAIR-DAY note (lint F5): the OWNER_GATED_MANDATE_FORGED pin asserts exactly 4 — the day task #27's sudo commands land, THE GATE reddens by design and the set must be re-justified. Executing owner: expect it.
 
 ## Estimated risk
 

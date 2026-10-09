@@ -1549,9 +1549,9 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
   const findingsFor = (id: string) =>
     lintCorpus(tmp).findings.filter((f) => f.rule === 'APPROVAL-NO-TOKEN' && f.id === id)
 
-  it('FIRES on `approved: true` with judge but no token — the SCEN-029 forgery shape', () => {
+  it('FIRES on `approved: true` with judge but no token at a floor above none — the SCEN-029 forgery shape', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNTOK-x.md',
-      good('APPRNTOK', { column: 'dev', approved: 'true', 'approval-judge': 'scen029-manager-01' }))
+      good('APPRNTOK', { column: 'dev', approved: 'true', 'approval-judge': 'scen029-manager-01', 'min-approval-requirement': 'manager' }))
     const f = findingsFor('APPRNTOK')
     expect(f).toHaveLength(1)
     expect(f[0].severity).toBe('warn')
@@ -1560,27 +1560,54 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     expect(f[0].message).toMatch(/aimaestro-trdd\.sh approve/)
   })
 
-  it('FIRES on `approved: rejected` with no token — a refusal is a decision too', () => {
+  it('FIRES in the proposals zone with the ROUND-TRIP message, not mint-a-token (review F4)', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNPRP-x.md',
+      good('APPRNPRP', { column: 'proposal', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'manager' }))
+    const f = findingsFor('APPRNPRP')
+    expect(f).toHaveLength(1)
+    expect(f[0].message).toMatch(/approval round-trip/)
+    expect(f[0].message).not.toMatch(/aimaestro-trdd\.sh approve/)
+  })
+
+  it('does NOT fire at floor `none` — a self-mandate needs no approval round-trip (review F1)', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNNONE-x.md',
+      good('APPRNNONE', { column: 'dev', approved: 'true', 'approval-judge': 'someone' }))
+    expect(findingsFor('APPRNNONE')).toEqual([])
+  })
+
+  it('does NOT fire on an UNKNOWN floor — conservative silence, not a crash', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNUNK-x.md',
+      good('APPRNUNK', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'bogus' }))
+    expect(findingsFor('APPRNUNK')).toEqual([])
+  })
+
+  it('FIRES on `approved: rejected` with no token at floor>none — a refusal is a decision too', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNREJ-x.md',
-      good('APPRNREJ', { column: 'refused', approved: 'rejected', 'approval-judge': 'someone' }))
+      good('APPRNREJ', { column: 'refused', approved: 'rejected', 'approval-judge': 'someone', 'min-approval-requirement': 'user' }))
     expect(findingsFor('APPRNREJ')).toHaveLength(1)
   })
 
   it('does NOT fire when an `approval-token:` is present — the tool-minted case', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNYES-x.md',
-      good('APPRNYES', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'approval-token': 'abc123' }))
+      good('APPRNYES', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'manager', 'approval-token': 'abc123' }))
     expect(findingsFor('APPRNYES')).toEqual([])
   })
 
   it('does NOT fire when only a `mandate-token:` is present — the mandate route', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNMAN-x.md',
-      good('APPRNMAN', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'mandate-token': 'xyz789' }))
+      good('APPRNMAN', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'manager', 'mandate-token': 'xyz789' }))
     expect(findingsFor('APPRNMAN')).toEqual([])
   })
 
   it('does NOT fire on cards with no approval record at all — the ordinary open card', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNONE-x.md', good('APPRNONE', { column: 'dev' }))
     expect(findingsFor('APPRNONE')).toEqual([])
+  })
+
+  it('does NOT fire on a TERMINAL column outside archived/ — the column half of the exclusion, isolated (review F4: G6A54OYK trips both halves, so it pins neither)', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNTML-x.md',
+      good('APPRNTML', { column: 'superseded', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'manager' }))
+    expect(findingsFor('APPRNTML')).toEqual([])
   })
 })
 

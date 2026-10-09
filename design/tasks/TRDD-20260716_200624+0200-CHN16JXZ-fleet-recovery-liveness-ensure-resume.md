@@ -5,7 +5,7 @@ title: Fleet recovery — server-internal liveness detection + ensure-resume act
 column: human_review
 pre-block-column: null
 created: 2026-07-16T20:06:24+0200
-updated: 2026-08-19T15:07:46+0200
+updated: 2026-10-09T18:59:58+0200
 current-owner: ai-maestro
 task-type: feature
 scope: project
@@ -235,3 +235,4 @@ not drive another, R42). This is the actuation half of `ensure-resume`.
 
 - 2026-07-16T20:06:24+0200 — Tier-0 self-mandate (derived NPT of [[KCRMSNL7]], server-internal
   in-scope dev; reuses existing actuation). Authored directly as `planned`.
+2026-10-09T18:59:58+0200 — LIVE CHECK OF THE LAST OPEN BOX (dead-agent relaunch), result: ACTUATION PROVEN, RELAUNCH REFUSED — box stays OPEN. Fixture scen-dead-relaunch-check (id b3897fd9) created 17:28:50 via the authenticated API, session launched 17:29:33, tmux session killed (persisted record kept = the dead shape). Server log (logs/pm2-error.log, the watchdog writes via console.warn): 17:32:31 '[FleetLiveness] 1 dead (within boot window — debouncing, NOT a recovery target)'; 17:37:48 '1 dead (crashed past boot window)'; 17:38:57 'HARD recovery FIRED scen-dead-relaunch-check: relaunch (wake issue: Refused to launch ... the tmux pane cannot read the login keychain (keychain_probe_timeout). Recreate the tmux server from a keychain-unlocked shell — restarting the agent will not help.)'. No relaunch followed through 18:57 (FleetContinuity logged 'can't find pane' every 5 min). Clause 2 (no loss of a live agent's work): 0 'HARD recovery FIRED frank' lines; frank's tmux session survived. So the detection, debounce, boot-window gate and hard-rung firing are live-verified; the RELAUNCH itself is blocked by an environment precondition — the running tmux server (created 2026-10-05 21:45, holding 'default' and 'frank') cannot read the login keychain, and the wake path correctly refuses rather than launching an agent that would come up 'Not logged in'. Curing it means recreating the tmux server from a keychain-unlocked shell, which kills the live 'frank' and 'default' sessions — a USER action. The box can be re-run once that is done. Cleanup: fixture hard-deleted via the DeleteAgent pipeline (DELETE ?hard=true&deleteFolder=true, 200); verified absent from registry, sessions.json, ~/agents, tmux, cemetery and transcripts. The first live-check worker died mid-run on a provider credit error (balance below request) after creating the dead shape; this session finished the check from the server log.

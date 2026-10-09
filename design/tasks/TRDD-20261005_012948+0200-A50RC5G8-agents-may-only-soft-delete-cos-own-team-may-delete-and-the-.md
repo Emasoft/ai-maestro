@@ -4,7 +4,7 @@ title: Agents may only soft-delete — COS own team may delete and the cemetery 
 column: dev
 status: tasked
 created: 2026-10-05T01:29:48+0200
-updated: 2026-10-09T07:52:25+0200
+updated: 2026-10-09T08:58:10+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -56,6 +56,7 @@ in TRDD-L6VV9Q7U's matrix row.
 
 Per title x {own team, other team} x {soft, hard}: assert the decision, and assert on the refusal
 path that the cemetery archive still exists. Neuter each guard separately. Run the headless twin.
+2026-10-09 — BOX-74 CHAIN CLOSED (three review rounds: a1f04806 examination, 42933515 fold, dcf0ceb7 final scoping). Final state: the authorize() manager arm grants delete-agent with no target-title test; a manager target is narrowed end-to-end by the soft-only service guard and the self-delete ban only; the ASSISTANT half is closed by ruled R39.6/G01b for every caller of DeleteAgent (the registry-level bypass via services/help-service.ts stale-cleanup is TRDD-SHGIKNLN's subject, not this box's); no test pairs a MANAGER caller with a MANAGER or ASSISTANT target (INFERRED); the manager-deletes-manager ruling stays with the owner (CARRIED box). Per the two-round ceiling no further in-place correction of the box-74 text is sanctioned.
 
 ## Acceptance
 

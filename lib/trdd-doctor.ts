@@ -1508,7 +1508,7 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
         filePath: c.filePath,
         message: inProposals
           ? 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); in this zone the repair is the approval round-trip itself (approve or refuse the proposal), not minting a token on a pending card'
-          : 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); mint one with `aimaestro-trdd.sh approve <id>` (if your installed script layer lacks `approve`, mint it at the server rather than hand-writing it — the layer staleness is tracked as GFX57106)',
+          : 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); mint the token at the server (audit R2/GFX57106 round-trip on the live MANAGER), or with `aimaestro-trdd.sh approve <id>` if your installed script layer carries the verb',
         autofixable: false,
       })
     }

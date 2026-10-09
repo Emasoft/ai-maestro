@@ -1557,6 +1557,7 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     expect(f[0].severity).toBe('warn')
     expect(f[0].autofixable).toBe(false)
     expect(f[0].message).toMatch(/approval-token/)
+    expect(f[0].message).toMatch(/verify\(\)/)  // honesty clause pinned on the tasks arm (review3 R2)
     expect(f[0].message).toMatch(/aimaestro-trdd\.sh approve/)
   })
 
@@ -1566,6 +1567,7 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     const f = findingsFor('APPRNPRP')
     expect(f).toHaveLength(1)
     expect(f[0].message).toMatch(/approval round-trip/)
+    expect(f[0].message).toMatch(/verify\(\)/)  // honesty clause pinned (review3 R2): deleting it reddens this test
     expect(f[0].message).not.toMatch(/aimaestro-trdd\.sh approve/)
   })
 
@@ -1584,6 +1586,7 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     const f = findingsFor('APPRNZON')
     expect(f).toHaveLength(1)
     expect(f[0].message).toMatch(/approval round-trip/)
+    expect(f[0].message).toMatch(/verify\(\)/)  // honesty clause pinned (review3 R2)
     expect(f[0].message).not.toMatch(/aimaestro-trdd\.sh approve/)
   })
 

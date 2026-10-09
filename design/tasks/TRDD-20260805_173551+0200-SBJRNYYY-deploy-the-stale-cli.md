@@ -6,7 +6,7 @@ column: planned
 scope: project
 project-id: ai-maestro
 created: 2026-08-05T17:35:51+0200
-updated: 2026-09-05T10:20:51+0200
+updated: 2026-10-09T02:02:04+0200
 current-owner: ai-maestro
 created-by: ai-maestro
 assignee: ai-maestro
@@ -88,6 +88,7 @@ Same token, opposite meaning. `cmp`/`diff` is the only instrument that answers "
 HIGH blast radius, LOW technical risk: writing into `~/.local/bin` changes what **every agent on
 this host executes**, immediately, with no build step and no restart. That is why this is a USER
 decision and why the order above starts with the safety item.
+2026-10-09T02:01:46+0200 — RE-READ AGAINST TODAY'S MEASUREMENT (the re-read 903b7a20's G10 note ordered before the owner acts): all THREE standing items on this card are now resolved on disk, none by a deploy run today. (1) amp-helper.sh safety fix — DEPLOYED: cmp of ~/.local/bin vs scripts/ is byte-IDENTICAL (the refusal text replaces the uuid menu). (2) aimaestro-groups.sh — DEPLOYED: present on PATH and byte-IDENTICAL. (3) the amp-kanban-*.sh `|| true` bug — FIXED AND DEPLOYED: all six real scripts (archive/create-task/edit/get/list/move) cmp IDENTICAL, and all six carry the LOAD-BEARING (TRDD-2U56TLBX) guard whose failure branch prints '❌ Failed to move task (HTTP ...)' and exits 1 — the unreachable-server path is no longer a bare exit 7. Card note: my first filename guess (config/add/show/stats) matched nothing — the actual set was enumerated from scripts/ before comparing; the earlier 4/0-and-6/0 grep census in ## Problem described a pre-fix world. Every item the 903b7a20 G10 note said 'someone must re-read before the owner acts on' has now been re-read and measured; the owner deploy authorization this card was waiting for has NO remaining target from its own urgent list. Residual per card scope: the remaining 18 stale + 6 never-deployed hygiene batch is the only thing left, and it is a USER decision (HIGH blast radius).
 
 ## Approval log
 - 2026-09-05T10:20:51+0200 — APPROVED by  user  (min-approval-requirement: user). APPROVED:  deploy partial — amp-helper.sh/amp-kanban-move.sh match `~/.local/bin`, aimaestro-groups.sh still stale . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.

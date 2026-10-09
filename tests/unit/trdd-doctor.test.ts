@@ -1558,6 +1558,7 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     expect(f[0].autofixable).toBe(false)
     expect(f[0].message).toMatch(/approval-token/)
     expect(f[0].message).toMatch(/verify\(\)/)  // honesty clause pinned on the tasks arm (review3 R2)
+    expect(f[0].message).toMatch(/GFX57106/)  // the greppable-id citation pinned (review5 S1): unpinned presence is the round-3 R2 vacancy one clause over
     expect(f[0].message).toMatch(/aimaestro-trdd\.sh approve/)
     // ordering pinned (review4 R-a): the authentic route must PRECEDE the local verb —
     // the exact regression review2's F1 named. Presence pins alone let a reorder pass.

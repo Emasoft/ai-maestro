@@ -6,7 +6,7 @@ column: planned
 scope: project
 project-id: ai-maestro
 created: 2026-08-05T17:35:51+0200
-updated: 2026-10-09T02:08:02+0200
+updated: 2026-10-09T02:12:26+0200
 current-owner: ai-maestro
 created-by: ai-maestro
 assignee: ai-maestro
@@ -42,6 +42,7 @@ Whole-surface byte-compare of `scripts/*.sh` against `~/.local/bin/`, **87 scann
 
 Most stale copies date to one deploy event on **2026-07-21**. So "is the CLI current?" is answerable
 only **per file**, and the honest default is *assume stale*.
+2026-10-09T02:12:11+0200 — STATE SETTLEMENT (closing fork's structural item): :113 VERIFIED a real dispatch case by reading the surrounding case context (it sits among --label/--task-type/--query arms, each assigning $2 and shift 2 — not prose). The card's settled state, restating four appends: URGENT LIST ALL RESOLVED — amp-helper.sh deployed byte-identical, aimaestro-groups.sh deployed byte-identical, all six amp-kanban scripts identical AND carrying the TRDD-2U56TLBX failure-branch fix; --parent/--attachment exist in create-task (both) and list (--parent, dispatch-verified at :113); the other five scripts do not NOW carry the flags. OPEN: (a) how amp-helper.sh and aimaestro-groups.sh converged between the 2026-09-05 screening and 2026-10-09 is recorded nowhere (the 903b7a20 drift-sync note names only aimaestro-trdd.sh + common.sh); (b) whether the #53 contract required the flags outside create-task — unverified, stays open; (c) the USER-decision hygiene batch (18 stale + 6 never-deployed). STALE PROSE, DO NOT FOLLOW: ## Problem's 'all six lack entirely' is false for create-task; the four-step deploy order's steps 1-3 are no-ops. The USER-approved deploy authorization has no remaining target from its own urgent list.
 
 ## Two items are urgent; the rest is hygiene
 

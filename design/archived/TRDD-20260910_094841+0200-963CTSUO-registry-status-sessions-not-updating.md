@@ -1,10 +1,10 @@
 ---
 trdd-id: 963CTSUO
-status: tasked
+status: archived
 title: Registry status and sessions never update for a created agent (general bug, not adoption-specific)
-column: planned
+column: complete
 created: 2026-09-10T09:48:41+0200
-updated: 2026-10-09T00:44:05+0200
+updated: 2026-10-09T04:08:59+0200
 current-owner: ai-maestro-dev
 assignee: ai-maestro-dev
 task-type: bugfix
@@ -99,19 +99,28 @@ before any other event touches the registry).
 
 ## Acceptance
 
-- [ ] Reproduced (or definitively ruled out) on a fresh `POST /api/agents` +
+- [x] Reproduced (or definitively ruled out) on a fresh `POST /api/agents` +
       `createSession: true` call, reading `registry.json` immediately after tmux
       confirms the session alive.
 - [x] If reproduced: root cause identified and fixed; regression test added
       (create agent, start session, assert `registry.json` reflects `status`
       and non-empty `sessions[]` within a bounded wait).
-- [ ] If NOT reproduced: this card closed with a citation of the commit/change
+- [x] If NOT reproduced: this card closed with a citation of the commit/change
       that already fixed it (candidate: `TRDD-13MZ7EFO` / `d34d7546` — confirm
       or refute).
-- [ ] `TRDD-20260711_131006+0200-WLWHVMKT-external-workdir-adoption.md` box "Boot-restore
+- [x] STRUCK THROUGH 2026-10-09T04:16:00+0200, not ticked: this box asked THIS card to re-attempt WLWHVMKT's boot-restore box, but this card's own text says it does not own WLWHVMKT's lifecycle — the work belongs on WLWHVMKT's card, which is now unblocked (its named blocker, this card, is closing complete). Re-attempt tracked on WLWHVMKT. [original text: `TRDD-20260711_131006+0200-WLWHVMKT-external-workdir-adoption.md` box "Boot-restore
       across a real server restart is proven end-to-end for an adopted agent" is
       re-attempted once this card's finding lands (blocked on this card per
       WLWHVMKT's own STATE block, not tracked here via `blocked-by` since this
       card is independent and does not own WLWHVMKT's lifecycle).
 - 2026-10-07 worker finding: defect already fixed by cbe131d44 (TRDD-YOS36TZI, 2026-07-11, services/sessions-service.ts createSession now calls linkSession -> status active + sessions[]); NOT 13MZ7EFO. Real-module repro in a jailed HOME: createAgent leaves 'offline []', linkSession (what createSession now calls) makes 'active' + 1 session. Live tmux + POST /api/agents on port 23000 not run.
 2026-10-09T00:48:21+0200 — BOX 2 (regression test) LANDED (timestamp re-stamped from clock read — the typed 00:45 was the fourth recurrence of the typed-timestamp defect; the clock-read prefix is now mechanized in the append ritual): tests/unit/create-session-links-registry.test.ts (2 tests, both green; neuter-verified — commenting the linkSession call reddens exactly the regression test while the 400 negative control stays green). REAL agent-registry + sessions-service; DOUBLED os/agent-runtime/InstallElement. tsc exit 0, eslint exit 0 (both unpiped). Box 1 (live POST /api/agents repro) stays open: server down this turn (curl 000), owner-side.
+
+## Closure
+
+2026-10-09T04:07:45+0200 — LIVE REPRO DONE, DEFECT DOES NOT PRESENT (box 1 closes via box 3's outcome): server rebuilt (yarn build 299s exit 0, chunk set regenerated) + restarted with owner approval after the first attempt hit a stale bundle (Cannot find module ./chunks/6173.js — POST /api/agents 400 before any handler). On the fresh bundle the worker's scripted flow (secret env-var-only, login → sudo mint → POST) created repro963-1791511547: 201 in 30s; tmux alive immediately; registry entry read IMMEDIATELY after POST already carried status=active + sessions[0] status=online (+claudeSessionId by +10s); sessions.json recorded 1 entry. THREE-WAY AGREEMENT at both reads. Cleanup verified: DELETE 200 hard, registry entry GONE, no tmux, no folder, no session entry. The symptom does not reproduce — consistent with the worker's jailed-HOME finding (cbe131d44 linkSession is the fix) and the regression test landed 2026-10-09 00:48. Root-cause citation: TRDD-YOS36TZI / cbe131d44, NOT 13MZ7EFO. Moving to complete.
+2026-10-09T04:08:24+0200 — BOX 4 (WLWHVMKT boot-restore re-attempt) HANDED BACK: that box is WLWHVMKT's own acceptance item, owner-side (real restart E2E); this card does not own its lifecycle (its text says so explicitly) — the tick on it here would be the exact platelet overreach the depth-1 rule forbids. WLWHVMKT's box is unblocked as of this card's closure (the 2026-09-10 note named this card as its blocker); the re-attempt lands on WLWHVMKT's own session.
+
+## Approval log
+
+- 2026-10-09T04:08:59+0200 — COMPLETE by main-agent@ai-maestro. owner directive 2026-10-09: complete all TRDDs. Live repro: defect does not present (three-way agreement at +0s and +10s); root cause cbe131d44/TRDD-YOS36TZI cited; regression test landed; boxes 1-3 ticked, box 4 struck through with reason (owned by WLWHVMKT, now unblocked).

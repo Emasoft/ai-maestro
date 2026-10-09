@@ -29,6 +29,14 @@ approval-datetime: 2026-09-05T10:20:51+0200
 
 # 25 of 87 CLI scripts on PATH are stale and 7 were never deployed — order the deploy
 
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
+
+**Settled (measured 2026-10-09, appends below carry the commands):** all three urgent items RESOLVED on disk — amp-helper.sh and aimaestro-groups.sh deployed byte-identical (cmp); all six amp-kanban-*.sh identical AND carrying the TRDD-2U56TLBX load-bearing guard with a reachable failure branch; #53 flags --parent/--attachment exist in create-task (both, dispatch-verified) and --parent in list (dispatch-verified at :113); deployed-side flag parity follows from the six cmp-IDENTICAL results, never grepped separately. The other five kanban scripts do not NOW carry the flags. The USER-approved deploy order has NO remaining target from its urgent list.
+
+**OPEN:** (a) provenance UNRECORDED: amp-helper.sh and amp-kanban-move.sh already matched at the 2026-09-05 screening (convergence predates it, act unrecorded); aimaestro-groups.sh was STALE at screening and identical today — the convergence act in between is unrecorded (the 903b7a20 drift-sync note names only aimaestro-trdd.sh + common.sh); (b) whether the #53 contract required flags outside create-task — unverified; (c) the USER-decision hygiene batch (18 stale + 6 never-deployed).
+
+**STALE PROSE, DO NOT FOLLOW (below):** ## Problem's "all six lack entirely" is false for create-task; the four-step deploy order's steps 1–3 are no-ops.
+
 ## Problem
 
 Whole-surface byte-compare of `scripts/*.sh` against `~/.local/bin/`, **87 scanned, 87 rows**

@@ -68,6 +68,6 @@ Record each answer verbatim here, then implement it under the card that owns the
 - [ ] 22 (DECIDE) The creation helper (the agent-creation wizard session, which runs with accept-edits permissions) could be started, stopped and inspected by any authenticated agent, and in full mode its captured output could be read with an unverified credential. Its chat and its raw materials were already yours alone. As an interim measure I am making start, stop, status and output yours alone too, in both server modes. Should any agent title (for example a MANAGER) be able to start or stop it? From TRDD-BZW1QAZ5.
 - [ ] Question 23 (2026-10-05): four test writes (seq 21412 to 21415, fixture agent id 33333333-3333-4333-8333-333333333333) reached the real signed agents ledger during a worker run of an undoubled test. The chain still verifies and replay tolerates them. Leave them as permanent noise, or have the owner repair the ledger? No agent may remove signed entries. Interim: left untouched. Detail on TRDD-RB72KQI2.
 
-## Approval log
+
 
 ## Approval log

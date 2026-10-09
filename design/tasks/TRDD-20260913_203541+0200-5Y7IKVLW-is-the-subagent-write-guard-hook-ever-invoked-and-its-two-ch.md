@@ -64,7 +64,7 @@ An earlier version of ai-maestro#161's comment thread published this guard's beh
 - [ ] The branch NOT taken recorded here as not-applicable with its reason, and any disposable probe target removed
 - [ ] `.claude/rules/prevent-subagents-to-write-outside.md` "Still open" section updated to cite this card
 
-## Approval log
+
 
 ## Approval log
 

@@ -44,7 +44,7 @@ CHILD-SIDE mechanism: the open children are editable (not frozen) — teach the 
 validate on a completed parent whose open child carries the successor-of declaration exits clean; a completed parent with an UNDECLARED open child still warns (positive control); a card whose declaration names a parent that is NOT terminal warns (no decoration possible on live cards).
 MED — softens GRAPH-FALSE-COMPLETE, so the undeclared-still-warns positive control is mandatory. min-approval-requirement: manager (governance-guard change, D3 floor); awaiting MANAGER/USER approval. Shared-file note: implementation touches scripts/trddgrep.mjs — sequence with 7P3K5H8B and SZZTVPJF.
 - 2026-10-08T23:20:00+0200 — Authored as a manager-tier PROPOSAL (supersede-and-re-propose from TRDD-0F5OXA7Y per adversarial review finding 2). Awaiting MANAGER/USER.
-## Approval log
+
 ## Estimated risk
 ## Verification
 ## Proposed fix

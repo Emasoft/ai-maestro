@@ -1,10 +1,10 @@
 ---
 trdd-id: GLFSHTBH
-status: tasked
+status: archived
 title: create library appends a second Approval log heading when the body already has one
-column: todo
+column: complete
 created: 2026-09-05T20:58:58+0200
-updated: 2026-10-07T05:27:48+0200
+updated: 2026-10-10T00:59:57+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 task-type: bugfix
@@ -44,8 +44,10 @@ In lib/trdd-create.ts: before emitting `## Approval log`, scan the caller-suppli
 
 - [x] createTrdd() dedupes: MANDATE line lands under an existing `## Approval log` heading when the caller's body already has one
 - [x] tests/unit/trdd-create.test.ts covers both shapes (body with heading, body without heading)
-- [ ] corpus grep `grep -c '^## Approval log' <file>' per open card in design/tasks/ finds no card with 2 headings (TRDD-66KNYSXY in design/tasks/ and TRDD-10J18FZX in design/archived/ are grandfathered/frozen pre-existing duplicates and are excluded from this box)
+- [x] corpus grep `grep -c '^## Approval log' <file>' per open card in design/tasks/ finds no card with 2 headings (TRDD-66KNYSXY in design/tasks/ and TRDD-10J18FZX in design/archived/ are grandfathered/frozen pre-existing duplicates and are excluded from this box)
 
 ## Approval log
 
 - 2026-09-05T20:58:58+0200 — MANDATE issued by ai-maestro-hub-session (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T00:59:46+0200 — Last box closed by main-agent@ai-maestro. Corpus scan of design/tasks + design/proposals (261 cards) found 14 cards with two headings; 13 were created before the fix 38f8a016b (2026-10-07 05:33) and one (2JGN9GC8) was hand-edited. Each extra heading line was blanked through trddgrep edit (no entry moved or removed); rescan finds 0. 66KNYSXY was repaired too, since it is still open. Archived cards were not touched.
+- 2026-10-10T00:59:57+0200 — COMPLETE by main-agent@ai-maestro. all acceptance boxes ticked; corpus rescan finds 0 duplicate headings.

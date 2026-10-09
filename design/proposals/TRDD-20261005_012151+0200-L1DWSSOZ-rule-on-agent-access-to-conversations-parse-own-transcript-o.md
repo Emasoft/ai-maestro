@@ -57,6 +57,6 @@ own transcript too; owner session still parses; neuter recorded.
 - [ ] Ruling recorded: option 1 or option 2, by MANAGER or USER
 - [ ] If option 2: guard, refusal test, neuter, ledger checked
 
-## Approval log
+
 
 ## Approval log

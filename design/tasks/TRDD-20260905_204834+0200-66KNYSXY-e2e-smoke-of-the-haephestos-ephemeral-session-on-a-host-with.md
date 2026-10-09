@@ -43,6 +43,6 @@ A fresh Haephestos helper session launches with the pinned args, ends, and leave
 - self-mandate (min-approval-requirement: none) by ai-maestro-hub-session; deferred acceptance criterion split from TRDD-E5AAE555.
 - 2026-09-05T21:00:34+0200 — widened by ai-maestro-hub-session: the parent's box 4 (client-availability, HELPERS section hides the card without Claude) added as acceptance box 4; the mint prompt had paraphrased the criterion as a launch/cleanup smoke.
 
-## Approval log
+
 
 - 2026-09-05T20:48:34+0200 — MANDATE issued by ai-maestro-hub-session (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

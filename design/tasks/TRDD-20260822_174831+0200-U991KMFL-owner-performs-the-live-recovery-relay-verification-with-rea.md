@@ -57,7 +57,7 @@ override-vs-autodetect branch. What no test can cover is the owner's ACTUAL rela
 - [ ] The result is recorded here: which path was taken, and any divergence from what the route
       tests predicted, as a finding rather than silently reconciled.
 
-## Approval log
+
 
 ## Approval log
 

@@ -56,7 +56,7 @@ Close a card through a review verdict; `verify` either returns 0 with a verdict 
 reviewer, or returns a distinct status meaning "not applicable — no proposal gate", never a bare
 UNVERIFIED that reads as a failure.
 
-## Approval log
+
 
 ## Approval log
 

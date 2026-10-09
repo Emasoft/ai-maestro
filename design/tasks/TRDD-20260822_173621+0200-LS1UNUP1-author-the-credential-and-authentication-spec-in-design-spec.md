@@ -59,7 +59,7 @@ INTENT and the enforced PREDICATE differ, since that gap is what misled callers 
 LOW to author. The risk of NOT doing it is measured above: two false premises, one of which parked
 real work for 20 days.
 
-## Approval log
+
 
 ## Approval log
 

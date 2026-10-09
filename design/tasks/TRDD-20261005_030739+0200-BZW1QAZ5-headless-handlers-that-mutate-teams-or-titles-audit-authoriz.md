@@ -123,7 +123,7 @@ For each mutating headless handler, quote its gate and compare it with the full-
 - [x] NOTE: the box ticked just above (Left open after 19e15c337) was ticked ONLY because it is replaced by the five split boxes that follow it (review: one bundled box loses four of its items). None of its five items is done.
 - [x] e96126899 closes split 1 of 5: tests/unit/metadata-route-refusal-before-not-found.test.ts, six cases; neuter run by me (order swapped back at both full-mode sites: the two 403 cases red, four green; baseline 6 of 6).
 
-## Approval log
+
 
 ## Approval log
 

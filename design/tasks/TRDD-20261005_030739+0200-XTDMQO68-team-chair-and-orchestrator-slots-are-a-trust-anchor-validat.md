@@ -84,7 +84,7 @@ Make a cross-host refusal surface (a failed status with a reason) instead of ret
 - [x] WORDING CORRECTION (review): the G03-undo box above says REACHABLE; that is the worker trace of two paths, not confirmed by me (I read only the throw site in lib/team-registry.ts). Read the box above as worker-traced, unconfirmed.
 - [x] d68aea94f pins the G03-undo defect: one test in tests/governance/r3-r9-team-governance.test.ts simulates the soft delete of the COS at a chosen instant between the strip and the rollback (the race was simulated, not exercised concurrently; the failure path is reproduced, which pins the defect as it is — review: do not read this as the trace being confirmed) and asserts the undo names Chief-of-Staff agent not found plus the INVALID STATE verdict, with a non-vacuity guard that G03 actually ran. Verified by me: 52 of 52 in the file, tsc 0. Neuter is the worker report. Open decision from the earlier trace stands: whether a rollback may restore a slot holder that is no longer live (restoring pre-delete state exactly) instead of failing.
 
-## Approval log
+
 
 ## Approval log
 

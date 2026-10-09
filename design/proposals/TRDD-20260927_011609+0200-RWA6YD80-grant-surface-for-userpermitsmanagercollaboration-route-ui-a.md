@@ -93,4 +93,4 @@ today, so work starts from deny-all rather than from a live edge, and half 1's t
   holds at `human_review` until this card exists; it now does, and the parent's NEXT ACTION is
   satisfied.)
 
-## Approval log
+

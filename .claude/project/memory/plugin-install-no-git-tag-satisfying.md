@@ -2,7 +2,7 @@
 name: plugin-install-no-git-tag-satisfying
 description: "a plugin install fails with 'has no git tag satisfying >=X <Y' even though the tags exist / role-plugins refuse to install / ChangeTitle G16 warns / agents end up with no ROLE / why does a version-constrained plugin dependency fail to resolve"
 ocd: 2026-07-13
-lmd: 2026-07-13
+lmd: 2026-10-09
 metadata:
   node_type: memory
   type: project
@@ -11,7 +11,7 @@ metadata:
 publish-globally: false
 ---
 
-^plugin-dep-tags-need-the-name-prefix [desc:"version_constrained_plugin_dependencies_resolve_only_against_tags_named_pluginname__vversion", keywords:"has_no_git_tag_satisfying no-matching-tag plugin_dependency_version_constraint claude_plugin_tag_--push role_plugin_will_not_install", ocd: 2026-07-13, lmd: 2026-07-30]
+^plugin-dep-tags-need-the-name-prefix [desc: "A version-constrained plugin dependency resolves ONLY against git tags named {plugin-name}--v{version}; a plain v or bare tag is invisible to the resolver and yields has no git tag satisfying", keywords: has_no_git_tag_satisfying no-matching-tag plugin_dependency_version_constraint role_plugin_will_not_install version_constrained_plugin_dependency_fails_to_resolve tags_exist_but_install_says_no_git_tag_satisfying_range resolver_only_reads_tags_named_pluginname_dash_dash_vversion v_version_or_bare_version_tag_is_ignored_by_the_resolver claude_code_filters_dependency_tags_by_name_prefix no-matching-tag_surfaced_as_has_no_git_tag_satisfying plugin_dependencies_feature_since_cc_2.1.110 repo_full_of_tags_yet_dependency_not_found, ocd: 2026-07-13, lmd: 2026-10-09]
 **A version-constrained plugin dependency resolves ONLY against git tags named
 `{plugin-name}--v{version}`** — not `v{version}`, not bare `{version}`. Claude Code lists
 the dependency's tags, **filters by the `{plugin-name}--v` prefix**, and takes the
@@ -19,6 +19,9 @@ highest one satisfying the range; if the filter matches nothing it reports
 `no-matching-tag`, surfaced to the user as **`has no git tag satisfying <range>`** even
 though the repo is full of tags. Spec:
 <https://code.claude.com/docs/en/plugin-dependencies.md> (feature since CC 2.1.110).
+
+
+^ATOM-SWRQ-27V5 [desc: "Create the {plugin-name}--v{version} tag with claude plugin tag --push on the plugin's own repo; keep the plain v tag too; never drop the version pin to dodge the error", keywords: how_do_i_create_the_plugin_dependency_tag claude_plugin_tag_--push_validates_plugin_json_vs_marketplace_version which_repo_must_carry_the_tag_in_hub_and_spoke_marketplace does_the_marketplace_repo_need_the_tag keep_the_ordinary_v_version_tag_for_github_releases dropping_the_version_pin_looks_like_a_fix_but_is_not unversioned_plugin_dependency_always_installs plugin_that_pins_nothing_still_fails_no_git_tag_satisfying constraints_of_all_installed_dependents_are_intersected one_correctly_named_tag_satisfies_the_whole_union claude_plugin_tag_refuses_on_a_dirty_tree tag_name_pluginname_dash_dash_vversion_fix, ocd: 2026-10-09, lmd: 2026-10-09]
 
 - The correctly-named tag is created by **`claude plugin tag --push`** (validates that
   `plugin.json` and the marketplace entry agree on the version; refuses on a dirty tree).

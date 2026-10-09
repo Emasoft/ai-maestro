@@ -1,10 +1,10 @@
 ---
 trdd-id: 2PFVKO7P
 title: Align ai-maestro to Claude Code 2.1.259 through 2.1.287
-column: blocked
+column: testing
 status: tasked
 created: 2026-10-02T19:48:18+0200
-updated: 2026-10-03T01:09:36+0200
+updated: 2026-10-09T04:27:21+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -19,7 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-02T19:48:18+0200
 implementation-commits: [95afabd91, 2af2c728b, c8dea5bae, 8ed347b39]
 eht: [4UCBYEZ4, LJL6YUZ4]
-blocked-by: [4UCBYEZ4]
+blocked-by: 
 pre-block-column: testing
 blocker-probe: curl -s -o /dev/null -w %{http_code} http://localhost:23000/api/sessions
 blocker-holds-if: not-match:^200$
@@ -42,6 +42,7 @@ The last alignment pass covered CC 2.1.221 (TRDD-9X2STNL2). Releases published s
 ## Approval log
 
 - 2026-10-02T19:48:18+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-09T04:27:21+0200 — column → testing by main-agent@ai-maestro. 4UCBYEZ4 (the only blocker) closed complete 2026-10-09; restoring pre-block-column. Remaining open boxes: server live-check (done for the three EHT boxes via 4UCBYEZ4), user decisions (a) plugin-repo issues (b) CC >=2.1.286 prompt capture (c) D3-D14 sheet
 
 ## Method
 

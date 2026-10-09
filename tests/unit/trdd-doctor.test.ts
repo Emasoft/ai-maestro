@@ -1575,7 +1575,27 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     expect(findingsFor('APPRNNONE')).toEqual([])
   })
 
-  it('does NOT fire on an UNKNOWN floor — conservative silence, not a crash', () => {
+  // F1 (second review round): the `inProposals` predicate is THREE disjuncts and the round-trip
+  // message test pins only the `column === 'proposal'` arm. Each remaining arm gets its own
+  // test asserting WHICH message it gets, not merely a count.
+  it('FIRES via the ZONE arm (`zone: proposals`, column: dev) with the ROUND-TRIP message (review2 F1)', () => {
+    write('proposals', 'TRDD-20260101_000000+0100-APPRNZON-x.md',
+      good('APPRNZON', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'manager' }))
+    const f = findingsFor('APPRNZON')
+    expect(f).toHaveLength(1)
+    expect(f[0].message).toMatch(/approval round-trip/)
+    expect(f[0].message).not.toMatch(/aimaestro-trdd\.sh approve/)
+  })
+
+  it('FIRES via the REFUSED arm (column: refused) with the ROUND-TRIP message (review2 F1)', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNRFD-x.md',
+      good('APPRNRFD', { column: 'refused', approved: 'rejected', 'approval-judge': 'someone', 'min-approval-requirement': 'user' }))
+    const f = findingsFor('APPRNRFD')
+    expect(f).toHaveLength(1)
+    expect(f[0].message).toMatch(/approval round-trip/)
+    expect(f[0].message).not.toMatch(/aimaestro-trdd\.sh approve/)
+  })
+  it('does NOT fire on an UNKNOWN floor — a deliberate FAIL-OPEN, named (review2 F3): a typoed floor spelling reports nothing rather than crashing over legacy spellings; MANDATE-UNKNOWN-AUTHORITY is the sibling lint that DOES report unknown spellings', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNUNK-x.md',
       good('APPRNUNK', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'min-approval-requirement': 'bogus' }))
     expect(findingsFor('APPRNUNK')).toEqual([])
@@ -1584,7 +1604,7 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
   it('FIRES on `approved: rejected` with no token at floor>none — a refusal is a decision too', () => {
     write('tasks', 'TRDD-20260101_000000+0100-APPRNREJ-x.md',
       good('APPRNREJ', { column: 'refused', approved: 'rejected', 'approval-judge': 'someone', 'min-approval-requirement': 'user' }))
-    expect(findingsFor('APPRNREJ')).toHaveLength(1)
+    expect(findingsFor('APPRNREJ')).toHaveLength(1)  // message content pinned by the dedicated refused-arm test below — it gets the ROUND-TRIP branch (column refused is semantically in proposals)
   })
 
   it('does NOT fire when an `approval-token:` is present — the tool-minted case', () => {

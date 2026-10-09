@@ -1486,6 +1486,9 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
     // decision at MANAGER/USER/COS rank. Presence-only (lint review F3): a FABRICATED token
     // silences this lint — it catches the honest-but-wrong shape (SCEN-029), not an adversary;
     // verify() remains the only authenticator.
+    // NOTE: no 'self' synonym here, unlike the MANDATE check above — 'self' is not a legal FLOOR
+    // spelling today. If it ever becomes one, this lint would silently misclassify it (rank
+    // undefined = silent), so the spelling set must be revisited at the same time.
     const floor = String(c.fm['min-approval-requirement'] ?? 'none').trim().toLowerCase()
     const rankFloor = AUTHORITY_RANK[floor]
     const inProposals = c.zone === 'proposals' || c.column === 'proposal' || c.column === 'refused'
@@ -1504,8 +1507,8 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
         id: c.id,
         filePath: c.filePath,
         message: inProposals
-          ? 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge; in this zone the repair is the approval round-trip itself (approve or refuse the proposal), not minting a token on a pending card'
-          : 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); mint one with `aimaestro-trdd.sh approve <id>`',
+          ? 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); in this zone the repair is the approval round-trip itself (approve or refuse the proposal), not minting a token on a pending card'
+          : 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge (this lint catches the honest-but-wrong shape, not a fabricated token; verify() is the only authenticator); mint one with `aimaestro-trdd.sh approve <id>` (if your installed script layer lacks `approve`, mint it at the server rather than hand-writing it — the layer staleness is tracked as GFX57106)',
         autofixable: false,
       })
     }

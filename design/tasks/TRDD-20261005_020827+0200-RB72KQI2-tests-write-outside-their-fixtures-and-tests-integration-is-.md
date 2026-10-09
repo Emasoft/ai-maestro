@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-09T02:54:26+0200
+updated: 2026-10-09T03:12:19+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -91,3 +91,7 @@ server is detected — a guard that fails for an unrelated cause trains people t
 ## Approval log
 
 - 2026-10-05T02:08:27+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Fork findings paid
+
+2026-10-09T03:35:00+0200 — RESIDUAL-DISPOSITION FORK'S FINDINGS PAID (aedce5da): (1) the HOME-restore the earlier fastedit attempts could not land is APPLIED by a lean-worker (the sanctioned path for a Fable main, which the disposition should have taken on the first refusal instead of recording it) — realHome captured in the hoisted block BEFORE the redirect, afterAll restores it before rmSync. (2) the two legs files' open residual is CLOSED the same way: both tick helpers now carry the runContinuity stub (same shape as NO_CONTINUITY), so defaultContinuityDeps' real-registry reach is gone; tsc 0 lines, the three files 33/33 pass. (3) the 'no cross-file leak today' claim now carries its provenance: vitest 4.0.18 lockfile-resolved (^4.0.18), per-file worker isolation is that version's default (no isolate/pool override in vitest.config.ts) — the claim is version-anchored, not config-absence-inferred. (4) the putWindows citation imprecision (which hooks save/restore) left as-is, cosmetic per the fork. All card boxes unchanged — the open box for the legs-files audit is satisfied by this fix, recorded on the card body via this append.

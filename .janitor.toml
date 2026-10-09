@@ -1,0 +1,31 @@
+# Janitor suppression table for this repo. Schema: the janitor's scripts/lib/suppression.py.
+# Each entry names exactly ONE rule; `paths` are globs relative to the repo root.
+
+# Owner ruling 2026-10-09: "leave them as they are, since they are vital to run the scenario
+# testing without errors. just ignore those in the scan."
+# The agent-context-integrity scan flags five lines of the owner's own scenario-testing and
+# approval rules as injection/authority patterns. They are rules, not attacks.
+# Flagged when recorded: scenario-runner.md:60, aimaestro-trdd-approval.md:1023,
+# scenarios-rules/references/rules.md:21 and :47 (authority-override), rules.md:145
+# (cross-skill-shadowing).
+#
+# No `expires`: the ruling is standing. These entries are path-wide, so they also cover a NEW
+# finding of the same rule in the same file; narrow them to a content hash once the scanner
+# prints one.
+#
+# NOT YET EFFECTIVE: as of janitor 3.8.11 the agent-context-integrity detector does not read
+# this table. Tracked at Emasoft/ai-maestro-janitor#339.
+
+[[suppress]]
+rule_id = "authority-override"
+paths = [
+  ".claude/agents/scenario-runner.md",
+  ".claude/rules/aimaestro-trdd-approval.md",
+  ".claude/skills/scenarios-rules/references/rules.md",
+]
+reason = "owner's own scenario-testing and approval rules; owner ruling 2026-10-09"
+
+[[suppress]]
+rule_id = "cross-skill-shadowing"
+paths = [".claude/skills/scenarios-rules/references/rules.md"]
+reason = "owner's own scenario-testing rules; owner ruling 2026-10-09"

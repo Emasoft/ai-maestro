@@ -84,13 +84,15 @@ export async function GET(request: NextRequest) {
   // that means "no automatic path is left" — and until now it existed only in a file on disk, so
   // it reached the owner only if a human read it out to them. That is the gap this closes.
   //
-  // ⚠ `null` DOES NOT MEAN HEALTHY, and no derived boolean is exported here for exactly that
-  // reason. `readTickStatus` returns null when the stamp is absent OR older than 300 s — i.e.
-  // when the beat is not running — so a `needsHuman: false` collapsed out of it would report a
-  // DEAD rotator as a well one, which is the lenient-reader failure this codebase has been bitten
-  // by before. Three states reach the client and the client compares for itself:
+  // ⚠ `null` DOES NOT MEAN HEALTHY, and no HEALTH boolean derived FROM tickNextAction is
+  // exported here for exactly that reason. `readTickStatus` returns null when the stamp is absent
+  // OR older than 300 s — i.e. when the beat is not running — so a `needsHuman: false` collapsed
+  // out of it would report a DEAD rotator as a well one, which is the lenient-reader failure this
+  // codebase has been bitten by before. Three states reach the client and the client compares for
+  // itself:
   //   'reauth-needed' → a human is required · 'ok'/'rotating'/'stuck' → the tick is deciding
   //   null            → the tick is not beating, or its verdict is stale: UNKNOWN, not fine.
+  // `tickArmed` below is a DISTINCT signal (the flag file), not a health reading of this one.
   const tickNextAction = readTickStatus()
 
   // TRDD-XQ0E1EZ0 (CVQJNW3A residue): the signal that separates armed-but-not-beating from

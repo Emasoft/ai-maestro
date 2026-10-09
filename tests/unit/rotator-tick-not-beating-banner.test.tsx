@@ -97,7 +97,7 @@ describe('RotatorTickNotBeatingBanner', () => {
     expect(screen.queryByText(HEADLINE)).toBeNull()
   })
 
-  it('missing tickArmed field (pre-deploy client against post-deploy route): SILENT, not alarmed', async () => {
+  it('body without tickArmed (new client, stale unrebuilt route): SILENT, not alarmed', async () => {
     // A stale client sees a body without `tickArmed` — undefined, which must not satisfy the
     // truthiness check and fire the alarm on a route that may simply be older than the UI.
     vi.stubGlobal('fetch', vi.fn(async () => okJson({ tickNextAction: null })))

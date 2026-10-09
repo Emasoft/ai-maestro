@@ -78,7 +78,7 @@ resumer must not re-derive: the mobile arm needs its OWN mount (`app/page.tsx` e
 `<MobileDashboard>` at `:671`, so the existing banners are desktop-only — and this route is
 readable remotely precisely so a phone can see it), and the banner is deliberately SILENT on a
 `null` verdict because armed-but-dead and never-armed are indistinguishable through this route.
-That silence reads as health to the owner; the named fix is a new SIGNAL (`tickArmed`), not a new
+That silence reads as health to the owner (review F3 ceiling: armed + live-client-absent ALSO reads null — the new banner fires there by spec; surfacing the beat's skip reason is future work); the named fix is a new SIGNAL (`tickArmed`), not a new
 guard. Both are recorded in the checklist.
 
 **Do NOT create the repair flag file to "test it".** Arming it opens a visible browser window

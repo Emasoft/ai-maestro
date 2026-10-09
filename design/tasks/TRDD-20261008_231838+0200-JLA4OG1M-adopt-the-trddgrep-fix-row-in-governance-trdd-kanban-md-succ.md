@@ -1,10 +1,10 @@
 ---
 trdd-id: JLA4OG1M
 title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
-column: blocked
+column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T04:46:59+0200
+updated: 2026-10-09T05:26:07+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -17,8 +17,11 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
-blocked-by: [USER decision pending: manager-tier proposal awaiting approval]
+blocked-by: 
 pre-block-column: backburner
+unblock-when: [decision: the owner answers the sudo-gated mandate revocation (JLA4OG1M stays manager-floor; the void self-mandate stays recorded until then)]
+blocker-probe: grep -c mandate false design/tasks/TRDD-20261008_231838+0200-JLA4OG1M-adopt-the-trddgrep-fix-row-in-governance-trdd-kanban-md-succ.md
+blocker-holds-if: not-match:^ALL-CLEAR$
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
@@ -30,6 +33,7 @@ pre-block-column: backburner
 The shipped governance rule governance-trdd-kanban.md lacks the trddgrep fix row; a local copy that has it gets reverted on the next rule update. Moved from Emasoft/ai-maestro-janitor#312 (the janitor does not ship that rule file). Review finding 4 applied: the user-visible rule file is the INSTALLED copy — the fix must ride the publish path (the janitor's rule push), not just this repo; the card's verification names both.
 Add to the trddgrep verb table: | fix | repairs ALL findings on ONE target (fix <id> or fix --path <file>; --dry-run first); corpus-wide batch repair is yarn trdd:fix | W |
 The row is present in the shipped rule file AND in the installed copy this machine reads (verify the install target, not only the repo); trddgrep lint stays clean; the row survives a rule re-push.
+- 2026-10-09T05:26:07+0200 — column → backburner by main-agent@ai-maestro. Same as 2JGN9GC8: backburner + decision wait
 ## Verification
 ## Proposed fix
 ## Problem

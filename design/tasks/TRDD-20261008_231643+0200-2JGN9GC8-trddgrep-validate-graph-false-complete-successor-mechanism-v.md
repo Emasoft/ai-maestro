@@ -1,10 +1,10 @@
 ---
 trdd-id: 2JGN9GC8
 title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration
-column: blocked
+column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T04:46:56+0200
+updated: 2026-10-09T05:26:06+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -18,8 +18,11 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:16:43+0200
 superseded-by: 
-blocked-by: [USER decision pending: manager-tier proposal awaiting approval]
+blocked-by: 
 pre-block-column: backburner
+unblock-when: [decision: the owner answers the sudo-gated mandate revocation (2JGN9GC8 stays manager-floor; the void self-mandate stays recorded until then)]
+blocker-probe: grep -c mandate false design/tasks/TRDD-20261008_231643+0200-2JGN9GC8-trddgrep-validate-graph-false-complete-successor-mechanism-v.md
+blocker-holds-if: not-match:^ALL-CLEAR$
 ---
 
 # trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration
@@ -27,6 +30,7 @@ pre-block-column: backburner
 ## Approval log
 
 - 2026-10-08T23:16:43+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-09T05:26:06+0200 — column → backburner by main-agent@ai-maestro. Human-decision wait has no gating card — backburner + unblock-when decision: is the legal shape (blocked+prose was unparseable to the resolver; review F1)
 
 ## Problem
 

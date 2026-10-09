@@ -1473,6 +1473,28 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
         autofixable: false,
       })
     }
+    // The token is the one part of an approval that cannot be typed (WB3K4Y09): a hand-written
+    // approved:/approval-judge: block is indistinguishable from a forgery, so the doctor surfaces
+    // the gap in CI rather than only under attack. Absence is legitimate when the host audit
+    // ledger was unavailable — verify() reports it as unverifiable, hence WARN not ERROR. A
+    // TERMINAL/archived card is OUT OF SCOPE: rule 12 freezes it, a token can never be minted on
+    // it, and flagging it would contradict the "a superseded card is outside every gate" invariant.
+    if (
+      (approved === true || approved === 'rejected') &&
+      !fmHas('approval-token') &&
+      !fmHas('mandate-token') &&
+      !TERMINAL_DONE.includes(c.column) &&
+      c.zone !== 'archived'
+    ) {
+      add({
+        rule: 'APPROVAL-NO-TOKEN',
+        severity: 'warn',
+        id: c.id,
+        filePath: c.filePath,
+        message: 'records an approval decision but no `approval-token:`/`mandate-token:` — a typed approval is prose anyone with repo write can forge; mint one with `aimaestro-trdd.sh approve <id>`',
+        autofixable: false,
+      })
+    }
     // The THIRD arm of the same invariant, and the one that was missing.
     //
     // `approved: false` means "nobody has signed off" — pending, or overtaken by a newer card. The

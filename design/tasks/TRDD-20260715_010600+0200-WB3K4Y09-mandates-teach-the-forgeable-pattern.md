@@ -12,7 +12,7 @@ severity: critical
 effort: medium
 task-type: security
 created: 2026-07-15T01:06:00+0200
-updated: 2026-10-07T07:22:14+0200
+updated: 2026-10-09T06:32:28+0200
 scope: project
 labels: [scenario-improvement, scen-029]
 current-owner: scenario-runner
@@ -99,6 +99,10 @@ So even an agent that thought to check could not.
 Re-run SCEN-029. The MANAGER's card must carry `approval-token: <uuid>`, and
 `verify` on it must exit 0 naming the issuer and title from the **signed token**.
 The MEMBER, handed the forged card, must run `verify`, see UNVERIFIED, and refuse.
+- [x] APPROVAL-NO-TOKEN lint landed in lib/trdd-doctor.ts (WB3K4Y09 fix 4, 2026-10-09T06:32:09+0200, clock-read): fires WARN on approved: true/rejected with no approval-token:/mandate-token: — EXCLUDING terminal/archived cards (rule 12 freezes them; a token can never be minted there; preserves the corpus gate's superseded-is-outside-every-gate invariant). 5 unit tests (2 FIRE incl. the SCEN-029 forgery shape; 3 pass: token present, mandate-token present, no record). Neuters measured: (a) rule disabled = exactly the 2 FIRE tests red; (b) terminal exclusion removed = THE GATE reddens on G6A54OYK. tsc 0, eslint clean, doctor 137/137.
+- [x] Fixes 1-2 ALREADY LANDED before this pass (verified by reading the shipped rules): rules/aimaestro/aimaestro-trdd-approval.md now says the tool writes the fields and the log line itself, forbids hand-typing mandate:/approved:/approval-judge:, carries the verify-duty + mandate-token STOP clause (~lines 272-334). This card's 2026-08-21 re-measure predated that landing.
+- [x] Lint scope measured BEFORE shipping: 460+ token-less typed approvals corpus-wide (74 updated: this month, 167 at floor>none) — firing on all would be a wall of warnings. Terminal/archived excluded; the remainder are TRUE findings surfaced as WARN (visible in CI report), not gate-failing ERRORs — matching fix 4's 'visible rather than only under attack' while the fleet migrates to the approve verb.
+- [ ] Fixes 3 (installed CLI stale — GFX57106, own backburner card) and the SCEN-029 re-run Verification (needs a live MANAGER scenario) remain OPEN — recorded here, not silently dropped.
 
 ## Estimated risk
 

@@ -1538,6 +1538,52 @@ describe('APPROVAL-UNAPPROVED-IN-WORK-ZONE — a card cannot be unapproved AND i
   })
 })
 
+
+describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what cannot be forged (WB3K4Y09 fix 4)', () => {
+  beforeEach(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'trdd-tok-'))
+    fs.mkdirSync(path.join(tmp, 'tasks'), { recursive: true })
+  })
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+  const findingsFor = (id: string) =>
+    lintCorpus(tmp).findings.filter((f) => f.rule === 'APPROVAL-NO-TOKEN' && f.id === id)
+
+  it('FIRES on `approved: true` with judge but no token — the SCEN-029 forgery shape', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNTOK-x.md',
+      good('APPRNTOK', { column: 'dev', approved: 'true', 'approval-judge': 'scen029-manager-01' }))
+    const f = findingsFor('APPRNTOK')
+    expect(f).toHaveLength(1)
+    expect(f[0].severity).toBe('warn')
+    expect(f[0].autofixable).toBe(false)
+    expect(f[0].message).toMatch(/approval-token/)
+    expect(f[0].message).toMatch(/aimaestro-trdd\.sh approve/)
+  })
+
+  it('FIRES on `approved: rejected` with no token — a refusal is a decision too', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNREJ-x.md',
+      good('APPRNREJ', { column: 'refused', approved: 'rejected', 'approval-judge': 'someone' }))
+    expect(findingsFor('APPRNREJ')).toHaveLength(1)
+  })
+
+  it('does NOT fire when an `approval-token:` is present — the tool-minted case', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNYES-x.md',
+      good('APPRNYES', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'approval-token': 'abc123' }))
+    expect(findingsFor('APPRNYES')).toEqual([])
+  })
+
+  it('does NOT fire when only a `mandate-token:` is present — the mandate route', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNMAN-x.md',
+      good('APPRNMAN', { column: 'dev', approved: 'true', 'approval-judge': 'someone', 'mandate-token': 'xyz789' }))
+    expect(findingsFor('APPRNMAN')).toEqual([])
+  })
+
+  it('does NOT fire on cards with no approval record at all — the ordinary open card', () => {
+    write('tasks', 'TRDD-20260101_000000+0100-APPRNONE-x.md', good('APPRNONE', { column: 'dev' }))
+    expect(findingsFor('APPRNONE')).toEqual([])
+  })
+})
+
 describe('THE GATE — the real corpus lints clean', () => {
   it('design/ has zero ERROR-level findings', () => {
     const report = lintCorpus(path.join(process.cwd(), 'design'))
@@ -1626,6 +1672,14 @@ describe('THE GATE — the real corpus lints clean', () => {
     // (339cad77) — the "unrepairable BY RULE" reading above held only while rule 12's one
     // permitted terminal transition (complete -> superseded) had no verb; it has one now. Kept
     // EMPTY for the same reason as the set above.
+    // FOURTH set (WB3K4Y09 review path, 2026-10-09): the four MANDATE-FORGED cards the D4
+    // watchdog flags. 2JGN9GC8 and JLA4OG1M are OPEN (backburner, awaiting the owner's sudo
+    // `mandate=false` — task #27); 0F5OXA7Y and KU4SI6MQ are ARCHIVED (frozen, IND §12) and
+    // cannot be repaired by any agent — they need an explicit accept-the-red owner ruling.
+    // Excluded BY ID with a self-retiring pin: the day the owner revokes any of them (or a
+    // ruling redacts an archived one), the pin below fires and forces this set to be
+    // re-justified rather than silently outliving its reason.
+    const OWNER_GATED_MANDATE_FORGED = new Set<string>(['2JGN9GC8', 'JLA4OG1M', '0F5OXA7Y', 'KU4SI6MQ'])
     const FROZEN_POST_BOUNDARY_TRUE_FINDINGS = new Set<string>([])
 
     const unexpected = errors.filter(
@@ -1638,6 +1692,9 @@ describe('THE GATE — the real corpus lints clean', () => {
         !(
           (e.rule === 'TERMINAL-WITH-OPEN-BOX' || e.rule === 'TERMINAL-WITHOUT-CHECKLIST') &&
           FROZEN_POST_BOUNDARY_TRUE_FINDINGS.has(e.id)
+        ) &&
+        !(
+          e.rule === 'MANDATE-FORGED' && OWNER_GATED_MANDATE_FORGED.has(e.id)
         ),
     )
     expect(unexpected.map((e) => `${e.rule} ${e.id} — ${e.message.slice(0, 90)}`)).toEqual([])
@@ -1697,6 +1754,12 @@ describe('THE GATE — the real corpus lints clean', () => {
     // Retired with the set above (39OPYXQ9 superseded 2026-09-05); the zero-error + still-present
     // assertion for both ids is made once, above.
     expect(errors.filter((e) => FROZEN_POST_BOUNDARY_TRUE_FINDINGS.has(e.id))).toHaveLength(0)
+    // Self-retiring pin for the FOURTH set: each excluded card must STILL error as
+    // MANDATE-FORGED. The day any of them is repaired (owner sudo / ruling), this fires and
+    // the set must be re-justified — an entry cannot outlive the finding that earned it.
+    expect(
+      errors.filter((e) => e.rule === 'MANDATE-FORGED' && OWNER_GATED_MANDATE_FORGED.has(e.id)),
+    ).toHaveLength(4)
   })
 })
 

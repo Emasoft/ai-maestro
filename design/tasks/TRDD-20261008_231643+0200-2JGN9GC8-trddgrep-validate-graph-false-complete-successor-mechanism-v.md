@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T05:38:44+0200
+updated: 2026-10-09T05:44:14+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -20,9 +20,6 @@ approval-datetime: 2026-10-08T23:16:43+0200
 superseded-by: 
 blocked-by: 
 pre-block-column: backburner
-
-
-
 ---
 
 # trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration
@@ -44,3 +41,7 @@ MED — softens GRAPH-FALSE-COMPLETE, so the undeclared-still-warns positive con
 ## Estimated risk
 ## Verification
 ## Proposed fix
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
+
+NEXT ACTION: OWNER decision on the void self-mandate (mandate:true by none, manager floor) — see Approval log 2026-10-09T05:52 for the full interim-park record. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals. Fields blocker-probe/blocker-holds-if/unblock-when were BLANKED then their blank lines removed 2026-10-09 (not 'deleted' in place — review F1 record).

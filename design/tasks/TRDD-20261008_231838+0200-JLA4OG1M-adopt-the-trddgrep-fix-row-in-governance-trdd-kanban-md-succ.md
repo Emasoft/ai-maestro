@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T05:39:02+0200
+updated: 2026-10-09T05:44:27+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -19,9 +19,6 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
 blocked-by: 
 pre-block-column: backburner
-
-
-
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
@@ -38,3 +35,7 @@ The row is present in the shipped rule file AND in the installed copy this machi
 ## Verification
 ## Proposed fix
 ## Problem
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
+
+NEXT ACTION: OWNER decision on the void self-mandate — see Approval log 2026-10-09T05:52. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals.

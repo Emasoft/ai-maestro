@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T05:53:26+0200
+updated: 2026-10-09T05:57:07+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -38,6 +38,7 @@ The row is present in the shipped rule file AND in the installed copy this machi
 - 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate awaits OWNER sudo revocation; backburner is the nearest legal resting state (proposal-bound un-approve is refused by the tool). Conformant end state per D4: owner revokes the mandate, then promote or return to design/proposals/. Probe/unblock-when fields DELETED per review P1/P2 (probe never detected mandate:false; unblock-when is specified only for blocked cards).
 - 2026-10-09T06:15:00+0200 — CORRECTION superseding the 05:52 entry: fields were BLANKED and the blank lines later REMOVED — 'DELETED' was imprecise. The 05:26 move reason's 'unblock-when decision:' clause is stale: the field no longer exists on this card; the wait lives in STATE.
 - 2026-10-09T05:53:25+0200 — STAMP ANNOTATION (round-4 F-1): the 06:15 correction-entry timestamp is an ESTIMATE (hand-typed, not a read clock); '06:0x' in that entry was an admitted approximation. Real clock read into a variable for THIS line. This card's admissible window for its correction entry: ~06:00-06:14 +0200.
+- 2026-10-09T05:57:06+0200 — WINDOW CORRECTION superseding the STAMP ANNOTATION: the correction entries were written BEFORE 05:53:16 +0200 (the 2JGN9GC8 STAMP-ANNOTATION clock read, ten seconds before this card's), so the 06:00-06:14 window is VOID. Chain closed here.
 ## Verification
 ## Proposed fix
 ## Problem

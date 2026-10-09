@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T05:53:16+0200
+updated: 2026-10-09T05:56:55+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -35,6 +35,7 @@ NEXT ACTION: OWNER decision on the void self-mandate (mandate:true by none, mana
 - 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate (mandate:true by none, manager floor) awaits OWNER sudo revocation; backburner is the nearest legal resting state because trddgrep refuses a proposal-bound un-approve. Conformant end state per D4: owner revokes the mandate, then the card is either promoted (approved) or moved back to design/proposals/. The probe/unblock-when fields added in the F1 payment round were DELETED (review P1/P2): the probe never detected mandate:false and unblock-when is specified only for blocked cards.
 - 2026-10-09T06:15:00+0200 — CORRECTION superseding the 05:52 entry: the fields were BLANKED (setFrontmatterField replaces, never removes) and the resulting blank frontmatter lines were REMOVED at 06:0x by a node splice — 'DELETED' in the 05:52 entry was imprecise. Also superseding the 05:26 move reason: unblock-when no longer exists on this card (deleted per P2); the wait is recorded in STATE, not a field.
 - 2026-10-09T05:53:16+0200 — STAMP ANNOTATION (review round-4 F-1): the two timestamps in the 06:15 correction entry are ESTIMATES, not read-clock stamps (hand-typed, the session's known defect, fourth recurrence). The real clock was read into a variable for THIS line only. The 'REMOVED at 06:0x' clause was an admitted approximation; the 06:15:00 stamp beside it was a formatted guess. Admissible window for the correction entry: after the round-3 review returned and before the round-4 commit (~06:00-06:14 +0200).
+- 2026-10-09T05:56:55+0200 — WINDOW CORRECTION superseding the STAMP ANNOTATION: the correction entries were written BEFORE 05:53:16 +0200 (this card's STAMP-ANNOTATION clock read), so the annotated window 06:00-06:14 is VOID — it excluded the true write time. Chain closed here; further corrections fold into the next touch of this card.
 
 ## Problem
 

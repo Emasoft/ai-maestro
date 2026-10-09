@@ -8,14 +8,15 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vites
 import fs from 'fs'
 import path from 'path'
 
-const { fakeHome, realTeamsDir } = vi.hoisted(() => {
+const { fakeHome, realTeamsDir, realHome } = vi.hoisted(() => {
   const fs = require('fs') as typeof import('fs')
   const os = require('os') as typeof import('os')
   const path = require('path') as typeof import('path')
   const realTeamsDir = path.join(os.homedir(), '.aimaestro', 'teams')
+  const realHome = process.env.HOME
   const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'team-slot-default-path-'))
   process.env.HOME = fakeHome
-  return { fakeHome, realTeamsDir }
+  return { fakeHome, realTeamsDir, realHome }
 })
 
 /** names + sizes only, never contents */
@@ -45,6 +46,8 @@ beforeAll(async () => {
 })
 
 afterAll(() => {
+  if (realHome === undefined) delete process.env.HOME
+  else process.env.HOME = realHome
   fs.rmSync(fakeHome, { recursive: true, force: true })
 })
 

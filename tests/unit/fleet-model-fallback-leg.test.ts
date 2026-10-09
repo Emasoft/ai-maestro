@@ -66,6 +66,9 @@ const tick = (over: Record<string, unknown> = {}) =>
     log: () => {},
     nudgeEnabled: false,
     findTeamSlots: () => [], // never reach the live teams file
+    // RB72KQI2 2026-10-09: stub the default continuity leg — defaultContinuityDeps reads the
+    // real agents registry outside this file's temp HOME redirect.
+    runContinuity: async () => ({ scanned: 0, fired: [], skipped: [] }),
     now: () => 1_000_000,
     ...over,
   })

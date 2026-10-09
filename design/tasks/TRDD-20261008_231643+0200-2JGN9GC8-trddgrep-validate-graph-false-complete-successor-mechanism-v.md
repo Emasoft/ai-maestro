@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T05:44:14+0200
+updated: 2026-10-09T05:49:39+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -24,11 +24,16 @@ pre-block-column: backburner
 
 # trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration
 
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
+
+NEXT ACTION: OWNER decision on the void self-mandate (mandate:true by none, manager floor) — see Approval log 2026-10-09T05:52 for the full interim-park record. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals. Fields blocker-probe/blocker-holds-if/unblock-when were BLANKED then their blank lines removed 2026-10-09 (not 'deleted' in place — review F1 record).
+
 ## Approval log
 
 - 2026-10-08T23:16:43+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-09T05:26:06+0200 — column → backburner by main-agent@ai-maestro. Human-decision wait has no gating card — backburner + unblock-when decision: is the legal shape (blocked+prose was unparseable to the resolver; review F1)
 - 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate (mandate:true by none, manager floor) awaits OWNER sudo revocation; backburner is the nearest legal resting state because trddgrep refuses a proposal-bound un-approve. Conformant end state per D4: owner revokes the mandate, then the card is either promoted (approved) or moved back to design/proposals/. The probe/unblock-when fields added in the F1 payment round were DELETED (review P1/P2): the probe never detected mandate:false and unblock-when is specified only for blocked cards.
+- 2026-10-09T06:15:00+0200 — CORRECTION superseding the 05:52 entry: the fields were BLANKED (setFrontmatterField replaces, never removes) and the resulting blank frontmatter lines were REMOVED at 06:0x by a node splice — 'DELETED' in the 05:52 entry was imprecise. Also superseding the 05:26 move reason: unblock-when no longer exists on this card (deleted per P2); the wait is recorded in STATE, not a field.
 
 ## Problem
 
@@ -41,7 +46,3 @@ MED — softens GRAPH-FALSE-COMPLETE, so the undeclared-still-warns positive con
 ## Estimated risk
 ## Verification
 ## Proposed fix
-
-## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
-
-NEXT ACTION: OWNER decision on the void self-mandate (mandate:true by none, manager floor) — see Approval log 2026-10-09T05:52 for the full interim-park record. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals. Fields blocker-probe/blocker-holds-if/unblock-when were BLANKED then their blank lines removed 2026-10-09 (not 'deleted' in place — review F1 record).

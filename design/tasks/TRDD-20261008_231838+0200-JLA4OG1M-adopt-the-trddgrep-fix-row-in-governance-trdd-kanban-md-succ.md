@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T05:44:27+0200
+updated: 2026-10-09T05:49:39+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -23,6 +23,10 @@ pre-block-column: backburner
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
+
+NEXT ACTION: OWNER decision on the void self-mandate — see Approval log 2026-10-09T05:52. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals.
+
 ## Approval log
 
 - 2026-10-08T23:18:38+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
@@ -32,10 +36,7 @@ Add to the trddgrep verb table: | fix | repairs ALL findings on ONE target (fix 
 The row is present in the shipped rule file AND in the installed copy this machine reads (verify the install target, not only the repo); trddgrep lint stays clean; the row survives a rule re-push.
 - 2026-10-09T05:26:07+0200 — column → backburner by main-agent@ai-maestro. Same as 2JGN9GC8: backburner + decision wait
 - 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate awaits OWNER sudo revocation; backburner is the nearest legal resting state (proposal-bound un-approve is refused by the tool). Conformant end state per D4: owner revokes the mandate, then promote or return to design/proposals/. Probe/unblock-when fields DELETED per review P1/P2 (probe never detected mandate:false; unblock-when is specified only for blocked cards).
+- 2026-10-09T06:15:00+0200 — CORRECTION superseding the 05:52 entry: fields were BLANKED and the blank lines later REMOVED — 'DELETED' was imprecise. The 05:26 move reason's 'unblock-when decision:' clause is stale: the field no longer exists on this card; the wait lives in STATE.
 ## Verification
 ## Proposed fix
 ## Problem
-
-## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-09
-
-NEXT ACTION: OWNER decision on the void self-mandate — see Approval log 2026-10-09T05:52. INTERIM: parked backburner awaiting owner sudo revocation; conformant end state is promote or return to proposals.

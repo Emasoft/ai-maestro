@@ -386,7 +386,7 @@ export default function TeamListView({ agents, searchQuery, onTeamsChanged }: Te
               <span>
                 <span className="font-semibold text-red-400">Delete member agents too</span>
                 <span className="block text-[10px] text-gray-500 leading-tight mt-0.5">
-                  Permanently removes each member agent plus its <code className="text-gray-400">~/agents/&lt;name&gt;/</code> folder. Every delete goes through the full DeleteAgent pipeline with an audit-log entry. Cannot be undone.
+                  Deletes each member agent through the full DeleteAgent pipeline with an audit-log entry. As the owner, deletes are hard: the <code className="text-gray-400">~/agents/&lt;name&gt;/</code> folder is removed and cannot be undone. An agent caller cascades soft instead (cemetery archive kept, resurrectable).
                 </span>
               </span>
             </label>

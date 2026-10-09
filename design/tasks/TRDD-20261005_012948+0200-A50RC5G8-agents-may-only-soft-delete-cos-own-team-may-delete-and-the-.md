@@ -4,7 +4,7 @@ title: Agents may only soft-delete — COS own team may delete and the cemetery 
 column: dev
 status: tasked
 created: 2026-10-05T01:29:48+0200
-updated: 2026-10-08T18:11:55+0200
+updated: 2026-10-09T07:52:25+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -72,7 +72,7 @@ path that the cemetery archive still exists. Neuter each guard separately. Run t
 - [ ] A new agent taking a soft-deleted agent name adopts the kept folder and its old contents — decide: quarantine the folder, or refuse the name while a tombstone exists
 - [x] The 403 for the soft-only refusal is chosen by message substring; replace with a status/code on DeleteAgentResult, and check the headless twin maps the same way
 - [ ] The MANAGER delete branch examined: may a MANAGER delete another MANAGER record or an ASSISTANT (G01b covers the latter?)
-- [x] UI label "Delete Agents Too" and its help text describe a hard delete; correct for agent callers or state it is the owner behaviour — SPLIT SETTLED: the label lives ONLY in components/sidebar/TeamListView.tsx (owner-only delete-team dialog, re-verified 2026-10-08: the wording string exists nowhere else in components/); agent callers never see it; the 2026-10-05 evidence line's 'no change made' stands; owner-behaviour confirmation is inherent in the owner-only surface
+- [x] UI label "Delete Agents Too" and its help text describe a hard delete; correct for agent callers or state it is the owner behaviour — SPLIT SETTLED: the label lives ONLY in components/sidebar/TeamListView.tsx (owner-only delete-team dialog, re-verified 2026-10-08: the wording string exists nowhere else in components/); agent callers never see it; the 2026-10-05 evidence line's 'no change made' stands; owner-behaviour confirmation is inherent in the owner-only surface. WORDING HALF DONE 2026-10-09T07:52:13+0200: the dialog help text now states the split instead of overclaiming 'Permanently removes … Cannot be undone' — hard for the owner (folder removed, cannot be undone), soft for an agent caller (cemetery archive kept, resurrectable); matches the cascade code (hardCascade = isSystemOwner, element-management-service.ts ~9211) and the 2026-10-05 ruling.
 - [x] COS grant bound to the registry: caller must be chiefOfStaffId of a team containing the target; token teamId not consulted; all teams searched (77a02304d)
 - [x] The same team-equality shape (token teamId first, first-match team, no chiefOfStaffId check) decides the COS own-team grant for change-title, failed-TRDD archiving, unblock-prompt and the generic policy tail in lib/authorization.ts (per worker read, ~lines 413/704/824/927) — verify each by reading, then bind to the registry the same way
 - [x] ChangeTeam does not revoke the moved agent's tokens (per worker read; ChangeTitle does at G14b) — verify, then revoke on team change so a token cannot carry the old teamId for its lifetime

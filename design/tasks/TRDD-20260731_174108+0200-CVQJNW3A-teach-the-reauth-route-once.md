@@ -6,7 +6,7 @@ column: todo
 scope: project
 project-id: ai-maestro
 created: 2026-07-31T17:41:08+0200
-updated: 2026-09-10T08:48:15+0200
+updated: 2026-10-09T05:11:29+0200
 implementation-commits: [994be6d6, 041a87f8, fde71e17, 511de445, d45e050b, dfa2cf06]
 created-by: ai-maestro
 current-owner: ai-maestro
@@ -518,6 +518,7 @@ trust the rendered identity, not the extraction count, when checking which accou
       `pillar-graph-cli` → `board is byte-identical`, a 5 s subprocess timeout under parallel load:
       no import path exists from `lib/oauth-rotator` to that CLI (grepped) and it is 20/20 twice in
       isolation, so it is the known flake and not this work.
+- [x] RESIDUE PAID 2026-10-09 by TRDD-XQ0E1EZ0 (complete, commit 8d8399d54): GET /api/oauth-rotator/status emits tickArmed (live oauthTickEnabled() read per request); components/RotatorTickNotBeatingBanner.tsx renders only on tickArmed + null verdict; mounted in BOTH dashboard arms; 6 tests / 3 MEASURED neuters; tsc clean, 21/21 targeted green.
 
 ## Approval log
 

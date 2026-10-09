@@ -2,7 +2,7 @@
 trdd-id: WB3K4Y09
 status: tasked
 title: The governance rules teach agents to hand-write approvals, so every real mandate is unverifiable
-column: ai_review
+column: human_review
 min-approval-requirement: manager
 approved: true
 approval-judge: ai-maestro-hub-session
@@ -12,7 +12,7 @@ severity: critical
 effort: medium
 task-type: security
 created: 2026-07-15T01:06:00+0200
-updated: 2026-10-09T07:05:41+0200
+updated: 2026-10-09T07:07:58+0200
 scope: project
 labels: [scenario-improvement, scen-029]
 current-owner: scenario-runner
@@ -115,3 +115,4 @@ approval in the fleet is prose, and the fleet obeys prose.
 ## Approval log
 
 - 2026-08-21T21:59:38+0200 — APPROVED by ai-maestro-hub-session (min-approval-requirement: manager, migrated from legacy approval-tier: 2 on this touch). Re-measured: rules/aimaestro/aimaestro-trdd-approval.md still teaches a hand-written `mandate: true`/`approved: true` block with zero mentions of `approval-token`; no rule anywhere under `rules/` references `aimaestro-trdd.sh verify`. The forgeability gap is unrepaired — a genuine mandate and a forged one remain the same object.
+- 2026-10-09T07:07:58+0200 — column → human_review by user. review round 2 paid, commit ebd0811f9 — all six findings closed, suite 143/143, awaiting human review

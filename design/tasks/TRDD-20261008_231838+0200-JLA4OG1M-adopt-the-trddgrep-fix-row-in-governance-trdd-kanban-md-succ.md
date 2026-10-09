@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T05:26:07+0200
+updated: 2026-10-09T05:39:02+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -19,9 +19,9 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
 blocked-by: 
 pre-block-column: backburner
-unblock-when: [decision: the owner answers the sudo-gated mandate revocation (JLA4OG1M stays manager-floor; the void self-mandate stays recorded until then)]
-blocker-probe: grep -c mandate false design/tasks/TRDD-20261008_231838+0200-JLA4OG1M-adopt-the-trddgrep-fix-row-in-governance-trdd-kanban-md-succ.md
-blocker-holds-if: not-match:^ALL-CLEAR$
+
+
+
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
@@ -34,6 +34,7 @@ The shipped governance rule governance-trdd-kanban.md lacks the trddgrep fix row
 Add to the trddgrep verb table: | fix | repairs ALL findings on ONE target (fix <id> or fix --path <file>; --dry-run first); corpus-wide batch repair is yarn trdd:fix | W |
 The row is present in the shipped rule file AND in the installed copy this machine reads (verify the install target, not only the repo); trddgrep lint stays clean; the row survives a rule re-push.
 - 2026-10-09T05:26:07+0200 — column → backburner by main-agent@ai-maestro. Same as 2JGN9GC8: backburner + decision wait
+- 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate awaits OWNER sudo revocation; backburner is the nearest legal resting state (proposal-bound un-approve is refused by the tool). Conformant end state per D4: owner revokes the mandate, then promote or return to design/proposals/. Probe/unblock-when fields DELETED per review P1/P2 (probe never detected mandate:false; unblock-when is specified only for blocked cards).
 ## Verification
 ## Proposed fix
 ## Problem

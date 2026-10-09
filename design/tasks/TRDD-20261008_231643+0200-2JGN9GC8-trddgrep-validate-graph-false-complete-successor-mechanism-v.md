@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T05:26:06+0200
+updated: 2026-10-09T05:38:44+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -20,9 +20,9 @@ approval-datetime: 2026-10-08T23:16:43+0200
 superseded-by: 
 blocked-by: 
 pre-block-column: backburner
-unblock-when: [decision: the owner answers the sudo-gated mandate revocation (2JGN9GC8 stays manager-floor; the void self-mandate stays recorded until then)]
-blocker-probe: grep -c mandate false design/tasks/TRDD-20261008_231643+0200-2JGN9GC8-trddgrep-validate-graph-false-complete-successor-mechanism-v.md
-blocker-holds-if: not-match:^ALL-CLEAR$
+
+
+
 ---
 
 # trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration
@@ -31,6 +31,7 @@ blocker-holds-if: not-match:^ALL-CLEAR$
 
 - 2026-10-08T23:16:43+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-09T05:26:06+0200 — column → backburner by main-agent@ai-maestro. Human-decision wait has no gating card — backburner + unblock-when decision: is the legal shape (blocked+prose was unparseable to the resolver; review F1)
+- 2026-10-09T05:52:00+0200 — INTERIM PARK recorded (review P3): void self-mandate (mandate:true by none, manager floor) awaits OWNER sudo revocation; backburner is the nearest legal resting state because trddgrep refuses a proposal-bound un-approve. Conformant end state per D4: owner revokes the mandate, then the card is either promoted (approved) or moved back to design/proposals/. The probe/unblock-when fields added in the F1 payment round were DELETED (review P1/P2): the probe never detected mandate:false and unblock-when is specified only for blocked cards.
 
 ## Problem
 

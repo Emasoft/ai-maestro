@@ -1,15 +1,15 @@
 ---
 trdd-id: 1HUKAYI6
-status: tasked
+status: archived
 title: aimaestro-governance.sh login echoes the governance password when stdin is not a keyboard
-column: planned
+column: complete
 min-approval-requirement: user
 priority: 0
 severity: critical
 effort: small
 task-type: security
 created: 2026-07-15T01:08:00+0200
-updated: 2026-09-05T10:20:48+0200
+updated: 2026-10-09T04:03:43+0200
 scope: project
 labels: [scenario-improvement, scen-029]
 current-owner: scenario-runner
@@ -89,6 +89,7 @@ was invoked through a pty should be rotated
 
 ## Approval log
 - 2026-09-05T10:20:48+0200 — APPROVED by  user  (min-approval-requirement: user). APPROVED:  pty-echo password leak still present (scripts/aimaestro-governance.sh:344-397) . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.
+- 2026-10-09T04:03:43+0200 — COMPLETE by main-agent@ai-maestro. owner directive 2026-10-09: complete all TRDDs; measured-stale closure, checklist written first.
 
 ## VERIFIED STALE 2026-08-22T15:0x — no live defect. Do not spend an owner decision here.
 
@@ -113,3 +114,11 @@ presence-without-`stty` as a finding.
 **Recommended disposition: REFUSE as superseded by measurement, or close it.** Keeping it open
 costs an owner decision on a non-issue — and, worse, it sits in a batch beside three CONFIRMED
 security items where one stale entry is what lets a reader discount the rest.
+
+## Closure
+
+2026-10-09T04:03:15+0200 — CLOSED AS MEASURED-STALE (owner directive 2026-10-09 'complete all TRDDs'): every element of the proposed fix is IN-TREE, first-hand read: (1) stty -echo + trap with stty -g save/restore wraps read -rs in cmd_login (:413-435) — the pty-echo race the card names is doubly closed; (2) the non-TTY branch no longer takes the password at all — a scoped revocable AI_MAESTRO_DEV_MODE_TOKEN (env var, else gitignored .env.local), fails closed (owner directive 2026-08-21, TRDD-A9335BZ6); (3) the secret reaches jq via STDIN, never --arg/argv (2b881dcf). The 2026-08-22 VERIFIED STALE note stands confirmed by this independent read. Moving to complete.
+
+## Acceptance
+
+- [x] The pty-echo leak named by this card is closed in-tree: cmd_login carries stty -echo + trap (stty -g save/restore) around read -rs; the non-TTY branch takes a scoped dev token, not the password; the secret reaches jq via stdin, never argv. Each element first-hand read 2026-10-09 (cmd_login :413-470). The card's own proposal IS the shipped fix.

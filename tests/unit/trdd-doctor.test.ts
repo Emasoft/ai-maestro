@@ -1559,6 +1559,15 @@ describe('APPROVAL-NO-TOKEN — a typed approval is prose, the token is what can
     expect(f[0].message).toMatch(/approval-token/)
     expect(f[0].message).toMatch(/verify\(\)/)  // honesty clause pinned on the tasks arm (review3 R2)
     expect(f[0].message).toMatch(/aimaestro-trdd\.sh approve/)
+    // ordering pinned (review4 R-a): the authentic route must PRECEDE the local verb —
+    // the exact regression review2's F1 named. Presence pins alone let a reorder pass.
+    // Both >= 0 first: indexOf returns -1 when a clause is deleted, and -1 < positive
+    // would pass vacuously — measured (the review's suggested one-liner fails open).
+    const atServer = f[0].message.indexOf('mint the token at the server')
+    const atVerb = f[0].message.indexOf('aimaestro-trdd.sh')
+    expect(atServer).toBeGreaterThanOrEqual(0)
+    expect(atVerb).toBeGreaterThanOrEqual(0)
+    expect(atServer).toBeLessThan(atVerb)
   })
 
   it('FIRES in the proposals zone with the ROUND-TRIP message, not mint-a-token (review F4)', () => {

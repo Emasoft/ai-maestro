@@ -1,10 +1,10 @@
 ---
 trdd-id: C3CHP8L2
-status: tasked
+status: archived
 title: createNewTeam has no team-level compensation - a failure after saveTeams leaves the team and its COS behind under a 500
-column: todo
+column: complete
 created: 2026-09-06T03:38:49+0200
-updated: 2026-10-07T06:13:32+0200
+updated: 2026-10-10T02:33:53+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 task-type: bugfix
@@ -50,9 +50,11 @@ The existing `cosWorkDir` bookkeeping is already a partial precedent for this sh
 ## Acceptance
 
 - [x] a test proves a throw after saveTeams leaves NO team record and NO COS agent behind (fixture: make a later gate throw)
-- [ ] a test proves the compensations run in reverse order and the original error is what the caller receives
+- [x] a test proves the compensations run in reverse order and the original error is what the caller receives
 - [x] RECORD 2026-10-07 (main session, alone, Edit tool both ways): with the team-delete step disabled, and separately with the COS agent-delete step disabled, tests/unit/create-team-compensation.test.ts reddens its case 'a throw at the freeze leaves no team record, no COS agent record and no COS folder' (1 of 3 each time); restored, 3 of 3 green, tree diff empty. The workdir-removal step was not neutered separately.
 
 ## Approval log
 
 - 2026-09-06T03:38:49+0200 — MANDATE issued by ai-maestro-hub-session (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T02:33:53+0200 — Box 2 met by 68dfd13b0 (main-agent@ai-maestro): two cases in tests/unit/create-team-compensation.test.ts, reverse-order undo and original-error precedence, each reddened alone by its own neuter (worker run); 5 of 5 pass, tsc and eslint clean. Card closed. Not covered: the workdir-removal step was never neutered separately (box 3 says so).
+- 2026-10-10T02:33:53+0200 — COMPLETE by main-agent@ai-maestro. all boxes ticked.

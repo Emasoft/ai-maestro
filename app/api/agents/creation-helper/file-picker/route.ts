@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 
 // Uploaded files are saved inside the Haephestos working directory
 // and cleaned up when the session is destroyed (the entire folder is wiped).
-const UPLOAD_DIR = join(homedir(), 'agents', 'haephestos', 'uploads')
+// TRDD-3AUQ2CL9: resolved per call — a module-load constant ignores a later HOME redirect, so a test wrote the developer's real workdir.
+const uploadDir = () => join(homedir(), 'agents', 'haephestos', 'uploads')
 
 // Max file size: 1MB (these are .md and .toml text files)
 const MAX_FILE_SIZE = 1_048_576
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
     const savedName = `${uniquePrefix}-${safeBase}${ext ? '.' + ext : ''}`
 
     // Ensure upload directory exists
+    const UPLOAD_DIR = uploadDir()
     await mkdir(UPLOAD_DIR, { recursive: true })
 
     const savedPath = join(UPLOAD_DIR, savedName)

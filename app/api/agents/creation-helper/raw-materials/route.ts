@@ -22,8 +22,9 @@ import { homedir } from 'os'
 
 export const dynamic = 'force-dynamic'
 
-const STATE_DIR = join(homedir(), 'agents', 'haephestos')
-const STATE_FILE = join(STATE_DIR, 'raw-materials-state.json')
+// TRDD-3AUQ2CL9: resolved per call — a module-load constant ignores a later HOME redirect, so a test wrote the developer's real workdir.
+const stateDir = () => join(homedir(), 'agents', 'haephestos')
+const stateFile = () => join(stateDir(), 'raw-materials-state.json')
 
 export async function POST(req: NextRequest) {
   // #114: Authenticate before any side effect.
@@ -45,8 +46,8 @@ export async function POST(req: NextRequest) {
       updatedAt: new Date().toISOString(),
     }
 
-    await mkdir(STATE_DIR, { recursive: true })
-    await writeFile(STATE_FILE, JSON.stringify(state, null, 2), 'utf-8')
+    await mkdir(stateDir(), { recursive: true })
+    await writeFile(stateFile(), JSON.stringify(state, null, 2), 'utf-8')
 
     return NextResponse.json({ ok: true })
   } catch (error) {
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
   if (authErr) return authErr
 
   try {
-    const content = await readFile(STATE_FILE, 'utf-8')
+    const content = await readFile(stateFile(), 'utf-8')
     const state = JSON.parse(content)
     return NextResponse.json(state)
   } catch (error) {

@@ -281,6 +281,30 @@ describe('TRDD-DQVPODKW — the wizard-only creation-helper routes are owner-onl
     const uploads = readdirSync(join(TMP_HOME, 'agents', 'haephestos', 'uploads'))
     expect(uploads.length).toBeGreaterThan(0)
   })
+
+  it('a HOME change after the route module is loaded is honoured: the upload lands in the SECOND temp home (TRDD-3AUQ2CL9)', async () => {
+    /** Validates file-picker resolves the workdir per call. The route module is already loaded (by the case above
+     *  or earlier) against TMP_HOME; a second temp dir proves containment without ever touching the real home. */
+    mockAuthenticate.mockReturnValue(OWNER)
+    const { readdirSync, existsSync } = await import('fs')
+    const r = ROUTES.find((x) => x.dir === 'file-picker')!
+    await call({ ...r, body: uploadBody() }) // make sure the module is loaded against the first temp home
+    const firstUploads = join(TMP_HOME, 'agents', 'haephestos', 'uploads')
+    const before = readdirSync(firstUploads).sort()
+    const secondHome = mkdtempSync(join(tmpdir(), 'aim-home2-'))
+    try {
+      process.env.HOME = secondHome
+      const res = await call({ ...r, body: uploadBody() })
+      expect(res.status).toBeLessThan(400)
+      const secondUploads = join(secondHome, 'agents', 'haephestos', 'uploads')
+      expect(existsSync(secondUploads)).toBe(true)
+      expect(readdirSync(secondUploads).length).toBe(1)
+      expect(readdirSync(firstUploads).sort()).toEqual(before)
+    } finally {
+      process.env.HOME = TMP_HOME // the FIRST temp dir, never the real home
+      rmSync(secondHome, { recursive: true, force: true })
+    }
+  })
 })
 
 /**

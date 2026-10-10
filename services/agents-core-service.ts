@@ -2544,15 +2544,16 @@ export async function wakeAgent(agentId: string, params: WakeAgentParams): Promi
         }
         const kc = await preflightPaneKeychain(runtime, sessionName)
         if (kc.status === 'refuse') {
-          const { cause, remedy } = keychainRefusalText(kc.reason ?? '')
-          console.error(`[Wake] ${sessionName}: REFUSING launch — ${cause} (${kc.reason}). ${remedy}`)
+          const reason = kc.reason ?? 'unknown'
+          const { cause, remedy } = keychainRefusalText(reason)
+          console.error(`[Wake] ${sessionName}: REFUSING launch — ${cause} (${reason}). ${remedy}`)
           // No zombie pane: kill the session and drop its persisted entry so
           // boot-restore does not resurrect the same doomed launch. linkSession
           // below is skipped, so the agent stays NOT-online in the registry.
           await runtime.killSession(sessionName).catch(() => {})
           await unpersistSession(sessionName)
           return {
-            error: `Refused to launch "${agentName}": ${cause} (${kc.reason}). ${remedy}`,
+            error: `Refused to launch "${agentName}": ${cause} (${reason}). ${remedy}`,
             status: 503,
           }
         }

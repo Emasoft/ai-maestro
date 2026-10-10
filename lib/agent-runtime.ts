@@ -670,7 +670,6 @@ export async function preflightPaneKeychain(
   return { status: 'refuse', reason: 'keychain_probe_timeout' }
 }
 
-
 // Why two texts: a probe TIMEOUT does not establish keychain blindness (a slow
 // pane start explains it as well), and the tmux-server cure kills every live
 // agent — so only the positively-proven keychain_unreadable may recommend it.
@@ -678,15 +677,18 @@ export function keychainRefusalText(reason: string): { cause: string; remedy: st
   if (reason === 'keychain_unreadable') {
     return {
       cause: 'the tmux pane cannot read the login keychain',
-      remedy: 'Recreate the tmux server from a keychain-unlocked shell — restarting the agent will not help.',
+      remedy:
+        'Every pane the tmux server forks inherits this, so restarting agents will not help. ' +
+        'Verify with: security find-generic-password -s "Claude Code-credentials" -w. ' +
+        'Recreate the tmux server from a keychain-unlocked shell (this kills every live agent).',
     }
   }
   return {
-    cause:
-      'the keychain probe did not answer within the preflight window, so whether the pane can read the login keychain is unknown ' +
-      '(a slow pane start is as likely as a keychain-blind tmux server)',
+    cause: 'the keychain probe did not confirm that the tmux pane can read the login keychain — this does not establish that it cannot',
     remedy:
-      'Retry the launch; only if a retry fails with keychain_unreadable, recreate the tmux server from a keychain-unlocked shell.',
+      'Retry the launch. If it keeps failing, test the tmux server itself: ' +
+      `tmux run-shell 'security find-generic-password -s "Claude Code-credentials" >/dev/null && echo readable' — ` +
+      'recreate the tmux server from a keychain-unlocked shell only if that fails (recreating it kills every live agent).',
   }
 }
 

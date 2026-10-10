@@ -70,18 +70,21 @@ describe('preflightPaneKeychain', () => {
   })
 
   // A timeout does not establish keychain blindness, and the tmux-server cure kills every live agent.
-  it('keychain_unreadable → remedy tells the reader to recreate the tmux server', () => {
+  it('keychain_unreadable → remedy tells the reader to recreate the tmux server and how to verify', () => {
     const t = keychainRefusalText('keychain_unreadable')
     expect(t.cause).toMatch(/cannot read the login keychain/)
-    expect(t.remedy).toMatch(/recreate the tmux server/i)
+    expect(t.remedy).toMatch(/Recreate the tmux server/)
+    expect(t.remedy).toMatch(/find-generic-password/)
   })
 
-  it('keychain_probe_timeout → cause is "unknown", not "unreadable"; remedy is retry-first', () => {
-    const t = keychainRefusalText('keychain_probe_timeout')
-    expect(t.cause).not.toMatch(/cannot read the login keychain/)
-    expect(t.cause).toMatch(/unknown/)
-    expect(t.remedy).toMatch(/^Retry the launch/)
-    // The tmux-server cure is only conditional on a retry proving blindness.
-    expect(t.remedy).toMatch(/only if a retry fails with keychain_unreadable/)
-  })
+  it.each(['keychain_probe_timeout', 'keychain_probe_send_failed', 'something_new'])(
+    '%s → cause does not claim blindness; remedy is retry-first and tests the tmux server before the cure',
+    reason => {
+      const t = keychainRefusalText(reason)
+      expect(t.cause).not.toMatch(/cannot read the login keychain/)
+      expect(t.cause).toMatch(/does not establish/)
+      expect(t.remedy).toMatch(/^Retry the launch/)
+      expect(t.remedy).toMatch(/only if that fails/)
+    },
+  )
 })

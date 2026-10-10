@@ -1207,8 +1207,9 @@ export async function createSession(params: CreateSessionParams): Promise<Servic
     }
     const kc = await preflightPaneKeychain(runtime, actualSessionName)
     if (kc.status === 'refuse') {
-      const { cause, remedy } = keychainRefusalText(kc.reason ?? '')
-      console.error(`[Sessions] ${actualSessionName}: REFUSING launch — ${cause} (${kc.reason}). ${remedy}`)
+      const reason = kc.reason ?? 'unknown'
+      const { cause, remedy } = keychainRefusalText(reason)
+      console.error(`[Sessions] ${actualSessionName}: REFUSING launch — ${cause} (${reason}). ${remedy}`)
       await runtime.killSession(actualSessionName).catch(() => {})
       await unpersistSession(actualSessionName)
       // linkSession already ran above — undo it, or the dashboard shows a
@@ -1217,7 +1218,7 @@ export async function createSession(params: CreateSessionParams): Promise<Servic
         await unlinkSession(registeredAgent.id)
       }
       return {
-        error: `Refused to launch "${agentName}": ${cause} (${kc.reason}). ${remedy}`,
+        error: `Refused to launch "${agentName}": ${cause} (${reason}). ${remedy}`,
         status: 503,
         data: undefined,
       }

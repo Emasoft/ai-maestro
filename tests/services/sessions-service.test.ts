@@ -308,6 +308,7 @@ describe('createSession', () => {
 
     expect(result.status).toBe(503)
     expect(result.error).toContain('keychain')
+    expect(result.error).toMatch(/Recreate the tmux server/)
     // The client command was never typed into the pane...
     expect(mockRuntime.sendKeys).not.toHaveBeenCalledWith('my-agent', expect.stringContaining('claude'), expect.anything())
     // ...the doomed pane is gone, and the agent is not left green-but-dead.
@@ -316,6 +317,21 @@ describe('createSession', () => {
     expect(mockAgentRegistry.unlinkSession).toHaveBeenCalledWith('agent-1')
   })
 
+  // A probe timeout does not prove keychain blindness: the returned error must not
+  // assert it, and must offer an exit that does not depend on a retry going blind.
+  it('a keychain probe TIMEOUT refuses with the non-proven wording, not the blindness claim', async () => {
+    const { preflightPaneKeychain } = await import('@/lib/agent-runtime')
+    mockRuntime.sessionExists.mockResolvedValue(false)
+    mockAgentRegistry.getAgentByName.mockReturnValue({ id: 'agent-1', name: 'my-agent', launchCount: 1 })
+    vi.mocked(preflightPaneKeychain).mockResolvedValueOnce({ status: 'refuse', reason: 'keychain_probe_timeout' } as never)
+
+    const result = await createSession({ name: 'my-agent', agentId: 'agent-1' })
+
+    expect(result.status).toBe(503)
+    expect(result.error).toContain('keychain_probe_timeout')
+    expect(result.error).not.toMatch(/the tmux pane cannot read the login keychain \(/)
+    expect(result.error).toMatch(/only if that fails/)
+  })
   // TRDD-GZ1KOHNR: a titled Claude agent whose role-plugin main-agent cannot be
   // resolved must NOT launch generic claude (its persona would never load — the
   // SCEN-031 MANAGER-builds-solo failure). resolveLaunchArgs refuses; createSession

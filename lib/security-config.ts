@@ -143,6 +143,20 @@ function encryptConfig(config: SecurityConfig, password: string): string {
   })
 }
 
+// Leave a signed-ledger record of a load fallback (TRDD-ADM0CHTJ); the console warning alone is
+// not an audit trail. Records the key/section NAME only, never the stored value.
+function recordFallback(kind: 'field' | 'section', name: string): void {
+  // Lazy import: ledger-emit -> agent-registry -> signed-ledger imports this module (a cycle).
+  import('@/lib/ledger-emit')
+    .then(m => m.emitAgentOp(
+      'security_config_fallback',
+      [{ op: 'replace', path: `/securityConfig/${kind}/${name}`, value: 'default' }],
+      { action: 'security-config-fallback', agentId: null, actor: 'system' },
+    ))
+    // Intended catch: a ledger failure must never stop the config from loading (owner lockout).
+    .catch(err => console.error(`[security-config] AUDIT GAP: fallback for "${name}" NOT recorded:`, err instanceof Error ? err.message : String(err)))
+}
+
 /**
  * Validate that a decrypted config has sane values. An attacker who
  * compromises the encrypted file (or provides a crafted config via the
@@ -162,6 +176,7 @@ function clampConfig(config: Record<string, unknown>): void {
     if (typeof obj[key] !== 'number' || !Number.isFinite(obj[key])) {
       console.warn(`[security-config] ignoring non-numeric "${key}" in stored config; using the default`)
       delete obj[key]
+      recordFallback('field', key)
       return
     }
     obj[key] = Math.max(min, Math.min(max, obj[key] as number))
@@ -181,6 +196,7 @@ function clampConfig(config: Record<string, unknown>): void {
     if (v === null || typeof v !== 'object' || Array.isArray(v)) {
       console.warn(`[security-config] ignoring malformed "${section}" section in stored config; using the defaults`)
       delete config[section]
+      recordFallback('section', section)
     }
   }
   const ks = config.killSwitch as Record<string, unknown> | undefined

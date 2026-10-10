@@ -122,6 +122,13 @@ export type LedgerOp =
    * separate threat model.
    */
   | 'change_settings_file'
+  // ── Security-config load fallback (TRDD-ADM0CHTJ) ────────────
+  /**
+   * The stored encrypted security config held a non-numeric field or a non-object section and
+   * the loader fell back to the defaults. Emitted by `lib/security-config.ts` with
+   * `authActor: 'system'`. The diff names the field/section only, NEVER the stored value.
+   */
+  | 'security_config_fallback'
 
 /**
  * LedgerActor — who initiated the operation.

@@ -24,6 +24,12 @@ vi.mock('@/lib/ecosystem-constants', () => ({
   getStateDir: () => TMP_DIR,
 }))
 
+// The real emitter signs into the host ledger; the fallback record is asserted at that seam.
+const { mockEmit } = vi.hoisted(() => ({ mockEmit: vi.fn() }))
+vi.mock('@/lib/ledger-emit', () => ({
+  emitAgentOp: (...a: unknown[]) => mockEmit(...a),
+}))
+
 import {
   unlockSecurityConfig,
   saveSecurityConfig,
@@ -173,8 +179,51 @@ describe('clampConfig — non-finite-number values fall back to the default', ()
     }
   })
 
-  it('an empty-object section keeps every default field (deep merge)', () => {
-    const cfg = reload(c => { (c as Record<string, unknown>).sessionAuth = {} })
-    expect(cfg.sessionAuth).toEqual(getSecurityDefaults().sessionAuth)
+  it('a non-numeric field leaves a ledger record naming the key, never the value', async () => {
+    mockEmit.mockClear()
+    reload(c => { c.sessionAuth.sessionTtlDays = 'SECRET-VALUE' })
+    await vi.waitFor(() => expect(mockEmit).toHaveBeenCalledTimes(1))
+    const [op, diff, auth] = mockEmit.mock.calls[0]
+    expect(op).toBe('security_config_fallback')
+    expect(JSON.stringify(diff)).toContain('sessionTtlDays')
+    expect(JSON.stringify(mockEmit.mock.calls[0])).not.toContain('SECRET-VALUE')
+    expect(auth).toMatchObject({ actor: 'system' })
+  })
+
+  it('a malformed section leaves a ledger record naming the section, never the value', async () => {
+    mockEmit.mockClear()
+    reload(c => { (c as Record<string, unknown>).sessionAuth = 'SECRET-VALUE' })
+    await vi.waitFor(() => expect(mockEmit).toHaveBeenCalledTimes(1))
+    const [op, diff] = mockEmit.mock.calls[0]
+    expect(op).toBe('security_config_fallback')
+    expect(JSON.stringify(diff)).toContain('/section/sessionAuth')
+    expect(JSON.stringify(mockEmit.mock.calls[0])).not.toContain('SECRET-VALUE')
+  })
+
+  it('a failing ledger write does not stop the config from loading', async () => {
+    mockEmit.mockImplementationOnce(() => { throw new Error('ledger down') })
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(reload(c => { c.sessionAuth.sessionTtlDays = 'x' }).sessionAuth.sessionTtlDays).toBe(7)
+      await vi.waitFor(() => expect(err).toHaveBeenCalled())
+    } finally {
+      err.mockRestore()
+    }
+  })
+
+  it('an empty-object section keeps every default field (deep merge)', async () => {
+    // Loaded values are identical whether {} is merged or dropped, so the discriminating
+    // assertion is that a valid (empty) object triggers no fallback warning or ledger record.
+    mockEmit.mockClear()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const cfg = reload(c => { (c as Record<string, unknown>).sessionAuth = {} })
+      expect(cfg.sessionAuth).toEqual(getSecurityDefaults().sessionAuth)
+      expect(warn).not.toHaveBeenCalled()
+      await new Promise(r => setTimeout(r, 50)) // let a (wrongly) scheduled lazy import settle
+      expect(mockEmit).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
   })
 })

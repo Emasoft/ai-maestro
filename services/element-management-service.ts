@@ -8485,7 +8485,8 @@ export async function ChangeClient(
               marketplace: plan.marketplace,
             })
           }
-          restoreSettings(c.settingsBeforeG07)
+          // Awaited (TRDD-DN4BQSU3): the undo must not return before the settings file is back, or the rollback verdict and any caller's next read race the restore.
+          await restoreSettings(c.settingsBeforeG07)
         },
       },
       {
@@ -8547,7 +8548,8 @@ export async function ChangeClient(
             const plan = c.installedNew.pop() as PluginConversionPlan
             await newAdapter.uninstall(newPluginSpec(plan), agentDir, { scope: 'local' })
           }
-          restoreSettings(c.settingsBeforeG08)
+          // Awaited (TRDD-DN4BQSU3): the undo must not return before the settings file is back, or the rollback verdict and any caller's next read race the restore.
+          await restoreSettings(c.settingsBeforeG08)
         },
       },
       {

@@ -1,11 +1,11 @@
 ---
 trdd-id: HNJ3T3W0
-status: tasked
+status: archived
 title: A name held by a soft-deleted tombstone can be re-created, producing two registry entries with the same name
-column: planned
+column: complete
 pre-block-column: planned
 created: 2026-07-29T19:37:19+0200
-updated: 2026-08-27T22:54:44+0200
+updated: 2026-10-10T03:14:18+0200
 approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-08-21T22:02:08+0200
@@ -20,6 +20,7 @@ labels: [scenario-improvement, scen-001, agent-registry]
 external-refs: [reports/scenarios-runner/SCEN-001_20260729T170344Z.report.md]
 created-by: scenario-runner
 assignee: ai-maestro-hub-session
+implementation-commits: [92763810e]
 ---
 
 # Name uniqueness is enforced against live agents only, so a tombstoned name can be taken twice
@@ -73,3 +74,10 @@ orphaned folder.
   stated ordering (closing this before 3Q4G9ZK6 ships removes the last UI route to an orphaned
   folder); TRDD-3Q4G9ZK6 was approved in the same screening pass.
 - 2026-08-27T22:54:44+0200 — column → planned by user. blocker TRDD-3Q4G9ZK6 reached complete in the USER-delegated review 2026-08-27; restored to pre-block-column
+- 2026-10-10T03:14:18+0200 — COMPLETE by main-agent@ai-maestro. Fix 92763810e verified in code and by tests/integration/createagent-tombstone-name.test.ts (4 of 4 green, 2026-10-10).
+
+## Acceptance
+
+- [x] A soft-deleted name whose folder still exists is refused, with a message naming the tombstone — fixed in 92763810e (services/element-management-service.ts G01b); tests/integration/createagent-tombstone-name.test.ts passes 4 of 4 on 2026-10-10.
+- [x] The same name is allowed again once the folder is gone, and once the tombstone is purged — two cases in the same test file, both green on 2026-10-10.
+- [x] No second registry entry with the same name is written — the refusal returns before any write (read in code, not separately tested).

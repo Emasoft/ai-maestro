@@ -4,7 +4,7 @@ status: tasked
 title: Successful sudo-token mints consume a global 5-per-minute bucket
 column: human_review
 created: 2026-07-09T16:42:56+0200
-updated: 2026-10-10T03:21:46+0200
+updated: 2026-10-10T03:24:41+0200
 current-owner: ai-maestro-session
 assignee: ai-maestro-hub-session
 priority: 2
@@ -72,6 +72,7 @@ import, look at the mock's exports before anything else.
 **Tier 2.** Changing a password endpoint's rate limit is a security-policy change,
 so it is proposed rather than fixed in place.
 - **Re-measured 2026-10-10 (boxes 1-5 ticked).** 17 of 17 green across tests/unit/sudo-mint-rate-limit.test.ts (10) and tests/api/auth-sudo-password.test.ts (7). Commenting out the one resetRateLimit(rateKey) line reddens exactly 4 tests, all in tests/unit/sudo-mint-rate-limit.test.ts (box 5 named the wrong file; corrected 2026-10-10, as was box 4, sessions to subjects). The break run is worker-measured; the main agent ran the 17 green first-hand, confirmed the route is identical to HEAD afterwards, and read that the test does not mock lib/rate-limit, that the caps are 200 and 5, that the global charge (line 83) precedes authentication (line 91) and the subject charge (line 130) follows it, and that the headless server serves no sudo mint route: six successive mints, twenty mints, success resets only the subject bucket, a correct password after four failures. Wrong-password, per-subject isolation, global-flood and lockdown tests stay green. Not pinned by any test: the global cap's value of 200. Box 6 (manual UI, six deletes in a row) is NOT done and is the only thing left, with the required human review.
+- **Box 4 is UNTICKED for the owner (2026-10-10).** The approval log approved keying the bucket per session/user. What is delivered and tested is per SUBJECT, and with the user-authority model off all sessions are one subject, so per-session isolation does not exist in the default configuration. That narrowing is the owner's to accept at human review; it is not accepted by a tick.
 
 ## Problem
 
@@ -149,7 +150,7 @@ buckets by rotating sessions.
 - [x] `POST /api/auth/sudo-password` calls `resetRateLimit(rateKey)` on a successful mint, mirroring `/api/auth/login`.
 - [x] The mint is charged against two buckets: `sudo-password:global` (cap 200, charged pre-auth, never reset) and `sudo-password:<subject>` (cap 5, charged post-auth, reset on success).
 - [x] Five successful mints followed by a sixth succeed; five failed password attempts followed by a sixth 429s.
-- [x] Two distinct subjects do not share a per-subject bucket (with the user-authority model OFF every caller is the one subject system-owner, so two sessions DO share it — see STATE).
+- [ ] Two distinct subjects do not share a per-subject bucket (with the user-authority model OFF every caller is the one subject system-owner, so two sessions DO share it — see STATE).
 - [x] Removing `resetRateLimit(rateKey)` reds exactly the success-path tests in `tests/unit/sudo-mint-rate-limit.test.ts` while every brute-force / per-subject-isolation / global-flood test stays green.
 - [ ] Manual: deleting six agents in a row from the UI completes without a 429.
 

@@ -1,10 +1,10 @@
 ---
 trdd-id: 3AQQAZ8V
 title: One assistant-fs-containment test case takes 24 seconds alone and times out the suite under load
-column: todo
-status: tasked
+column: complete
+status: archived
 created: 2026-10-07T06:13:20+0200
-updated: 2026-10-07T06:17:02+0200
+updated: 2026-10-10T02:52:31+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-07T06:13:20+0200
+implementation-commits: [7a15273d8]
 ---
 
 # One assistant-fs-containment test case takes 24 seconds alone and times out the suite under load
@@ -37,3 +38,5 @@ The case calls enforceAgentInvariants on the 'wake' trigger for a temp workdir a
 ## Approval log
 
 - 2026-10-07T06:13:20+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T02:52:31+0200 — Closed by main-agent@ai-maestro: done but never closed. All four boxes were ticked on 2026-10-07 with the fix in 7a15273d8 (the case no longer runs a real plugin install). Re-measured today: the case runs in 65 ms alone, 19 of 19 in the file pass. The boxes' own claims (which invariant, the two sibling tests) were not re-verified, only the timing.
+- 2026-10-10T02:52:31+0200 — COMPLETE by main-agent@ai-maestro. all boxes ticked 2026-10-07; timing re-measured.

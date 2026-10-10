@@ -2,9 +2,9 @@
 trdd-id: X8R2HP9D
 status: tasked
 title: Successful sudo-token mints consume a global 5-per-minute bucket
-column: planned
+column: human_review
 created: 2026-07-09T16:42:56+0200
-updated: 2026-08-16T16:49:08+0200
+updated: 2026-10-10T03:21:46+0200
 current-owner: ai-maestro-session
 assignee: ai-maestro-hub-session
 priority: 2
@@ -71,6 +71,7 @@ import, look at the mock's exports before anything else.
 
 **Tier 2.** Changing a password endpoint's rate limit is a security-policy change,
 so it is proposed rather than fixed in place.
+- **Re-measured 2026-10-10 (boxes 1-5 ticked).** 17 of 17 green across tests/unit/sudo-mint-rate-limit.test.ts (10) and tests/api/auth-sudo-password.test.ts (7). Commenting out the one resetRateLimit(rateKey) line reddens exactly 4 tests, all in tests/unit/sudo-mint-rate-limit.test.ts (box 5 names the wrong file): six successive mints, twenty mints, success resets only the subject bucket, a correct password after four failures. Wrong-password, per-subject isolation, global-flood and lockdown tests stay green. Not pinned by any test: the global cap's value of 200. Box 6 (manual UI, six deletes in a row) is NOT done and is the only thing left, with the required human review.
 
 ## Problem
 
@@ -145,11 +146,11 @@ buckets by rotating sessions.
 
 ## Acceptance
 
-- [ ] `POST /api/auth/sudo-password` calls `resetRateLimit(rateKey)` on a successful mint, mirroring `/api/auth/login`.
-- [ ] The mint is charged against two buckets: `sudo-password:global` (cap 200, charged pre-auth, never reset) and `sudo-password:<subject>` (cap 5, charged post-auth, reset on success).
-- [ ] Five successful mints followed by a sixth succeed; five failed password attempts followed by a sixth 429s.
-- [ ] Two distinct sessions do not share a per-subject bucket.
-- [ ] Removing `resetRateLimit(rateKey)` reds exactly the success-path tests in `tests/api/auth-sudo-password.test.ts` while every brute-force / per-subject-isolation / global-flood test stays green.
+- [x] `POST /api/auth/sudo-password` calls `resetRateLimit(rateKey)` on a successful mint, mirroring `/api/auth/login`.
+- [x] The mint is charged against two buckets: `sudo-password:global` (cap 200, charged pre-auth, never reset) and `sudo-password:<subject>` (cap 5, charged post-auth, reset on success).
+- [x] Five successful mints followed by a sixth succeed; five failed password attempts followed by a sixth 429s.
+- [x] Two distinct sessions do not share a per-subject bucket.
+- [x] Removing `resetRateLimit(rateKey)` reds exactly the success-path tests in `tests/api/auth-sudo-password.test.ts` while every brute-force / per-subject-isolation / global-flood test stays green.
 - [ ] Manual: deleting six agents in a row from the UI completes without a 429.
 
 ## Approval log
@@ -175,3 +176,4 @@ buckets by rotating sessions.
     an invention. The global backstop is load-bearing per the risk note: without
     it, an attacker mints unbounded buckets by rotating sessions.
   Promoted `proposal → planned`, moved to `design/tasks/`.
+- 2026-10-10T03:21:46+0200 — column → human_review by main-agent@ai-maestro. Boxes 1-5 measured 2026-10-10; box 6 is a manual UI check and the card requires human review

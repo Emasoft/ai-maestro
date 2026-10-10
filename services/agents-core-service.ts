@@ -63,7 +63,7 @@ import { initAgentAMPHome, getAgentAMPDir } from '@/lib/amp-inbox-writer'
 import { buildAgentSessionEnv } from '@/lib/session-env'
 import { initializeAllAgents, getStartupStatus } from '@/lib/agent-startup'
 import { sessionActivity, injectedPrompts } from '@/services/shared-state'
-import { getRuntime, prepareShellForLaunch, preflightPaneKeychain, SHELL_READY_TIMEOUT_MS } from '@/lib/agent-runtime'
+import { getRuntime, prepareShellForLaunch, preflightPaneKeychain, keychainRefusalText, SHELL_READY_TIMEOUT_MS } from '@/lib/agent-runtime'
 import { isManager, isChiefOfStaffAnywhere } from '@/lib/governance'
 import { isValidUuid } from '@/lib/validation'
 import { loadTeams } from '@/lib/team-registry'
@@ -2544,21 +2544,15 @@ export async function wakeAgent(agentId: string, params: WakeAgentParams): Promi
         }
         const kc = await preflightPaneKeychain(runtime, sessionName)
         if (kc.status === 'refuse') {
-          console.error(
-            `[Wake] ${sessionName}: REFUSING launch — the pane cannot read the login keychain (${kc.reason}). ` +
-              `The fleet's tmux server is likely keychain-blind: every pane it forks inherits the blindness, so ` +
-              `restarting agents will NOT help. Remedy: recreate the tmux server from a shell that passes ` +
-              `\`security find-generic-password -s "Claude Code-credentials" -w\`.`,
-          )
+          const { cause, remedy } = keychainRefusalText(kc.reason ?? '')
+          console.error(`[Wake] ${sessionName}: REFUSING launch — ${cause} (${kc.reason}). ${remedy}`)
           // No zombie pane: kill the session and drop its persisted entry so
           // boot-restore does not resurrect the same doomed launch. linkSession
           // below is skipped, so the agent stays NOT-online in the registry.
           await runtime.killSession(sessionName).catch(() => {})
           await unpersistSession(sessionName)
           return {
-            error:
-              `Refused to launch "${agentName}": the tmux pane cannot read the login keychain (${kc.reason}). ` +
-              `Recreate the tmux server from a keychain-unlocked shell — restarting the agent will not help.`,
+            error: `Refused to launch "${agentName}": ${cause} (${kc.reason}). ${remedy}`,
             status: 503,
           }
         }

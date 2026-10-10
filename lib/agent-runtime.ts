@@ -670,6 +670,26 @@ export async function preflightPaneKeychain(
   return { status: 'refuse', reason: 'keychain_probe_timeout' }
 }
 
+
+// Why two texts: a probe TIMEOUT does not establish keychain blindness (a slow
+// pane start explains it as well), and the tmux-server cure kills every live
+// agent — so only the positively-proven keychain_unreadable may recommend it.
+export function keychainRefusalText(reason: string): { cause: string; remedy: string } {
+  if (reason === 'keychain_unreadable') {
+    return {
+      cause: 'the tmux pane cannot read the login keychain',
+      remedy: 'Recreate the tmux server from a keychain-unlocked shell — restarting the agent will not help.',
+    }
+  }
+  return {
+    cause:
+      'the keychain probe did not answer within the preflight window, so whether the pane can read the login keychain is unknown ' +
+      '(a slow pane start is as likely as a keychain-blind tmux server)',
+    remedy:
+      'Retry the launch; only if a retry fails with keychain_unreadable, recreate the tmux server from a keychain-unlocked shell.',
+  }
+}
+
 export function setRuntime(r: AgentRuntime): void {
   defaultRuntime = r
 }

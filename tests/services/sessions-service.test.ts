@@ -98,7 +98,9 @@ const {
   }
 })
 
-vi.mock('@/lib/agent-runtime', () => ({
+vi.mock('@/lib/agent-runtime', async importOriginal => ({
+  // keychainRefusalText is pure wording — keep the real one so the refuse path renders real text.
+  keychainRefusalText: (await importOriginal<typeof import('@/lib/agent-runtime')>()).keychainRefusalText,
   getRuntime: vi.fn().mockReturnValue(mockRuntime),
   // The launch path awaits these before typing anything (SCEN-015 +
   // TRDD-CNF1X3J7). Happy-path defaults so the pre-existing createSession

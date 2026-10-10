@@ -16,7 +16,7 @@
  * prove it can authenticate.
  */
 import { describe, it, expect } from 'vitest'
-import { preflightPaneKeychain } from '@/lib/agent-runtime'
+import { preflightPaneKeychain, keychainRefusalText } from '@/lib/agent-runtime'
 import type { AgentRuntime } from '@/lib/agent-runtime'
 
 /**
@@ -67,5 +67,21 @@ describe('preflightPaneKeychain', () => {
     const r = await preflightPaneKeychain(runtime, 's', { ...OPTS, platform: 'linux' })
     expect(r.status).toBe('skip')
     expect(runtime.sent).toHaveLength(0)
+  })
+
+  // A timeout does not establish keychain blindness, and the tmux-server cure kills every live agent.
+  it('keychain_unreadable → remedy tells the reader to recreate the tmux server', () => {
+    const t = keychainRefusalText('keychain_unreadable')
+    expect(t.cause).toMatch(/cannot read the login keychain/)
+    expect(t.remedy).toMatch(/recreate the tmux server/i)
+  })
+
+  it('keychain_probe_timeout → cause is "unknown", not "unreadable"; remedy is retry-first', () => {
+    const t = keychainRefusalText('keychain_probe_timeout')
+    expect(t.cause).not.toMatch(/cannot read the login keychain/)
+    expect(t.cause).toMatch(/unknown/)
+    expect(t.remedy).toMatch(/^Retry the launch/)
+    // The tmux-server cure is only conditional on a retry proving blindness.
+    expect(t.remedy).toMatch(/only if a retry fails with keychain_unreadable/)
   })
 })

@@ -34,7 +34,7 @@ import { persistSession, loadPersistedSessions, unpersistSession } from '@/lib/s
 import { parseNameForDisplay } from '@/types/agent'
 import { buildAgentSessionEnv } from '@/lib/session-env'
 import { sessionActivity, injectedPrompts, broadcastStatusUpdate } from '@/services/shared-state'
-import { getRuntime, prepareShellForLaunch, preflightPaneKeychain, SHELL_READY_TIMEOUT_MS } from '@/lib/agent-runtime'
+import { getRuntime, prepareShellForLaunch, preflightPaneKeychain, keychainRefusalText, SHELL_READY_TIMEOUT_MS } from '@/lib/agent-runtime'
 import { statePath } from '@/lib/ecosystem-constants'
 import { chatStateFileFor } from '@/lib/chat-state-path'
 import { classifyStopFailure } from '@/lib/agent-block-state'
@@ -1207,12 +1207,8 @@ export async function createSession(params: CreateSessionParams): Promise<Servic
     }
     const kc = await preflightPaneKeychain(runtime, actualSessionName)
     if (kc.status === 'refuse') {
-      console.error(
-        `[Sessions] ${actualSessionName}: REFUSING launch — the pane cannot read the login keychain (${kc.reason}). ` +
-          `The fleet's tmux server is likely keychain-blind: every pane it forks inherits the blindness, so ` +
-          `restarting agents will NOT help. Remedy: recreate the tmux server from a shell that passes ` +
-          `\`security find-generic-password -s "Claude Code-credentials" -w\`.`,
-      )
+      const { cause, remedy } = keychainRefusalText(kc.reason ?? '')
+      console.error(`[Sessions] ${actualSessionName}: REFUSING launch — ${cause} (${kc.reason}). ${remedy}`)
       await runtime.killSession(actualSessionName).catch(() => {})
       await unpersistSession(actualSessionName)
       // linkSession already ran above — undo it, or the dashboard shows a
@@ -1221,9 +1217,7 @@ export async function createSession(params: CreateSessionParams): Promise<Servic
         await unlinkSession(registeredAgent.id)
       }
       return {
-        error:
-          `Refused to launch "${agentName}": the tmux pane cannot read the login keychain (${kc.reason}). ` +
-          `Recreate the tmux server from a keychain-unlocked shell — restarting the agent will not help.`,
+        error: `Refused to launch "${agentName}": ${cause} (${kc.reason}). ${remedy}`,
         status: 503,
         data: undefined,
       }

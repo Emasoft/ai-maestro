@@ -139,7 +139,8 @@ export const TRDD_AUTHORITY: Record<string, number> = {
 /** Authority of an AGENT caller. Never returns the USER rung — agents cannot hold it. */
 function agentAuthority(title: string | undefined | null): number {
   if (!title) return 0
-  const rung = TRDD_AUTHORITY[title]
+  // Own keys only: a prototype key (constructor, toString, __proto__) passes `in` and a bare lookup on a plain object (TRDD-6KD79BQD).
+  const rung = Object.hasOwn(TRDD_AUTHORITY, title) ? TRDD_AUTHORITY[title] : undefined
   // `user` is unreachable for an agent even if a registry record somehow said so.
   return rung === undefined || rung >= TRDD_AUTHORITY.user ? 0 : rung
 }
@@ -617,7 +618,9 @@ export function authorize(
     const callerRung = agentAuthority(title)
     // An unrecognized tier is treated as MANAGER-level, never as `none`: an
     // unparseable frontmatter field must not silently open a card to everyone.
-    const requiredRung = TRDD_AUTHORITY[trdd.minApproval] ?? TRDD_AUTHORITY.manager
+    const requiredRung = Object.hasOwn(TRDD_AUTHORITY, trdd.minApproval)
+      ? TRDD_AUTHORITY[trdd.minApproval]
+      : TRDD_AUTHORITY.manager
 
     switch (trdd.verb) {
       // `edit` = the mechanical column transitions, which are EXEMPT from

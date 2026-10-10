@@ -177,12 +177,13 @@ export const ALL_ROLES: readonly AgentRole[] = ALL_NODES.filter((n): n is AgentR
 
 /** Check if a role string is a valid AgentRole in the communication graph. */
 export function isValidRole(role: string): role is AgentRole {
-  return role in ALLOW_EDGES && role !== 'human'
+  // Own keys only: a prototype key (constructor, toString, __proto__) passes `in` on a plain object (TRDD-6KD79BQD).
+  return Object.hasOwn(ALLOW_EDGES, role) && role !== 'human'
 }
 
 /** Check if a node string is a valid GraphNode (AgentRole or 'human'). */
 export function isValidNode(node: string): node is GraphNode {
-  return node in ALLOW_EDGES
+  return Object.hasOwn(ALLOW_EDGES, node)
 }
 
 /**

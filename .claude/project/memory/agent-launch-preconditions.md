@@ -2,7 +2,7 @@
 name: agent-launch-preconditions
 description: "an ai-maestro agent starts, shows up healthy in the dashboard, but says 'Not logged in' / 'API Usage Billing' and can do nothing — or its pane falls back to a shell prompt because --agent did not resolve — or it runs a live but GENERIC claude (role persona never loads, e.g. a MANAGER builds solo) because --agent was DROPPED at the launch chokepoint"
 ocd: 2026-07-12
-lmd: 2026-08-28
+lmd: 2026-10-10
 metadata:
   node_type: memory
   type: project
@@ -60,7 +60,7 @@ plugin is installed** — `claude plugin list` in the workdir — and install it
 Writing the enable flag is not the operation; making the agent's main-agent
 resolvable is.
 
-^agent-launch-tmux-server-is-shared-fate [desc:"every_agent_pane_inherits_the_tmux_servers_security_session_so_one_bad_server_takes_the_whole_fleet", keywords:"whole_fleet_loses_auth_at_once restarting_the_agent_does_not_help the_tmux_server_is_the_poison_not_the_client recreate_the_server_from_a_healthy_context", ocd: 2026-07-12, lmd: 2026-07-30]
+^agent-launch-tmux-server-is-shared-fate [desc: "every_agent_pane_inherits_the_tmux_servers_security_session_so_one_bad_server_takes_the_whole_fleet", keywords: whole_fleet_loses_auth_at_once restarting_the_agent_does_not_help the_tmux_server_is_the_poison_not_the_client recreate_the_server_from_a_healthy_context all_agent_panes_forked_by_one_long_lived_tmux_server tmux_server_security_session_lost_keychain_access fresh_child_of_a_poisoned_parent_is_still_poisoned tmux_server_health_is_a_fleet_wide_single_point_of_failure supervising_daemon_session_is_not_assumed_healthy pane_level_preflight_turns_silent_outage_into_refusal every_agent_says_Not_logged_in_after_keychain_loss, ocd: 2026-07-12, lmd: 2026-10-10]
 **All agent panes are forked by ONE long-lived tmux server, so they share its fate.**
 If that server's security session loses keychain access, restarting individual
 agents changes NOTHING — a fresh child of a poisoned parent is still poisoned. The
@@ -74,6 +74,9 @@ turns it from a silent fleet outage into an explicit, diagnosable refusal.
 
 Related: the general platform knowledge lives in the user-scope notes
 `claude-code-client-authentication` and `macos-keychain-access-inheritance`.
+
+
+^ATOM-I985-H7L7 [desc: "launch_command_dropped_--agent_so_a_live_logged_in_pane_runs_generic_claude_and_the_role_persona_never_loads_(v1_account_see_flag-dropped-v2)", keywords: agent_alive_and_logged_in_but_acts_like_vanilla_claude role_plugin_installed_and_enabled_but_persona_not_loaded MANAGER_builds_the_project_solo_creates_zero_personas launch_command_drops_--agent_entirely how_to_tell_if_the_persona_loaded_check_ps_argv_for_--agent a_booting_REPL_is_not_proof_the_persona_loaded G04_programArgs_vs_G06_ChangeTitle_registry_--agent resolveLaunchArgs_derives_--agent_from_the_installed_role_plugin Claude_agent_with_no_resolvable_persona_is_refused_R9.13 SCEN-031_manager_role_violation_generic_claude stored_programArgs_can_be_stale_derive_at_launch sanitizeArgs_is_not_the_stripper_of_--agent, ocd: 2026-10-10, lmd: 2026-10-10]
 
 **Third silent failure — the MOST insidious, because the agent is genuinely ALIVE and
 LOGGED IN** (not "Not logged in" #1, not a shell prompt #2). The role-plugin is installed AND

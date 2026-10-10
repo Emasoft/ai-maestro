@@ -1,12 +1,12 @@
 ---
 trdd-id: YJUIFOLO
-status: tasked
+status: archived
 title: The who-am-I endpoint rejects the credential the server hands the session
-column: planned
+column: complete
 scope: project
 project-id: ai-maestro
 created: 2026-08-05T17:35:51+0200
-updated: 2026-09-05T10:20:55+0200
+updated: 2026-10-10T03:18:06+0200
 current-owner: ai-maestro
 created-by: ai-maestro
 assignee: ai-maestro
@@ -25,6 +25,7 @@ labels: [identity, auth, amp, safety]
 external-refs: [Emasoft/ai-maestro#46, Emasoft/ai-maestro#77, Emasoft/ai-maestro#80]
 approval-judge:  user 
 approval-datetime: 2026-09-05T10:20:55+0200
+implementation-commits: [ae3414f4a, 1ae24d2cf]
 ---
 
 # The who-am-I endpoint rejects the credential the server hands the session
@@ -95,3 +96,9 @@ is a proposal and not a task. Dependencies: none; it is independent of #46's oth
 
 ## Approval log
 - 2026-09-05T10:20:55+0200 — APPROVED by  user  (min-approval-requirement: user). APPROVED:  3-token-family / prefix mismatch still present (lib/amp-auth.ts:23-24) . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.
+- 2026-10-10T03:18:06+0200 — COMPLETE by main-agent@ai-maestro. GET widening ae3414f4a and the DELETE/PATCH scoping test 1ae24d2cf both verified by unit tests on 2026-10-10; no live-session check was run.
+
+## Acceptance
+
+- [x] GET /api/v1/agents/me returns the caller's own agent id for a server-issued session secret — ae3414f4a; tests/services/amp-service.test.ts 4 of 4 green on 2026-10-10 (unit level: the broad authenticator is mocked, no live session was used, and the revert-to-AMP-only break run was not repeated today).
+- [x] DELETE and PATCH on the same route still refuse the widened credentials — tests/unit/agents-me-strict-auth.test.ts (1ae24d2cf), 4 of 4 green; break runs recorded in that commit redden tests 1-2 and 3. PATCH with an AID token is not separately tested.

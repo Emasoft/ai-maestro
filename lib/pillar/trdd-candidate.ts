@@ -198,7 +198,7 @@ export function validateTrddCandidate(
     }
   }
 
-  if (has('min-approval-requirement') && !(fm['min-approval-requirement'] in AUTHORITY_RANK)) {
+  if (has('min-approval-requirement') && !Object.hasOwn(AUTHORITY_RANK, fm['min-approval-requirement'])) {
     bad.push(
       `min-approval-requirement ${JSON.stringify(fm['min-approval-requirement'])} is not a ` +
         `governance title (${Object.keys(AUTHORITY_RANK).join(' ')})`,

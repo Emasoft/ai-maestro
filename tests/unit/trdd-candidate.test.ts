@@ -89,4 +89,8 @@ describe('archivedWriteRefusal (D8)', () => {
     expect(archivedWriteRefusal('proposals', 'x')).toBeNull()
     expect(archivedWriteRefusal(null, 'x')).toBeNull()
   })
+
+  it.each(['banana', 'constructor', 'toString', '__proto__', 'hasOwnProperty'])('refuses off-ladder min-approval-requirement %s', (v) => {
+    expect(validateTrddCandidate(fm({ 'min-approval-requirement': v }), 'tasks').join(' ')).toMatch(/is not a governance title/)
+  })
 })

@@ -43,9 +43,10 @@ export async function POST(request: NextRequest) {
   // signed from the registry (what verify checks), so deciding from the request alone could write
   // `mandate: true` on a card the server then refuses to sign. Taking the LOWER of the two never
   // widens anyone's authority: a caller with no title on the request (an AMP key) stays 'none'.
-  const requestAuthority = title in AUTHORITY_RANK ? title : 'none'
+  // Own-key tests: `in` also accepts inherited keys ('constructor', '__proto__'), which would read as a rank.
+  const requestAuthority = Object.hasOwn(AUTHORITY_RANK, title) ? title : 'none'
   const registryTitle = ctx.agentId ? (registryTitleOf(ctx.agentId) ?? '') : ''
-  const registryAuthority = registryTitle in AUTHORITY_RANK ? registryTitle : 'none'
+  const registryAuthority = Object.hasOwn(AUTHORITY_RANK, registryTitle) ? registryTitle : 'none'
   const agentAuthority = AUTHORITY_RANK[registryAuthority] < AUTHORITY_RANK[requestAuthority] ? registryAuthority : requestAuthority
   const authorAuthority = ctx.isSystemOwner ? 'user' : agentAuthority
   // #168: the ONE identity helper — `name#uuid` for an agent, `user` for the owner. This

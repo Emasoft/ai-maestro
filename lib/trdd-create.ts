@@ -240,9 +240,10 @@ export function createTrdd(designDir: string, opts: CreateTrddOpts): CreateTrddR
   }
 
   const minApproval = opts.minApproval ?? 'none'
-  if (!(minApproval in AUTHORITY_RANK)) throw new Error(`min-approval-requirement must be one of: ${Object.keys(AUTHORITY_RANK).join(', ')}`)
+  if (!Object.hasOwn(AUTHORITY_RANK, minApproval)) throw new Error(`min-approval-requirement must be one of: ${Object.keys(AUTHORITY_RANK).join(', ')}`)
+  // Own-key test: a bare lookup of 'constructor' returns Object's function, not undefined.
+  if (!Object.hasOwn(AUTHORITY_RANK, opts.authorAuthority)) throw new Error(`unknown author authority "${opts.authorAuthority}"`)
   const authorRank = AUTHORITY_RANK[opts.authorAuthority]
-  if (authorRank === undefined) throw new Error(`unknown author authority "${opts.authorAuthority}"`)
 
   // THE MANDATE RULE (aimaestro-trdd-approval Part B): authority(author) >= floor ⇒ a
   // self-approved mandate in tasks/; below the floor ⇒ a proposal awaiting the approver.

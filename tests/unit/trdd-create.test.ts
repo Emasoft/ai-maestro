@@ -463,4 +463,14 @@ describe('createTrdd Approval log heading (TRDD-GLFSHTBH)', () => {
     expect(count(r.file)).toBe(1)
     expect(text).toMatch(/## Approval log\n\n- .* MANDATE issued by user/)
   })
+
+  it.each(['banana', 'constructor', 'toString', '__proto__', 'hasOwnProperty'])('min-approval %s is off-ladder and refused', (v) => {
+    expect(() => createTrdd(design, { title: 'x', taskType: 'feature', minApproval: v, authorAuthority: 'manager', author: 'main-agent@member-1' }))
+      .toThrow(/min-approval-requirement must be one of/)
+  })
+
+  it.each(['banana', 'constructor', 'toString', '__proto__', 'hasOwnProperty'])('author authority %s is off-ladder and refused', (v) => {
+    expect(() => createTrdd(design, { title: 'x', taskType: 'feature', minApproval: 'none', authorAuthority: v, author: 'main-agent@member-1' }))
+      .toThrow(/unknown author authority/)
+  })
 })

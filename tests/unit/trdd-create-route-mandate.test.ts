@@ -95,4 +95,28 @@ describe('POST /api/trdd/create — the mandate decision', () => {
     expect(r.json.mandateToken).toBeNull()
     expect(r.json.mandateWarning).toMatch(/WITHOUT a mandate-token/)
   })
+
+  // Inherited Object.prototype keys are not governance titles: they must read as off-ladder ('none'), exactly like 'banana'.
+  async function createWith(minApproval: string) {
+    const { POST } = await import('@/app/api/trdd/create/route')
+    const res = await POST(new NextRequest('http://localhost/api/trdd/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'a card', taskType: 'feature', minApproval }),
+    }))
+    return await res.json() as { zone: string; mandate: boolean }
+  }
+
+  it.each(['banana', 'constructor', '__proto__'])('request title %s is off-ladder: authority none, so a floor-none card is still a mandate', async (t) => {
+    ctx = { isSystemOwner: false, agentId: 'a1', governanceTitle: t }; registryTitle = 'manager'
+    const j = await createWith('none')
+    expect(j.mandate).toBe(true)
+    expect(j.zone).toBe('tasks')
+  })
+
+  it.each(['banana', 'constructor', 'toString', '__proto__', 'hasOwnProperty'])('registry title %s is off-ladder: authority none, so a manager-floor card is a proposal', async (t) => {
+    ctx = { isSystemOwner: false, agentId: 'a1', governanceTitle: 'manager' }; registryTitle = t
+    const j = await createWith('manager')
+    expect(j.mandate).toBe(false)
+    expect(j.zone).toBe('proposals')
+  })
 })

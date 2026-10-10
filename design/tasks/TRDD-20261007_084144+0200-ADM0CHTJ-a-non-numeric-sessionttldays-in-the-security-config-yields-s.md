@@ -4,7 +4,7 @@ title: A non-numeric sessionTtlDays in the security config yields sessions that 
 column: testing
 status: tasked
 created: 2026-10-07T08:41:44+0200
-updated: 2026-10-10T02:25:32+0200
+updated: 2026-10-10T02:25:50+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-07T08:41:44+0200
-implementation-commits: [cf72b4e54, b4e68b306, a93e97285, 345f0fd47, 26f2a2bbc]
+implementation-commits: [cf72b4e54, b4e68b306, a93e97285, 345f0fd47, afa978a01]
 ---
 
 # A non-numeric sessionTtlDays in the security config yields sessions that never expire
@@ -41,3 +41,4 @@ lib/security-config.ts deepMerges the stored config over DEFAULTS (sessionTtlDay
 - 2026-10-07 (final): all nine schema sections were read (the note above generalised from five); every one is z.object with integer min/max or boolean fields and the outer object is .strict(). saveSecurityConfig has three callers: the PATCH route (schema-validated merge), the password reset (writes getSecurityDefaults()), and lib/security-config.ts line 270 (re-saves the loaded config). So no code path in this tree writes a malformed section; the sentence 'can only come from a hand-edited or corrupted file' should read: from outside these three writers, e.g. a file written by another version, a restore, or corruption. Column todo: the fix landed, items (1) ledger entry and (4) neuter coverage are unstarted.
 - 2026-10-10T02:22:51+0200: open items (1) and (4) LANDED in 345f0fd47. (1) both fallbacks emit a security_config_fallback ledger op via emitAgentOp (key or section name only, lazy import, ledger failure caught and logged). (4) neuters run per guard; the empty-object test was vacuous and is fixed. Checked by the main agent: vitest tests/lib/security-config.test.ts 24/24, tsc 0, eslint 0 on the three files. NOT done: no live signed-ledger entry observed (tests mock emitAgentOp), full suite not re-run, server not rebuilt or restarted, so the running server does not have this yet.
 - 2026-10-10T02:25:32+0200: review of 345f0fd47 paid. Unmocked test 26f2a2bbc: a real security_config_fallback entry is written under a temp home (1 entry, key named, actor system, bad value absent, verify ok); numeric-field path only. Read by the main agent: emitAgentOp accepts a null agent id and catches its own failure; lib/aid-ledger-authority.ts replays only aid_associate/aid_reissue/aid_revoke/change_title/change_team/create_agent, so the new op is ignored there. Full suite on 26f2a2bbc: 626 of 627 files pass; the 2 failures are tests/unit/pillar-grep-cli.test.ts corpus pins (4 MANDATE-FORGED cards and a STALE-COLUMN on SBJRNYYY), not this change. STILL OPEN before complete: yarn build and a server restart so the running server has it; whether an unlock re-saves the healed config (else one record per unlock) was not read.
+- 2026-10-10T02:25:49+0200: CORRECTION to the note above: the unmocked test is in afa978a01, not 26f2a2bbc. The test's own commit failed on a transient git index lock, so the file rode in with the card commit afa978a01, whose subject also names the wrong sha.

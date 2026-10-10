@@ -4,7 +4,7 @@ title: Tests time out or fail timing assertions under full-suite load
 column: backburner
 status: tasked
 created: 2026-10-07T06:59:56+0200
-updated: 2026-10-07T11:07:06+0200
+updated: 2026-10-10T02:50:37+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -26,6 +26,7 @@ Under full-suite load (load average up to about 83 on 14 cores) the suite goes r
 ## Approval log
 
 - 2026-10-07T06:59:56+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T02:50:37+0200 — DATA POINT (main-agent@ai-maestro): full suite on fb5dd4c50, load 15 to 17 on 14 cores. tests/unit/statusline-capture-wrapper.test.ts '4. fail-soft' timed out at 30 s and tests/unit/maestro-sudo-gate-pty.test.ts P2 failed; both passed alone. tests/governance/r20-installer-marketplace-layout.test.ts failed on its 10 s beforeAll hook timeout in the suite AND again in a three-file run, then passed alone on a second attempt at load 6 — so for that file 'passes alone' is not established; cause unknown.
 
 ## Acceptance
 

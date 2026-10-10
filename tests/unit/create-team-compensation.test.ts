@@ -35,6 +35,15 @@ vi.mock('@/lib/team-registry', async (importOriginal) => {
   return {
     ...actual,
     freezeIncompleteTeam: vi.fn((...a: Parameters<typeof actual.freezeIncompleteTeam>) => actual.freezeIncompleteTeam(...a)),
+    deleteTeam: vi.fn((...a: Parameters<typeof actual.deleteTeam>) => actual.deleteTeam(...a)),
+  }
+})
+
+vi.mock('@/lib/agent-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/agent-registry')>()
+  return {
+    ...actual,
+    deleteAgent: vi.fn((...a: Parameters<typeof actual.deleteAgent>) => actual.deleteAgent(...a)),
   }
 })
 
@@ -111,5 +120,46 @@ describe('createNewTeam compensates a failure after the team + auto-COS exist (T
 
     expect(result.status).toBe(500)
     expect(existsSync(COS_DIR)).toBe(true)
+  })
+})
+
+describe('createNewTeam compensation order and error precedence (TRDD-C3CHP8L2)', () => {
+  it('undoes in reverse creation order: COS agent and workdir first, the team record last', async () => {
+    const { createNewTeam } = await import('@/services/teams-service')
+    const { freezeIncompleteTeam, deleteTeam } = await import('@/lib/team-registry')
+    const { deleteAgent } = await import('@/lib/agent-registry')
+    const log: string[] = []
+    vi.mocked(freezeIncompleteTeam).mockImplementationOnce(() => { throw new Error('late failure') })
+    vi.mocked(deleteAgent).mockImplementationOnce(async (...a) => {
+      log.push('agent')
+      const { deleteAgent: real } = await vi.importActual<typeof import('@/lib/agent-registry')>('@/lib/agent-registry')
+      return real(...a)
+    })
+    vi.mocked(deleteTeam).mockImplementationOnce(async (...a) => {
+      // the COS workdir (created after the team) must already be gone when the team record goes
+      log.push(existsSync(COS_DIR) ? 'team(workdir still present)' : 'team')
+      const { deleteTeam: real } = await vi.importActual<typeof import('@/lib/team-registry')>('@/lib/team-registry')
+      return real(...a)
+    })
+
+    await createNewTeam({ name: TEAM, agentIds: [] })
+
+    expect(log).toEqual(['agent', 'team'])
+  })
+
+  it('returns the original error first even when a compensation itself throws', async () => {
+    const { createNewTeam } = await import('@/services/teams-service')
+    const { freezeIncompleteTeam } = await import('@/lib/team-registry')
+    const { deleteAgent } = await import('@/lib/agent-registry')
+    vi.mocked(freezeIncompleteTeam).mockImplementationOnce(() => { throw new Error('original failure') })
+    vi.mocked(deleteAgent).mockImplementationOnce(async () => { throw new Error('compensation failure') })
+
+    const result = await createNewTeam({ name: TEAM, agentIds: [] })
+
+    expect(result.status).toBe(500)
+    const message = (result as { error: string }).error
+    expect(message.startsWith('original failure')).toBe(true)
+    expect(message).toContain('INVALID STATE')
+    expect(message).toContain('compensation failure')
   })
 })

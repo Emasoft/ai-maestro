@@ -4,7 +4,7 @@ title: Authority membership checks use the in operator so prototype keys pass an
 column: backburner
 status: tasked
 created: 2026-10-07T10:56:19+0200
-updated: 2026-10-10T02:29:17+0200
+updated: 2026-10-10T03:40:35+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -36,3 +36,4 @@ Found during review of c85f57dca (TRDD-ADYYHLIC). Titles come from server record
 
 - 2026-10-07T10:56:19+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-10T02:29:16+0200 — Item (a) LANDED in 0b731843b by main-agent@ai-maestro: four membership tests on AUTHORITY_RANK now use Object.hasOwn (two in the create route, two in lib/trdd-create.ts including authorAuthority, one in lib/pillar/trdd-candidate.ts found by the sweep). 20 new cases red before, green after; 4 files 183 tests, tsc and eslint clean. Items (b) and (c), title casing, are NOT done, so the card stays open in backburner. Not rebuilt or deployed.
+- 2026-10-10T03:40:35+0200 — Items (b) and (c) TRACED by main-agent@ai-maestro, read-only, no code change. (c) Stored titles are lowercase: the only registry writes of governanceTitle found are ChangeTitle G14 and its undo (services/element-management-service.ts lines 3036 and 3097), behind an exact-match lowercase whitelist (VALID_TITLES, line 2552, no case folding, so Manager is refused). resolveGovernanceContext (lib/agent-auth.ts) returns the literals manager / chief-of-staff or the stored value; the token route (app/api/v1/auth/token/route.ts line 171) mints from the stored value. (b) Consumers: the trdd create route, the portfolio route, lib/portfolio-check.ts, lib/portfolio-issue-guard.ts and lib/trdd-approval-token.ts lower-case before comparing; lib/authorization.ts line 390 compares the raw value with === and so denies on a casing mismatch (fails closed). NOT verified: whether an import, transfer or cemetery-restore path can store a whole agent record carrying an unvalidated title (grep for the field name in those paths found nothing, which does not cover a record copied whole); no test pins the mixed-case refusal. Card stays open in backburner on that residue.

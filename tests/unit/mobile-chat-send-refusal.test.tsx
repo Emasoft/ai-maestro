@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+/**
+ * MobileChatView send refusal (TRDD-TJRFVZRC): a 409 agent_not_ready from POST /chat must stay
+ * visible (not erased by the next successful message poll) and must restore the typed text.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, screen, waitFor, cleanup, fireEvent, act } from '@testing-library/react'
+import MobileChatView from '@/components/MobileChatView'
+
+const REFUSAL = "agent_not_ready: the agent's client is not running"
+
+describe('MobileChatView send refusal', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ success: false, error: REFUSAL }), { status: 409 })
+      }
+      return new Response(JSON.stringify({ success: true, messages: [] }), { status: 200 })
+    }))
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  async function sendRefused() {
+    render(<MobileChatView agentId="a1" agentName="Agent" />)
+    const box = (await screen.findByRole('textbox')) as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: 'hello' } })
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' })
+    })
+    return box
+  }
+
+  it('shows the server refusal and restores the typed text', async () => {
+    const box = await sendRefused()
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    expect(box.value).toBe('hello')
+  })
+
+  it('keeps the refusal after a successful message poll', async () => {
+    await sendRefused()
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    const get = (globalThis.fetch as ReturnType<typeof vi.fn>)
+    const before = get.mock.calls.filter(c => c[1]?.method !== 'POST').length
+    // the 500 ms burst poll after a refusal never runs; force a visibility-triggered poll instead
+    await act(async () => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(get.mock.calls.filter(c => c[1]?.method !== 'POST').length).toBeGreaterThan(before))
+    expect(screen.getByText(REFUSAL)).toBeTruthy()
+  })
+})

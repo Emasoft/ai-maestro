@@ -236,6 +236,8 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Separate from `error`: the message poll clears `error` on every successful fetch, which would erase a send refusal within seconds (TRDD-TJRFVZRC).
+  const [sendError, setSendError] = useState<string | null>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -313,6 +315,7 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
     if (!text || sending) return
 
     setSending(true)
+    setSendError(null)
     setInput('')
 
     // Reset textarea height
@@ -327,7 +330,9 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
         body: JSON.stringify({ message: text })
       })
       if (!res.ok) {
-        setError('Failed to send message')
+        const data = await res.json().catch(() => ({}))
+        setSendError(data.error || 'Failed to send message')
+        setInput(text)
       } else {
         // Burst re-polls to catch the response as soon as it's written
         // Poll at 0.5s, 1s, 2s, 4s, 8s, 15s, 25s after send
@@ -337,7 +342,8 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
         )
       }
     } catch {
-      setError('Failed to send')
+      setSendError('Failed to send')
+      setInput(text)
     } finally {
       setSending(false)
     }
@@ -346,15 +352,21 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
   // Send quick response (for permission prompts)
   const sendQuickResponse = async (text: string) => {
     setSending(true)
+    setSendError(null)
     try {
-      await fetch(`/api/agents/${agentId}/chat`, {
+      const res = await fetch(`/api/agents/${agentId}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text })
       })
-      setTimeout(fetchMessages, 500)
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setSendError(data.error || 'Failed to send message')
+      } else {
+        setTimeout(fetchMessages, 500)
+      }
     } catch {
-      setError('Failed to send')
+      setSendError('Failed to send')
     } finally {
       setSending(false)
     }
@@ -385,16 +397,16 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
     <div className="flex flex-col h-full bg-gray-900">
       {/* Messages */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-1 py-2" style={{ minHeight: 0 }}>
-        {messages.length === 0 && !error && (
+        {messages.length === 0 && !error && !sendError && (
           <div className="flex flex-col items-center justify-center h-full text-gray-500">
             <p className="text-sm">No messages yet</p>
             <p className="text-xs mt-1">Conversation will appear here</p>
           </div>
         )}
 
-        {error && (
+        {(sendError || error) && (
           <div className="mx-3 my-2 px-3 py-2 rounded-lg bg-red-900/20 border border-red-800/50">
-            <p className="text-xs text-red-400">{error}</p>
+            <p className="text-xs text-red-400">{sendError || error}</p>
           </div>
         )}
 

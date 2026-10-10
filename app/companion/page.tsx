@@ -1106,9 +1106,15 @@ function CompanionInput({
       } else {
         const data = await res.json().catch(() => ({}))
         console.error('[CompanionInput] Send failed:', data.error || res.statusText)
+        if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current)
+        setFeedback(data.error || 'Failed to send')
+        feedbackTimerRef.current = setTimeout(() => setFeedback(null), 6000)
       }
     } catch (err) {
       console.error('[CompanionInput] Send error:', err)
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current)
+      setFeedback('Failed to send')
+      feedbackTimerRef.current = setTimeout(() => setFeedback(null), 6000)
     } finally {
       setSending(false)
     }

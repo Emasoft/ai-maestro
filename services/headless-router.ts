@@ -4831,7 +4831,7 @@ function matchRoute(method: string, pathname: string): { handler: RouteHandler; 
 // table); it cannot be removed with the mandated tool (fastedit cannot edit anonymous array elements).
 // Fail closed: a headless client has no route that mints an X-Sudo-Token (/api/auth/sudo-password is not served here),
 // so purge is unavailable in headless unless the caller already holds a token.
-const DELEGATED_STRICT_ROUTES: Record<string, RouteHandler> = {
+export const DELEGATED_STRICT_ROUTES: Record<string, RouteHandler> = {
   'DELETE /api/agents/cemetery': async (req, res) => {
     const mod = await import('@/app/api/agents/cemetery/route')
     await delegateNextRoute(req, res, mod.DELETE as NextRouteHandler, '/api/agents/cemetery', { method: 'DELETE', withBody: true })

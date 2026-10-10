@@ -1,10 +1,10 @@
 ---
 trdd-id: 3AUQ2CL9
-status: tasked
+status: archived
 title: creation-helper wizard test writes the developer real haephestos workdir
-column: todo
+column: complete
 created: 2026-09-05T20:42:22+0200
-updated: 2026-10-07T05:33:24+0200
+updated: 2026-10-10T02:49:38+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 task-type: bugfix
@@ -16,7 +16,7 @@ approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-09-05T20:42:22+0200
 labels: [tests, containment]
-implementation-commits: [b14d7f2ea]
+implementation-commits: [b14d7f2ea, fb5dd4c50]
 ---
 
 # creation-helper wizard test writes the developer real haephestos workdir
@@ -46,6 +46,8 @@ NEXT ACTION: read the ensure-persona route lines 21-130 and determine whether an
 - 2026-09-05T20:42:22+0200 — MANDATE issued by user (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-09-05T20:43:48+0200 — self-mandate (min-approval-requirement: none) by ai-maestro-hub-session; found while verifying TRDD-E5AAE555.
 - 2026-09-05T20:50:13+0200 — identity stamps corrected before the first commit (fc5c8b8e): the create route stamped created-by/mandated-by/approval-judge as user because the call was owner-authenticated with no AID (app/api/trdd/create/route.ts lines 36-44); this is a hub-session self-mandate, so created-by and approval-judge now read ai-maestro-hub-session and mandated-by reads self (Tier-0 spelling). Whether a hub session without an AID should mint as the user is a design question surfaced to the owner.
+- 2026-10-10T02:49:37+0200 — All four boxes ticked and card closed by main-agent@ai-maestro, on fb5dd4c50. Box 1: file-picker and raw-materials now resolve the workdir per call. Box 2: met in the positive form this card's STATE prefers (the upload must exist inside the temp home; and a second-temp-home case), NOT the literal real-dir snapshot inside the test. Box 3: MEASURED 2026-10-10 — a listing of the real workdir (8 entries, sizes, mtimes) is byte-identical before and after a full yarn test on fb5dd4c50, and the persona definition file under the user's Claude agents folder kept its 2026-10-07 05:28 mtime; the before-listing was taken about 30 s after a worker began, so that first half-minute is not covered. Box 4: the second-temp-home case, reddened alone with the module-level constant restored while the redirect stayed in force (worker run, 1 red of 24). NOT covered: the raw-materials write path has no test; the ensure-persona route still overwrites the settings file of whichever home it is given and relies on the test redirect; tests/integration/haephestos-pipeline.test.ts builds paths from the real home as constants and was not audited beyond this measurement. That suite run had 4 failing files, none in this area: the two pillar-grep corpus pins, and three load timeouts that pass alone.
+- 2026-10-10T02:49:38+0200 — COMPLETE by main-agent@ai-maestro. all boxes ticked; full-suite measurement clean.
 
 ## Problem
 
@@ -71,8 +73,8 @@ Prove containment by snapshotting `~/agents/haephestos/` (recursive listing + mt
 
 ## Acceptance
 
-- [ ] routes resolve the agent workdir per call (or the test redirects HOME before the module is first imported)
-- [ ] a containment assertion exists in the test (real-dir snapshot unchanged before/after)
-- [ ] full `yarn test` leaves `~/agents/haephestos` untouched (measured, not assumed)
+- [x] routes resolve the agent workdir per call (or the test redirects HOME before the module is first imported)
+- [x] a containment assertion exists in the test (real-dir snapshot unchanged before/after)
+- [x] full `yarn test` leaves `~/agents/haephestos` untouched (measured, not assumed)
 INCIDENT 2026-10-07T05:28+0200 (a record, not a box — this card's own bug, for real): the worker proving the new containment test removed the HOME redirect as its neuter and ran the file. Per the worker, the cleanup route then ran against the developer's REAL haephestos workdir: one upload and one Finder metadata file deleted, the workdir's local settings file rewritten, two stray uploads left behind. Read by the main session afterwards: that folder holds only the settings file and the two strays; no backup copy sits beside the settings file and no local snapshot exists. Not recovered; exact file names are withheld from this public file and kept in the gitignored report reports/workers/20261007_054500+0200-3AUQ2CL9-incident.md; the owner decides whether the strays are removed.
-- [ ] Containment for this file is proven against a SECOND temp dir, never by removing the HOME redirect — a neuter that drops the redirect runs the routes against the real home (see the INCIDENT record above).
+- [x] Containment for this file is proven against a SECOND temp dir, never by removing the HOME redirect — a neuter that drops the redirect runs the routes against the real home (see the INCIDENT record above).

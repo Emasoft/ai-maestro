@@ -7,7 +7,7 @@ approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-08-21T21:59:38+0200
 created: 2026-07-07T21:56:19+0200
-updated: 2026-10-07T09:34:04+0200
+updated: 2026-10-10T03:00:31+0200
 current-owner: code-review
 assignee: ai-maestro-hub-session
 priority: 1
@@ -22,7 +22,7 @@ eht: []
 relevant-rules: []
 external-refs: ["reports/code-review/20260707_175225+0200-finder-CLEAN.json"]
 created-by: code-review
-implementation-commits: [bc281fdf7]
+implementation-commits: [bc281fdf7, 75148bb7d]
 ---
 
 # TRDD-HUSKG52P — Derive strict-route rules from one source instead of 4-way string duplication
@@ -95,6 +95,7 @@ change).
 - 2026-08-21T21:59:38+0200 — APPROVED by ai-maestro-hub-session (min-approval-requirement: manager). Re-measured the premise: security-registry.json, lib/sudo-guard.ts's STRICT_AGENT_RULES and STRICT_ROUTE_TO_PORTFOLIO_OP, and each handler's pathTemplate literal are still four independently hand-synced sources (no canonical table exists); the 4-way duplication this card targets is unchanged since filing.
 - 2026-10-07T09:30:38+0200 — first-request cross-check landed in 9aae7b2d6 (local; full suite pending). A disagreement now throws on every guarded request instead of at module load.
 - 2026-10-07T09:34:04+0200 — notes on 9aae7b2d6: (a) the owner's words named the password route; the check is one module-level block for all strict routes, so it was deferred for every guarded route — an interpretation, to be confirmed. (b) With a bad table every route that calls the guard throws, strict or not. (c) Nothing is logged at startup for a bad table. (d) An absent registry file is treated as checked and never retried. (e) Call-site audit by script, not by full read: 47 call sites in app routes; of the ones inside a try, none has a catch without return or throw in its first 12 lines. What the framework and the headless forwarder turn the throw into was not read. (f) Three neuters run: no call, remembered failure, check restored at load; each reddens the first-request test. (g) Not live until the server is rebuilt and restarted.
+- 2026-10-10T03:00:30+0200 — Box 5 ticked by main-agent@ai-maestro on 75148bb7d, in its 'checked against the same source' form: tests/unit/headless-strict-routes-vs-registry.test.ts asserts every DELEGATED_STRICT_ROUTES entry is strict in security-registry.json and declared in the lib/sudo-guard.ts tables. The list holds ONE entry (the cemetery purge) and means routes served by delegating to the full-mode handler; it is not a list of every strict route, so this box says nothing about the other 51. Text-level scan, a lead only (worker report, gitignored): 25 strict routes have no headless entry, 20 show a check, 7 have an entry with no check within 40 lines (session PATCH and DELETE, sessions DELETE, teams POST, orchestrator PUT and DELETE, probe GET); several of those carry comments saying they authorize by title or forward to the full-mode handler. Box 6 is the owner's decision and stays open.
 
 ## Acceptance
 
@@ -102,7 +103,7 @@ change).
 - [x] The portfolio-op map no longer repeats route strings; it is derived from the rule table
 - [x] A disagreement between security-registry.json and the code tables is a throw at module load, not a silent default
 - [x] Every strict route keeps its classification, agent rule and portfolio op, pinned by an explicit expected table taken from the code before the change
-- [ ] The headless router's own copy (DELEGATED_STRICT_ROUTES in services/headless-router.ts) is also derived or checked against the same source
+- [x] The headless router's own copy (DELEGATED_STRICT_ROUTES in services/headless-router.ts) is also derived or checked against the same source
 - [ ] Owner decision: the load-time check THROWS on a mismatch, so a security-registry.json edit without the matching declaration in lib/sudo-guard.ts stops the server from loading the guard (fail closed). Confirm that is wanted rather than a logged refusal of only the affected route
 
 ## Notes

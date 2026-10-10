@@ -1,10 +1,10 @@
 ---
 trdd-id: PN9LCNNG
 title: The configurable session lifetime is stored and shown but never applied
-column: backburner
-status: tasked
+column: complete
+status: archived
 created: 2026-10-07T08:31:27+0200
-updated: 2026-10-07T08:38:16+0200
+updated: 2026-10-10T03:25:51+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -27,3 +27,9 @@ sessionAuth.sessionTtlDays is stored and clamped 1-90 (lib/security-config.ts), 
 ## Approval log
 
 - 2026-10-07T08:31:27+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T03:25:51+0200 — COMPLETE by main-agent@ai-maestro. Code read and tests green first-hand 2026-10-10 (13 of 13 across the two session test files); not rebuilt on the running server.
+
+## Acceptance
+
+- [x] The session lifetime is read from sessionAuth.sessionTtlDays each time a session is minted and each time the cookie is built — lib/session-auth.ts sessionLifetimeMs(), used at the mint (expires_at) and in the cookie Max-Age; read first-hand 2026-10-10.
+- [x] A shorter setting yields a shorter expiry — tests/unit/session-lifetime-and-password-revocation.test.ts asserts Max-Age drops to 86400 at 1 day and that a session minted then is refused 2 days later; green 2026-10-10. No break run was repeated today, and the running server has not been rebuilt, so the live dashboard may not have this yet.

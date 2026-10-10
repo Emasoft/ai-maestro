@@ -79,6 +79,8 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
   const hasLoadedRef = useRef(false)
   // Track previous message count for scroll behavior
   const prevMessageCountRef = useRef(0)
+  // Identity of the last message seen, for clearing a stale send refusal
+  const lastMessageKeyRef = useRef<string | null>(null)
   // Track previous hookState for change detection
   const prevHookStateRef = useRef<string | null>(null)
 
@@ -193,9 +195,6 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
     const hasNewMessages = messages.length > prevMessageCountRef.current
     const isInitialLoad = prevMessageCountRef.current === 0
 
-    // A send refusal is stale once the conversation has moved on.
-    if (hasNewMessages) setSendError(null)
-
     prevMessageCountRef.current = messages.length
 
     // Scroll on initial load (instant) or new messages (smooth)
@@ -204,6 +203,21 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
     } else if (hasNewMessages) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
+  }, [messages])
+
+  // A refusal belongs to the agent it was sent to.
+  useEffect(() => {
+    setSendError(null)
+    lastMessageKeyRef.current = null
+  }, [agent?.id])
+
+  // The API returns a capped window (limit=25), so once a thread is full the message COUNT stops growing; a new message is detected by the identity of the last one.
+  // The first load (ref still null) must not clear a refusal sent before it arrived.
+  useEffect(() => {
+    const last = messages[messages.length - 1]
+    const lastKey = last ? (last.uuid ?? last.timestamp ?? String(messages.length)) : null
+    if (lastKey !== null && lastMessageKeyRef.current !== null && lastKey !== lastMessageKeyRef.current) setSendError(null)
+    lastMessageKeyRef.current = lastKey
   }, [messages])
 
   // Send message via API

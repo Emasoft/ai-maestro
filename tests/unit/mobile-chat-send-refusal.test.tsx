@@ -43,6 +43,36 @@ describe('MobileChatView send refusal', () => {
     expect(box.value).toBe('hello')
   })
 
+  async function pollNow() {
+    await act(async () => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+  }
+
+  // The API returns a capped window, so on a long thread the count never grows: the new message replaces the oldest.
+  it('drops the refusal when a capped window shifts to a new last message', async () => {
+    pollMessages = [{ type: 'assistant', uuid: 'm1', message: { role: 'assistant', content: 'first reply' } }]
+    await sendRefused()
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    expect(screen.getByText('first reply')).toBeTruthy()
+    pollMessages = [{ type: 'assistant', uuid: 'm2', message: { role: 'assistant', content: 'second reply' } }]
+    await pollNow()
+    await waitFor(() => expect(screen.getByText('second reply')).toBeTruthy())
+    expect(screen.queryByText(REFUSAL)).toBeNull()
+  })
+
+  it('keeps the refusal when the poll returns the same last message again', async () => {
+    pollMessages = [{ type: 'assistant', uuid: 'm1', message: { role: 'assistant', content: 'first reply' } }]
+    await sendRefused()
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    pollMessages = [{ type: 'assistant', uuid: 'm1', message: { role: 'assistant', content: 'first reply' } }]
+    await pollNow()
+    expect(screen.getByText('first reply')).toBeTruthy()
+    expect(screen.getByText(REFUSAL)).toBeTruthy()
+  })
   it('keeps the refusal after a successful message poll', async () => {
     await sendRefused()
     await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
@@ -58,16 +88,5 @@ describe('MobileChatView send refusal', () => {
     await act(async () => { await new Promise(r => setTimeout(r, 0)) })
     await act(async () => { await new Promise(r => setTimeout(r, 0)) })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
-  })
-
-  it('drops the refusal once a new message arrives', async () => {
-    await sendRefused()
-    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
-    pollMessages = [{ type: 'assistant', uuid: 'm1', message: { role: 'assistant', content: 'hi there' } }]
-    await act(async () => {
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    await waitFor(() => expect(screen.queryByText(REFUSAL)).toBeNull())
   })
 })

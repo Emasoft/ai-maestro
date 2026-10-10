@@ -43,4 +43,27 @@ describe('ChatView send refusal', () => {
     expect(screen.getByText(REFUSAL)).toBeTruthy()
     expect(box.value).toBe('hello')
   })
+  // The API returns a capped window, so on a long thread the count never grows: the new message replaces the oldest.
+  // Timestamps differ because ChatView only re-renders a poll whose length or last timestamp changed.
+  it('drops the refusal when a capped window shifts to a new last message', async () => {
+    const msg = (uuid: string, timestamp: string, text: string) => ({ type: 'assistant', uuid, timestamp, message: { content: text } })
+    let polled: unknown[] = [msg('m1', '2026-01-01T00:00:00Z', 'first reply')]
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ success: false, error: REFUSAL }), { status: 409 })
+      }
+      return new Response(JSON.stringify({ success: true, messages: polled }), { status: 200 })
+    }))
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    render(<ChatView agent={{ id: 'a1' } as Agent} isActive />)
+    const box = (await screen.findByRole('textbox')) as HTMLTextAreaElement
+    await waitFor(() => expect(screen.getByText('first reply')).toBeTruthy())
+    fireEvent.change(box, { target: { value: 'hello' } })
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }) })
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    polled = [msg('m2', '2026-01-01T00:00:05Z', 'second reply')]
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    await waitFor(() => expect(screen.getByText('second reply')).toBeTruthy())
+    expect(screen.queryByText(REFUSAL)).toBeNull()
+  })
 })

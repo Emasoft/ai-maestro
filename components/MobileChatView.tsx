@@ -243,6 +243,8 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const prevMessageCountRef = useRef(0)
+  // Identity of the last message seen, for clearing a stale send refusal
+  const lastMessageKeyRef = useRef<string | null>(null)
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const burstTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -270,12 +272,25 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
   // Auto-scroll when new messages arrive
   useEffect(() => {
     if (messages.length > prevMessageCountRef.current) {
-      // A send refusal is stale once the conversation has moved on.
-      setSendError(null)
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
     prevMessageCountRef.current = messages.length
   }, [messages.length])
+
+  // A refusal belongs to the agent it was sent to.
+  useEffect(() => {
+    setSendError(null)
+    lastMessageKeyRef.current = null
+  }, [agentId])
+
+  // The API returns a capped window (limit=50), so once a thread is full the message COUNT stops growing; a new message is detected by the identity of the last one.
+  // The first load (ref still null) must not clear a refusal sent before it arrived.
+  useEffect(() => {
+    const last = messages[messages.length - 1]
+    const lastKey = last ? (last.uuid ?? last.timestamp ?? String(messages.length)) : null
+    if (lastKey !== null && lastMessageKeyRef.current !== null && lastKey !== lastMessageKeyRef.current) setSendError(null)
+    lastMessageKeyRef.current = lastKey
+  }, [messages])
 
   // Polling with visibility API
   useEffect(() => {

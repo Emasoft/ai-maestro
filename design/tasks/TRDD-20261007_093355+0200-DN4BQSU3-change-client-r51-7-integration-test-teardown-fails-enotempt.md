@@ -4,7 +4,7 @@ title: change-client R51.7 integration test teardown fails ENOTEMPTY under full-
 column: backburner
 status: tasked
 created: 2026-10-07T09:33:55+0200
-updated: 2026-10-07T09:35:52+0200
+updated: 2026-10-10T03:05:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-07T09:33:55+0200
+implementation-commits: [5010a0358]
 ---
 
 # change-client R51.7 integration test teardown fails ENOTEMPTY under full-suite load
@@ -26,6 +27,7 @@ Seen once, 2026-10-07 09:33, full suite on 97833b3b8: tests/integration/change-c
 ## Approval log
 
 - 2026-10-07T09:33:55+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-10T03:05:15+0200 — 5010a0358 by main-agent@ai-maestro: the G07 and G08 undos in ChangeClient now await restoreSettings (they did not, so a failed migration returned while the settings file was still being rewritten). Timing only: restoreSettings catches its own failure. A test that slows the restore by 100 ms was red before and green after. NOT established: that this caused this card's ENOTEMPTY — the failure was never reproduced (6 of 6 runs passed before the fix). The card stays open until the teardown failure is either seen again or a number of full suites pass without it.
 
 ## Notes
 

@@ -42,6 +42,8 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Separate from `error`: fetchMessages clears `error` at the start of every poll, which would erase a send refusal within seconds (TRDD-TJRFVZRC).
+  const [sendError, setSendError] = useState<string | null>(null)
   const [lastModified, setLastModified] = useState<string | null>(null)
   const [expandedTools, setExpandedTools] = useState<Set<string>>(new Set())
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
@@ -191,6 +193,9 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
     const hasNewMessages = messages.length > prevMessageCountRef.current
     const isInitialLoad = prevMessageCountRef.current === 0
 
+    // A send refusal is stale once the conversation has moved on.
+    if (hasNewMessages) setSendError(null)
+
     prevMessageCountRef.current = messages.length
 
     // Scroll on initial load (instant) or new messages (smooth)
@@ -208,6 +213,7 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
     const messageToSend = input.trim()
     setInput('')
     setIsSending(true)
+    setSendError(null)
 
     // Add to pending messages immediately for instant feedback
     const pendingMsg = { text: messageToSend, timestamp: new Date().toISOString() }
@@ -243,7 +249,7 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
       pendingTimersRef.current.add(fetchTimer)
     } catch (err) {
       console.error('[ChatView] Error sending message:', err)
-      setError(err instanceof Error ? err.message : 'Failed to send message')
+      setSendError(err instanceof Error ? err.message : 'Failed to send message')
       // Remove from pending and restore input on error
       setPendingMessages(prev => prev.filter(p => p.timestamp !== pendingMsg.timestamp))
       setInput(messageToSend)
@@ -352,14 +358,14 @@ export default function ChatView({ agent, isActive = false }: ChatViewProps) {
           </div>
         )}
 
-        {error && (
+        {(sendError || error) && (
           <div className="flex items-center gap-2 px-4 py-3 bg-red-900/20 border border-red-800 rounded-lg text-sm text-red-400">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            {error}
+            {sendError || error}
           </div>
         )}
 
-        {!isLoading && messages.length === 0 && !error && (
+        {!isLoading && messages.length === 0 && !error && !sendError && (
           <div className="flex flex-col items-center justify-center h-full text-gray-500">
             <Bot className="w-12 h-12 mb-3 opacity-50" />
             <p className="text-sm">No messages yet</p>

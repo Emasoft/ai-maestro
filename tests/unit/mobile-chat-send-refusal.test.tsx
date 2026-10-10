@@ -8,15 +8,18 @@ import { render, screen, waitFor, cleanup, fireEvent, act } from '@testing-libra
 import MobileChatView from '@/components/MobileChatView'
 
 const REFUSAL = "agent_not_ready: the agent's client is not running"
+// the message list the mocked poll returns; a test sets it to simulate a new message arriving
+let pollMessages: unknown[] = []
 
 describe('MobileChatView send refusal', () => {
   beforeEach(() => {
+    pollMessages = []
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') {
         return new Response(JSON.stringify({ success: false, error: REFUSAL }), { status: 409 })
       }
-      return new Response(JSON.stringify({ success: true, messages: [] }), { status: 200 })
+      return new Response(JSON.stringify({ success: true, messages: pollMessages }), { status: 200 })
     }))
   })
   afterEach(() => {
@@ -51,6 +54,20 @@ describe('MobileChatView send refusal', () => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await waitFor(() => expect(get.mock.calls.filter(c => c[1]?.method !== 'POST').length).toBeGreaterThan(before))
+    // let the poll's response be consumed and React flush its state updates, so a poll that wrongly used setError would already have replaced the notice
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
+  })
+
+  it('drops the refusal once a new message arrives', async () => {
+    await sendRefused()
+    await waitFor(() => expect(screen.getByText(REFUSAL)).toBeTruthy())
+    pollMessages = [{ type: 'assistant', uuid: 'm1', message: { role: 'assistant', content: 'hi there' } }]
+    await act(async () => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(screen.queryByText(REFUSAL)).toBeNull())
   })
 })

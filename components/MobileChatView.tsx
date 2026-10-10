@@ -270,6 +270,8 @@ export default function MobileChatView({ agentId, agentName }: MobileChatViewPro
   // Auto-scroll when new messages arrive
   useEffect(() => {
     if (messages.length > prevMessageCountRef.current) {
+      // A send refusal is stale once the conversation has moved on.
+      setSendError(null)
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
     prevMessageCountRef.current = messages.length

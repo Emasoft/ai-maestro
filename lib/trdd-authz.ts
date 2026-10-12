@@ -72,7 +72,8 @@ export function readMinApproval(fm: Record<string, unknown>): TrddApprovalTitle 
   if (raw && LADDER.has(raw)) return raw as TrddApprovalTitle
 
   const legacy = str(fm['approval-tier'])
-  if (legacy && LEGACY_TIER[legacy]) return LEGACY_TIER[legacy]
+  // Inherited properties are not legacy tiers (TRDD-6KD79BQD).
+  if (legacy && Object.hasOwn(LEGACY_TIER, legacy)) return LEGACY_TIER[legacy]
 
   return 'manager'
 }

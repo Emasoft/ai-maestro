@@ -297,6 +297,10 @@ describe('min-approval-requirement parsing', () => {
     expect(readMinApproval({ 'approval-tier': 3 })).toBe('user')
   })
 
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('legacy prototype key %s falls back to manager', (tier) => {
+    expect(readMinApproval({ 'approval-tier': tier })).toBe('manager')
+  })
+
   it('an absent or unparseable tier fails SAFE to `manager`, never to `none`', () => {
     // Defaulting to `none` would mean a typo in frontmatter silently opens a card
     // to the entire fleet. The safe direction for an unknown tier is restrictive.

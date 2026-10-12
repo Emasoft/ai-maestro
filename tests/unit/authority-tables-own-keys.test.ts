@@ -6,13 +6,33 @@
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/lib/team-registry', () => ({ loadTeams: () => [] }))
-
-import { isValidRole, isValidNode } from '@/lib/communication-graph'
+import { isValidRole, isValidNode, getEdgeType, getAllowedRecipients } from '@/lib/communication-graph'
 import { authorize } from '@/lib/authorization'
 
 const PROTO_KEYS = ['constructor', 'toString', '__proto__', 'hasOwnProperty']
 const agent = (title: string) => ({ agentId: '55555555-5555-4555-8555-555555555555', governanceTitle: title })
 
+describe('communication graph routing helpers reject prototype senders', () => {
+  it.each(PROTO_KEYS)('getEdgeType(%s, manager) denies without throwing', (k) => {
+    expect(getEdgeType(k as never, 'manager')).toBe('deny')
+  })
+  it.each(PROTO_KEYS)('getAllowedRecipients(%s) is empty without throwing', (k) => {
+    expect(getAllowedRecipients(k as never)).toEqual([])
+  })
+  it.each([
+    ['human', 'manager', 'allow'],
+    ['manager', 'human', 'allow'],
+    ['member', 'human', 'reply-only'],
+  ] as const)('positive control: %s to %s is %s', (sender, recipient, edge) => {
+    expect(getEdgeType(sender, recipient)).toBe(edge)
+  })
+  it('positive control: manager recipients retain their order', () => {
+    expect(getAllowedRecipients('manager')).toEqual(['manager', 'chief-of-staff', 'autonomous', 'maintainer'])
+  })
+  it('positive control: assistant has no static recipients', () => {
+    expect(getAllowedRecipients('assistant')).toEqual([])
+  })
+})
 describe('communication graph validity checks reject prototype keys', () => {
   it.each(PROTO_KEYS)('isValidRole(%s) is false', (k) => {
     expect(isValidRole(k)).toBe(false)

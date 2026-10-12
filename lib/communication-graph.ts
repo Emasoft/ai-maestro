@@ -196,6 +196,8 @@ export function isValidNode(node: string): node is GraphNode {
  *   - 'deny'       : forbidden.
  */
 export function getEdgeType(sender: GraphNode, recipient: GraphNode): EdgeType {
+  // Inherited object keys are not graph roles (TRDD-6KD79BQD).
+  if (!isValidNode(sender)) return 'deny'
   if (ALLOW_EDGES[sender]?.has(recipient)) return 'allow'
   if (REPLY_ONLY_EDGES[sender]?.has(recipient)) return 'reply-only'
   return 'deny'
@@ -212,6 +214,8 @@ export function canSendMessage(senderRole: AgentRole, recipientRole: AgentRole):
 
 /** Get all recipients that the sender can freely reach (allow edges only). */
 export function getAllowedRecipients(senderRole: AgentRole): AgentRole[] {
+  // Inherited object keys are not graph roles (TRDD-6KD79BQD).
+  if (!isValidRole(senderRole)) return []
   const set = ALLOW_EDGES[senderRole]
   if (!set) return []
   return [...set].filter((n): n is AgentRole => n !== 'human')

@@ -399,6 +399,7 @@ describe('continuity heartbeat', () => {
     resetContinuityStore()
     const logs: string[] = []
     await runFleetLivenessTick({
+      ...NO_CONTINUITY,
       now: () => 1_000,
       log: (m) => logs.push(m),
       scan: async () => snap(),
@@ -412,6 +413,7 @@ describe('continuity heartbeat', () => {
     resetContinuityStore()
     const logs: string[] = []
     const opts = {
+      ...NO_CONTINUITY,
       now: () => 1_000,
       log: (m: string) => logs.push(m),
       scan: async () => snap(),
@@ -427,7 +429,7 @@ describe('continuity heartbeat', () => {
   it('prints immediately when the outcome CHANGES, without waiting for the throttle window', async () => {
     resetContinuityStore()
     const logs: string[] = []
-    const base = { now: () => 1_000, log: (m: string) => logs.push(m), scan: async () => snap() }
+    const base = { ...NO_CONTINUITY, now: () => 1_000, log: (m: string) => logs.push(m), scan: async () => snap() }
     await runFleetLivenessTick({ ...base, runContinuity: async () => ({ scanned: 3, fired: [], skipped: [] }) })
     await runFleetLivenessTick({
       ...base,
@@ -440,6 +442,7 @@ describe('continuity heartbeat', () => {
     resetContinuityStore()
     const logs: string[] = []
     await runFleetLivenessTick({
+      ...NO_CONTINUITY,
       now: () => 1_000,
       log: (m) => logs.push(m),
       scan: async () => snap(),

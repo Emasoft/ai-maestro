@@ -25,6 +25,68 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { dirname, join, resolve } from "path"
+import { homedir } from "os"
+
+// Model intercepted filesystem writes so G08 assertions observe installation, not just logs.
+const fixture = vi.hoisted(() => ({ files: new Map<string, string>(), dirs: new Set<string>(), ledger: [] as unknown[][] }))
+function missing(file: string): NodeJS.ErrnoException {
+  return Object.assign(new Error(`ENOENT: ${file}`), { code: "ENOENT" })
+}
+function fixtureRead(file: string): string {
+  const value = fixture.files.get(String(file))
+  if (value === undefined) throw missing(String(file))
+  return value
+}
+function fixtureWrite(file: string, data: string | Uint8Array): void {
+  if (!fixture.dirs.has(dirname(String(file)))) throw missing(dirname(String(file)))
+  fixture.files.set(String(file), typeof data === 'string' ? data : Buffer.from(data).toString())
+}
+function fixtureMkdir(file: string, options?: { recursive?: boolean }): string | undefined {
+  const target = resolve(String(file))
+  if (fixture.dirs.has(target) && !options?.recursive) throw Object.assign(new Error(`EEXIST: ${target}`), { code: "EEXIST" })
+  fixture.dirs.add(target)
+  if (options?.recursive && dirname(target) !== target) fixtureMkdir(dirname(target), options)
+  return undefined
+}
+function fixtureStat(file: string) {
+  if (!fixture.files.has(String(file)) && !fixture.dirs.has(String(file))) throw missing(String(file))
+  return { isFile: () => fixture.files.has(String(file)), isDirectory: () => fixture.dirs.has(String(file)), mtimeMs: Date.now(), mode: 0o444 }
+}
+function fixtureRemove(file: string): void {
+  for (const target of [...fixture.files.keys(), ...fixture.dirs]) {
+    if (target === String(file) || target.startsWith(`${file}/`)) { fixture.files.delete(target); fixture.dirs.delete(target) }
+  }
+}
+function fixtureReaddir(file: string, options?: { withFileTypes?: boolean }) {
+  if (!fixture.dirs.has(String(file))) throw missing(String(file))
+  const prefix = `${file}/`
+  const names = [...new Set([...fixture.files.keys(), ...fixture.dirs].filter(p => p.startsWith(prefix)).map(p => p.slice(prefix.length).split("/")[0]))]
+  return options?.withFileTypes ? names.map(name => ({ name, isFile: () => fixture.files.has(`${prefix}${name}`), isDirectory: () => fixture.dirs.has(`${prefix}${name}`), isSymbolicLink: () => false })) : names
+}
+function seedPlugin(storageDir: string): string {
+  fixtureMkdir(join(storageDir, ".agents", "skills", "my-plugin"), { recursive: true })
+  fixtureMkdir(join(storageDir, ".codex-plugin"), { recursive: true })
+  fixtureWrite(join(storageDir, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "my-plugin", version: "1.0.0" }))
+  fixtureWrite(join(storageDir, ".agents", "skills", "my-plugin", "SKILL.md"), "# Fixture skill")
+  return storageDir
+}
+function assertG08Installed(result: { operations: string[] }, name: string, client: "codex" | "claude"): void {
+  expect(result.operations.filter(o => o.startsWith("G08: WARN"))).toEqual([])
+  const workDir = join(homedir(), "agents", name)
+  if (client === "codex") {
+    expect(result.operations).toContain("G08: Role-plugin installed via codex-adapter")
+    const manifest = JSON.parse(fixtureRead(join(workDir, ".codex", "installed-plugins", "my-plugin.json")))
+    expect(manifest.name).toBe("my-plugin")
+    expect(manifest.paths).toContain(".agents/skills/my-plugin/SKILL.md")
+    expect(fixtureRead(join(workDir, ".agents", "skills", "my-plugin", "SKILL.md"))).toBe("# Fixture skill")
+  } else {
+    expect(result.operations.some(o => /^G08: Role-plugin "my-plugin" installed \(Claude,/.test(o))).toBe(true)
+    const settings = JSON.parse(fixtureRead(join(workDir, ".claude", "settings.local.json")))
+    expect(Object.entries(settings.enabledPlugins).some(([key, enabled]) => key.startsWith("my-plugin@") && enabled === true)).toBe(true)
+  }
+}
+
 const {
   mockGetAgentByName,
   mockLoadAgents,
@@ -83,6 +145,7 @@ vi.mock('@/lib/agent-registry', () => ({
   updateAgent: mockUpdateAgent,
   getAgent: mockGetAgent,
   saveAgents: vi.fn(),
+  registryLedger: { append: vi.fn(async (...args: unknown[]) => { fixture.ledger.push(args); return { seq: fixture.ledger.length } }) },
 }))
 
 vi.mock('@/lib/security-config', () => ({
@@ -96,6 +159,7 @@ vi.mock('@/lib/ibct-scope-check', () => ({
 vi.mock('@/lib/client-capabilities', () => ({
   getClientCapabilities: mockGetClientCapabilities,
   detectClientType: mockDetectClientType,
+  clientTypeToProviderId: (client: string) => ({ claude: "claude-code", codex: "codex", gemini: "gemini", opencode: "opencode", kiro: "kiro", "github-copilot": "github-copilot", kilocode: "kilocode" } as Record<string, string>)[client] ?? null,
 }))
 
 vi.mock('@/services/plugin-storage-service', () => ({
@@ -177,6 +241,14 @@ vi.mock('child_process', () => ({
   execFile: vi.fn((cmd: string, args: string[], opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
     if (cmd === 'claude' && args?.[0] === 'plugin') {
       g08Cli.calls.push({ args, cwd: (opts as { cwd?: string } | undefined)?.cwd })
+      if (args[1] === "install") {
+        const cwd = (opts as { cwd: string }).cwd
+        const settingsFile = join(cwd, ".claude", "settings.local.json")
+        const settings = fixture.files.has(settingsFile) ? JSON.parse(fixtureRead(settingsFile)) : {}
+        settings.enabledPlugins = { ...settings.enabledPlugins, [args[2]]: true }
+        fixtureMkdir(dirname(settingsFile), { recursive: true })
+        fixtureWrite(settingsFile, JSON.stringify(settings))
+      }
       if (typeof cb === 'function') cb(null, '', '')
       return
     }
@@ -184,42 +256,50 @@ vi.mock('child_process', () => ({
   }),
 }))
 
-vi.mock('fs/promises', () => ({
-  mkdir: vi.fn(async () => undefined),
-  stat: vi.fn(async () => {
-    const err = new Error('ENOENT') as Error & { code?: string }
-    err.code = 'ENOENT'
-    throw err
-  }),
-  readFile: vi.fn(async () => ''),
-  writeFile: vi.fn(async () => undefined),
-  // saveJsonSafe writes to a temp file then renames — the real settings write is
-  // atomic. Without `rename` the mock throws and every settings-writing gate (G08's
-  // local-marketplace install, G11) degrades to a WARN, which is exactly the kind of
-  // mock gap that lets a broken install path look healthy.
-  rename: vi.fn(async () => undefined),
-}))
 
-vi.mock('fs', () => ({
-  existsSync: vi.fn(() => false),
-  // ChangeTitle G14 + G22 use readFileSync from 'fs' to verify that
-  // updateAgent's mutation actually flushed to registry.json. They JSON.parse
-  // the result and look up the agent by id. Returning the in-memory store
-  // simulates a perfectly-healthy registry — without this, both gates throw
-  // "registry verification failed" and ChangeTitle aborts before G14b/15/16,
-  // and CreateAgent's G06 rolls back the agent before reaching G08.
-  readFileSync: vi.fn(() => JSON.stringify(Array.from(registryStore.values()))),
-  writeFileSync: vi.fn(),
-  promises: {
-    readFile: vi.fn(async () => ''),
-    writeFile: vi.fn(async () => undefined),
-  },
-}))
-
+function fixturePromises() {
+  return {
+    mkdir: vi.fn(async (file: string, options?: { recursive?: boolean }) => fixtureMkdir(file, options)),
+    stat: vi.fn(async (file: string) => fixtureStat(file)),
+    readFile: vi.fn(async (file: string) => fixtureRead(file)),
+    writeFile: vi.fn(async (file: string, data: string | Uint8Array) => fixtureWrite(file, data)),
+    rename: vi.fn(async (src: string, dest: string) => { const bytes = fixtureRead(src); fixtureWrite(dest, bytes); fixture.files.delete(src) }),
+    copyFile: vi.fn(async (src: string, dest: string) => fixtureWrite(dest, fixtureRead(src))),
+    rm: vi.fn(async (file: string) => fixtureRemove(file)),
+    unlink: vi.fn(async (file: string) => { fixtureRead(file); fixture.files.delete(file) }),
+    readdir: vi.fn(async (file: string, options?: { withFileTypes?: boolean }) => fixtureReaddir(file, options)),
+    chmod: vi.fn(async (file: string) => { fixtureStat(file) }),
+    open: vi.fn(async (file: string, flags: string) => {
+      if (flags !== "w") throw new Error(`Unsupported fixture open mode: ${flags}`)
+      fixtureWrite(file, "")
+      return { writeFile: async (data: string | Uint8Array) => fixtureWrite(file, data), sync: async () => undefined, close: async () => undefined }
+    }),
+  }
+}
+function fixtureSync() {
+  return {
+    existsSync: vi.fn((file: string) => fixture.files.has(String(file)) || fixture.dirs.has(String(file))),
+    statSync: vi.fn(fixtureStat),
+    readFileSync: vi.fn((file: string) => String(file).endsWith("/agents/registry.json") ? JSON.stringify(Array.from(registryStore.values())) : fixtureRead(file)),
+    writeFileSync: vi.fn(fixtureWrite),
+    mkdirSync: vi.fn(fixtureMkdir),
+    chmodSync: vi.fn((file: string) => { fixtureStat(file) }),
+    readdirSync: vi.fn(fixtureReaddir),
+    promises: fixturePromises(),
+  }
+}
+vi.mock("fs/promises", () => fixturePromises())
+vi.mock("node:fs/promises", () => fixturePromises())
+vi.mock("fs", () => fixtureSync())
+vi.mock("node:fs", () => fixtureSync())
 describe('CreateAgent G08 — R18.3d priority chain', () => {
   beforeEach(() => {
     vi.resetModules()
     registryStore.clear()
+    fixture.files.clear()
+    fixture.dirs.clear()
+    fixture.ledger.length = 0
+    g08Cli.calls.length = 0
     mockCreateAgent.mockReset().mockImplementation(async (input: { name: string; program?: string; workingDirectory?: string }) => {
       const agent = {
         id: `agent-${input.name}-uuid`,
@@ -236,6 +316,11 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     mockFindNative.mockReset()
     mockEmitForClient.mockReset()
     mockConvertAndStore.mockReset()
+    // Only the requested conversion may produce this plugin; role conversion must not mask a missing source.
+    mockConvertAndStore.mockImplementation(async (name: string, source: string, targets: string[]) => {
+      if (name === "my-plugin" && source === "claude" && targets.includes("codex")) seedPlugin("/tmp/cache/codex/my-plugin")
+    })
+    mockEmitForClient.mockImplementation(async (name: string) => name === "my-plugin" ? seedPlugin("/tmp/cache/codex/my-plugin") : null)
     mockCreatePersona.mockReset().mockResolvedValue({ success: true })
     mockLoadAgents.mockClear()
     // Default capabilities for a plugin-capable non-Claude client.
@@ -274,8 +359,12 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
    */
   it('R18.3d step 1: native cache hit → G08 ops shows "reused native"', async () => {
     mockDetectClientType.mockReturnValue('codex')
+    // Native installation must consume the seeded source, never recreate it through another producer.
+    mockConvertAndStore.mockResolvedValue(undefined)
+    mockEmitForClient.mockImplementation(async (name: string) => name === "my-plugin" && fixture.dirs.has(nativeDir) ? nativeDir : null)
+    const nativeDir = seedPlugin('/tmp/cache/codex/my-plugin')
     mockFindNative.mockImplementation(async (name: string) => {
-      if (name === 'my-plugin') return '/tmp/cache/codex/my-plugin'
+      if (name === 'my-plugin') return nativeDir
       return null
     })
 
@@ -296,6 +385,7 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     // ignored.
     const conversionLine = g08Lines.find(l => /my-plugin/.test(l) && /converted Claude/i.test(l))
     expect(conversionLine).toBeUndefined()
+    assertG08Installed(result, "codex-native", "codex")
   })
 
   /**
@@ -309,7 +399,7 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     mockDetectClientType.mockReturnValue('codex')
     mockFindNative.mockResolvedValue(null)
     mockEmitForClient.mockImplementation(async (name: string) => {
-      if (name === 'my-plugin') return '/tmp/custom-plugins/codex/my-plugin'
+      if (name === 'my-plugin') return seedPlugin('/tmp/custom-plugins/codex/my-plugin')
       throw new Error('no IR for ' + name)
     })
 
@@ -334,6 +424,7 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     // And it must NOT mention step-5 conversion for this plugin
     const convertLine = g08Lines.find(l => /my-plugin/.test(l) && /converted Claude/i.test(l))
     expect(convertLine).toBeUndefined()
+    assertG08Installed(result, 'codex-emit', 'codex')
   })
 
   /**
@@ -350,8 +441,10 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
       if (name === 'my-plugin' && clientType === 'claude') return '/tmp/cache/claude/my-plugin'
       return null
     })
-    mockEmitForClient.mockRejectedValue(new Error('no IR'))
-    mockConvertAndStore.mockResolvedValue(undefined)
+    mockEmitForClient.mockImplementation(async (name: string) => {
+      if (name === 'my-plugin' && fixture.dirs.has('/tmp/cache/codex/my-plugin')) return '/tmp/cache/codex/my-plugin'
+      throw new Error('no IR')
+    })
 
     const { CreateAgent } = await import('@/services/element-management-service')
     const result = await CreateAgent({
@@ -375,6 +468,7 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     const g08Lines = result.operations.filter(o => o.startsWith('G08:'))
     const convertLine = g08Lines.find(l => /converted Claude → codex/i.test(l))
     expect(convertLine).toBeDefined()
+    assertG08Installed(result, 'codex-convert', 'codex')
   })
 
   /**
@@ -435,5 +529,6 @@ describe('CreateAgent G08 — R18.3d priority chain', () => {
     expect(install, 'the Claude branch must install through the client protocol').toBeDefined()
     expect(install!.cwd).toMatch(/claude-native/)
     expect(install!.args).not.toContain('--cwd')
+    assertG08Installed(result, "claude-native", "claude")
   })
 })

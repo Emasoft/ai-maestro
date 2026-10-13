@@ -557,7 +557,8 @@ aim_delete_agent() {
   # No password param: aim_sudo_modal resolves it from the environment itself.
 
   # First navigate to the agent
-  aim_navigate_agent "${name}" >/dev/null 2>&1 || true
+  # Failed selection must not open deletion controls on the previously selected agent.
+  aim_navigate_agent "${name}" >/dev/null || return $?
   sleep 2
 
   dev-browser --browser "${AIM_BROWSER}" --headless --timeout 90 <<EOF

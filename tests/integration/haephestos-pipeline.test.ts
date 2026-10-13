@@ -126,18 +126,17 @@ vi.mock('@/lib/route-auth', () => ({
   enforceSystemOwner: vi.fn(() => null),
 }))
 
-// child_process — stub execSync (the `claude plugin marketplace update`
-// command) but PRESERVE the rest via `...importActual`. The route's G6 step
-// dynamically imports `@/services/element-management-service`, whose module
-// top-level runs `promisify(execFile)`; a no-spread mock leaves execFile
-// undefined → promisify throws at import time → the route's try/catch
-// silently swallows it → the R21.4 AIO dispatch path is NEVER exercised.
-// Spreading the real module keeps execFile defined so the dispatch actually
-// runs (the real `claude` CLI is absent, so it fails gracefully under the
-// route's non-blocking catch — but the code path is genuinely reached).
+const { execFileSpy } = vi.hoisted(() => ({
+  execFileSpy: vi.fn((_file: string, _args: string[], _options: unknown,
+    callback: (error: Error | null, stdout: string, stderr: string) => void) => {
+    callback(null, "", "")
+  }),
+}))
+// Preserve exports for service imports, but stub promisify(execFile) so no real CLI runs.
 vi.mock('child_process', async () => ({
   ...(await vi.importActual<typeof import('child_process')>('child_process')),
   execSync: vi.fn(() => Buffer.from('')),
+  execFile: execFileSpy,
 }))
 
 // ─── Imports (after mocks) ────────────────────────────────────────────────
@@ -220,6 +219,7 @@ beforeEach(() => {
   renameSpy.mockClear()
   ensureMarketplaceSpy.mockClear()
   updateMarketplaceManifestSpy.mockClear()
+  execFileSpy.mockClear()
 })
 
 // ─── Tests ────────────────────────────────────────────────────────────────
@@ -354,6 +354,13 @@ describe('Haephestos pipeline — POST /api/agents/creation-helper/publish-plugi
     expect(body.success).toBe(true)
     expect(body.pluginName).toBe('happy-path-agent')
     expect(body.pluginDir).toBe(join(ROLE_PLUGINS_DIR, 'happy-path-agent'))
+
+    expect(execFileSpy).toHaveBeenCalledWith(
+      "claude",
+      ["plugin", "marketplace", "update", "ai-maestro-local-roles-marketplace"],
+      { timeout: 120000 },
+      expect.any(Function),
+    )
 
     // Copy happened from the build dir into a STAGING dir, then an atomic
     // rename swapped it onto the final marketplace path — so a failed copy

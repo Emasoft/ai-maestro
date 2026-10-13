@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-13T08:27:36+0200
+updated: 2026-10-13T09:39:03+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,10 +17,14 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-05T02:08:27+0200
-implementation-commits: [4a65e9a81, 8162ae19e, f081750afa571a88d605d7b3b38d96f41daa8247]
+implementation-commits: [4a65e9a81, 8162ae19e, f081750afa571a88d605d7b3b38d96f41daa8247, f44c7fa0e, dc9a45cf262c0b18714e324d0185c825798d339d]
 ---
 
 # Tests write outside their fixtures and tests integration is red at baseline
+
+## STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-13T09:34:59+0200
+
+Verified focused repairs: G08 f081750af (4/4); Haephestos refresh execFile containment f44c7fa0e (19/19); four continuity-heartbeat isolation spreads dc9a45cf2 (19/19). The latter two passed main-checkout TypeScript and ordinary full-project ESLint. These are fixture-level checks, not real CLI installation or suite-wide containment. NEXT: isolate delete-marketplace-pipeline.test.ts settings/cache/home paths before aggregate integration; The worker reported zero syntax diagnostics for a scratch snippet, but Fastedit refused the merged output; the cause remains unresolved, and that test remains unchanged and unrun. Durable undoubled-ledger and under-stubbed-fleet safeguards, literal server-up/down parity, aggregate integration, and owner decision TRDD-VR4OPNVI remain open. No production or credential mutation or external-state audit performed. This STATE supersedes stale next-action prose below; historical records remain retained.
 
 ## Problem
 

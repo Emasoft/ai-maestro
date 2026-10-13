@@ -242,6 +242,7 @@ export default function AgentBadge({
   return (
     <div
       role="button"
+      data-agent-id={agent.id}
       tabIndex={0}
       aria-label={agent.label || agent.name}
       onClick={() => onSelect(agent)}

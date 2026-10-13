@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-09T04:11:32+0200
+updated: 2026-10-13T08:27:36+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-05T02:08:27+0200
-implementation-commits: [4a65e9a81, 8162ae19e]
+implementation-commits: [4a65e9a81, 8162ae19e, f081750afa571a88d605d7b3b38d96f41daa8247]
 ---
 
 # Tests write outside their fixtures and tests integration is red at baseline
@@ -85,6 +85,7 @@ server is detected — a guard that fails for an unrelated cause trains people t
 2026-10-09T02:49:28+0200 — SUITE-REACHABILITY GREP DONE (count-correction fork's residual, its own one-grep cure): six test files consume runFleetLivenessTick/trackDeadDebounce. Per-file: fleet-liveness-watchdog (all 4 dead fixtures inject the partition); fleet-dead-debounce (every call passes sidecarPath under mkdtemp — its header states the real file is never touched); fleet-model-fallback-leg and fleet-askuser-autoanswer (both set nudgeEnabled: false and carry no dead agents, so neither the nudge default nor trackDeadDebounce fires); team-slot-liveness (runNudge stubbed at :102, no dead agents); team-slot-liveness-default-path (the SANCTIONED production-default probe — runs the unmodified default tick but under a HOME redirect to a mkdtemp dir, containment proven per its own header, and the redirect covers ~/.agent-messaging too). The suite-wide sentence in the 02:47 append stands, now on per-file evidence instead of inference.
 2026-10-09T02:54:25+0200 — SUITE-REACHABILITY FORK'S THREE RESIDUALS, DISPOSITION: (b) putWindows VERIFIED contained — fleet-model-fallback-leg.test.ts saves and restores process.env.HOME around its mkdtemp redirect (:44-46, :58-59), so statePath('oauth-rotator-tick-status.json') writes under the temp home. (2) the two legs files DO run the default continuity leg (no runContinuity stub) — their snapshots carry no dead agents, but the continuity default enumerates the real registry through defaultContinuityDeps; this is the SAME residual class as the nudge leg, in two more files, now recorded as open card work (the fix shape is the same one-line runContinuity stub). (a) the HOME-restore line for team-slot-liveness-default-path's afterAll was NOT applied: four fastedit anchoring attempts refused (symbol- and line-based), file left clean at HEAD; vitest.config.ts carries no isolate/pool override so the default isolate:true gives each file a fresh worker and no cross-file leak exists today — the restore is hygiene against a future config change, recorded here as the residual it is.
 - [ ] DURABLE REMEDY (from the 03:20:51 append, given its own open box per card-edit review): a guard test or default redirect so an undoubled/under-stubbed fleet-tick test fails loudly — the call-site spread stubs (NO_CONTINUITY, the aedce5da runContinuity inserts) re-acquire live legs the moment any future call omits them. The audit box (line 62) is ticked; THIS box tracks the structural fix it named.
+G08 repair landed in f081750afa571a88d605d7b3b38d96f41daa8247. Main-checkout focused tests passed 4/4, TypeScript and ordinary full-project ESLint passed. Four independent negative controls rejected missing manifest, corrupted installed skill, missing Claude settings and absent native source; all mutations were undone. This verifies mocked G08 installation assertions, not real CLI installation or whole-agent correctness. G05c rerun reports 5/5 passing; G11 and aggregate acceptance remain pending.
 
 ## Approval log
 - 2026-10-05 — FOURTH INSTANCE: the suite-wide leak guard (tests/helpers/real-state-roots.ts) made a fully green run exit 1 (503 files / 6413 tests passed) over one new entry, statusline-state/<session id>.json, written by a live Claude Code session during the run. Same defect as item 2: the guard cannot tell a live process from a test.

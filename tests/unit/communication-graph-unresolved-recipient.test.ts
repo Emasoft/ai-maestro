@@ -24,7 +24,43 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { validateMessageRoute, getAllowedRecipients } from '@/lib/communication-graph'
+import { validateMessageRoute, getAllowedRecipients, getEdgeType, type GraphNode } from '@/lib/communication-graph'
+import type { AgentRole } from '@/types/agent'
+
+describe('sender lookups reject non-own graph keys (TRDD-6KD79BQD)', () => {
+  const invalidSenders = ['constructor', 'toString', '__proto__', 'unknown', 'Manager', 'Chief-of-staff']
+
+  it.each(invalidSenders)('%s has no edge', (sender) => {
+    expect(getEdgeType(sender as GraphNode, 'member')).toBe('deny')
+    expect(getEdgeType(sender as GraphNode, 'human')).toBe('deny')
+  })
+
+  it.each(invalidSenders)('%s has no allowed recipients', (sender) => {
+    expect(getAllowedRecipients(sender as AgentRole)).toEqual([])
+  })
+
+  it.each(invalidSenders)('%s is denied with an absent recipient', (sender) => {
+    for (const recipient of [null, undefined, '']) {
+      expect(validateMessageRoute(sender, recipient)).toMatchObject({
+        allowed: false,
+        edgeType: 'deny',
+        reason: sender + ' cannot send messages to agents without a governance title',
+      })
+    }
+  })
+
+  it('preserves valid allow, deny, reply-only and human edges', () => {
+    expect(getEdgeType('chief-of-staff', 'member')).toBe('allow')
+    expect(getEdgeType('manager', 'member')).toBe('deny')
+    expect(getEdgeType('member', 'human')).toBe('reply-only')
+    expect(getEdgeType('human', 'member')).toBe('allow')
+    expect(getEdgeType('human', 'human')).toBe('allow')
+    expect(getAllowedRecipients('member')).toEqual(['chief-of-staff', 'orchestrator'])
+    expect(getAllowedRecipients('assistant')).toEqual([])
+    expect(getAllowedRecipients('human' as AgentRole)).toEqual([])
+    expect(validateMessageRoute('chief-of-staff', null)).toEqual({ allowed: true, edgeType: 'allow' })
+  })
+})
 
 describe('a FALSY recipient title is fail-closed to member (AUTH-MIN-05)', () => {
   it('a title-less recipient is reachable exactly by the titles that may reach a MEMBER', () => {

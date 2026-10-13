@@ -4,7 +4,7 @@ status: tasked
 title: avatar-grid sidebar view — agent card clicks unreliable, delete flow only reliable in compact view
 column: planned
 created: 2026-07-23T12:51:14+0200
-updated: 2026-08-16T16:43:00+0200
+updated: 2026-10-14T01:00:37+0200
 current-owner: session
 task-type: bugfix
 scope: project
@@ -18,7 +18,7 @@ approval-datetime: 2026-07-23T12:51:14+0200
 relevant-rules: []
 eht: []
 npt: []
-implementation-commits: []
+implementation-commits: [a99397b9641a184883fd0b84b2030a25205459cf, 233b8b5ea49efb52b84f158b3e68d8b3d2be703e]
 external-refs:
   - reports/scenarios-runner/SCEN-031_20260723T033213Z.report.md (ISSUE-002)
 created-by: session
@@ -26,6 +26,18 @@ assignee: ai-maestro-hub-session
 ---
 
 # TRDD-U49TYPNI — Avatar-grid sidebar view: agent card clicks unreliable, near-miss on Delete
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-14
+
+STATE= Partial prerequisite integrated; this card is NOT complete. The planned column and all acceptance boxes remain unchanged and open.
+PROOF= Integrated main commit 233b8b5ea49efb52b84f158b3e68d8b3d2be703e exists and adds exactly one line: AgentBadge role-button data-agent-id={agent.id}. Source worktree commit 77c2cfef and integrated commit 233b8b5ea are partial prerequisites only.
+PROOF= Dispatch-provided independent verification: actual-component static React render positive and in-memory attribute-removal control passed; scoped ESLint and Node 22 TypeScript check passed. Main working tree was clean, with no unmerged entries; working/cached diff checks and fsck connectivity reported no diagnostics. These checks do NOT establish live UI or grid behavior.
+PROOF= Read-only inspection of commit a99397b9641a184883fd0b84b2030a25205459cf verified the earlier helper change: aim_delete_agent now propagates aim_navigate_agent failure with || return $? instead of || true, preserves stdout suppression, and no longer suppresses stderr. This is partial navigation-failure propagation, NOT an agent-targeting fix or live behavioral proof.
+PROOF= Coordinator-provided UBS evidence: components/AgentBadge.tsx --fail-on-warning exited 1, with 0 critical findings and 17 react.list-missing-key warnings pending read-only triage. These warnings are not classified as defects or false positives; all checks are not complete.
+PROOF= Corpus-wide trddgrep lint and validate returned findings (exit 1, not could-not-run); attempted ID and --path selectors did not isolate the card. No U49TYPNI rows appeared in the extracted validation diagnostics, but no successful isolated validation was established.
+CAUSE= Dialog edit was refused after nine fastedit validations: "Error: edit rejected — model hallucinated on 1 chunk(s). File unchanged." Do not retry that failed edit or use an alternate writer.
+RISKS= Dialog UUID attribute is absent; helper substring/generic fallback safeguards remain unfinished. The original avatar-grid defect is not proven, and live selection/deletion and compact-view regressions remain unverified.
+NEXT ACTION= Resolve the refused dialog edit through an authorized tooling path, or continue another workable card; no repeated failed edits. Preserve the open acceptance boxes and nonterminal column; do not assert full completion or forge approval fields.
 
 ## Problem
 

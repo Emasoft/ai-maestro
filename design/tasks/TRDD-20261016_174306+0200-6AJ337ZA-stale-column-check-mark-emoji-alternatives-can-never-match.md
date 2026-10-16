@@ -4,7 +4,7 @@ title: STALE-COLUMN check-mark emoji alternatives can never match
 column: todo
 status: tasked
 created: 2026-10-16T17:43:06+0200
-updated: 2026-10-16T17:47:30+0200
+updated: 2026-10-16T17:50:42+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -31,6 +31,7 @@ Drop the left anchor for the emoji alternatives: ✅\s*(DONE|COMPLETE|SHIPPED)\b
 Unit tests in tests/unit/trdd-doctor.test.ts next to the TRDD-4PDRRODA tests: "✅ DONE" at line start and after a space in an open card's STATE now warns. Also pin a markdown-wrapped form: **✅ DONE** in an open card STATE warns. A neuter (restore the leading \b) reds them. Because this ENABLES a warning that has never fired, run trddgrep validate before and after and record every STALE-COLUMN finding that appears; each new one must be checked by hand (a card genuinely finished but left open, or a false positive).
 ## Notes
 Found while implementing TRDD-4PDRRODA; recorded as its own card because 4PDRRODA is complete (frozen) and this change shifts findings corpus-wide. Residual false-positive surface after 4PDRRODA, for context: uppercase RESOLVED used in prose (e.g. a quoted enum value) inside an open card's STATE window still warns. Tier none because STALE-COLUMN is WARN-only and blocks nothing.
+- Dropping the anchor opens a false-positive class: STATE blocks often list finished sub-steps with a check mark (e.g. a per-item ✅ Done inside a still-open card), and prose quoting the marker itself would fire too. Alternative fix: DELETE the emoji alternatives — they have never fired, so nothing depends on them, and reviving them may add more noise than signal. Let the corpus delta decide between reviving and removing them.
 ## Acceptance
 - [ ] "✅ DONE" (line start and after a space) in an open card STATE triggers STALE-COLUMN
 - [ ] neuter run recorded

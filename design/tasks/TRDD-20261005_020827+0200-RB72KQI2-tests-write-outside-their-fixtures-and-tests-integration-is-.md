@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-13T09:39:03+0200
+updated: 2026-10-16T17:17:56+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,14 +17,14 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-05T02:08:27+0200
-implementation-commits: [4a65e9a81, 8162ae19e, f081750afa571a88d605d7b3b38d96f41daa8247, f44c7fa0e, dc9a45cf262c0b18714e324d0185c825798d339d]
+implementation-commits: [4a65e9a81, 8162ae19e, f081750afa571a88d605d7b3b38d96f41daa8247, f44c7fa0e, dc9a45cf262c0b18714e324d0185c825798d339d, 627a6061d]
 ---
 
 # Tests write outside their fixtures and tests integration is red at baseline
 
-## STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-13T09:34:59+0200
+## STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-16
 
-Verified focused repairs: G08 f081750af (4/4); Haephestos refresh execFile containment f44c7fa0e (19/19); four continuity-heartbeat isolation spreads dc9a45cf2 (19/19). The latter two passed main-checkout TypeScript and ordinary full-project ESLint. These are fixture-level checks, not real CLI installation or suite-wide containment. NEXT: isolate delete-marketplace-pipeline.test.ts settings/cache/home paths before aggregate integration; The worker reported zero syntax diagnostics for a scratch snippet, but Fastedit refused the merged output; the cause remains unresolved, and that test remains unchanged and unrun. Durable undoubled-ledger and under-stubbed-fleet safeguards, literal server-up/down parity, aggregate integration, and owner decision TRDD-VR4OPNVI remain open. No production or credential mutation or external-state audit performed. This STATE supersedes stale next-action prose below; historical records remain retained.
+Verified focused repairs: G08 f081750af (4/4); Haephestos refresh execFile containment f44c7fa0e (19/19); four continuity-heartbeat isolation spreads dc9a45cf2 (19/19). The latter two passed main-checkout TypeScript and ordinary full-project ESLint. These are fixture-level checks, not real CLI installation or suite-wide containment. DONE 627a6061d: tests/integration/delete-marketplace-pipeline.test.ts now runs in a mkdtemp fake home (os.homedir override + fakeEcosystemPaths; afterAll removes it). Verified on main by the orchestrator: 1 file, 5 passed / 2 skipped, no AUDIT GAP or guard lines; tsc --noEmit and eslint . --quiet clean. Only the cache-dir deletion path is exercised (new assertion: G03 deletes a seeded cache dir, which also proves HOME resolved to the fake). The settings.json edit, UninstallPlugin cascade and state writes are contained only IF REACHED, not exercised. The ecosystem-constants (state dir) layer is not independently pinned; measured, this path writes no state-dir files. The os-mock neuter (removing it reddens the new assertion) was reported by the worker, not re-observed by the orchestrator. This does NOT make the aggregate integration suite safe to run; ledger/fleet containment, guard parity and the integration suite remain open. Any delete-marketplace containment acceptance box is left unticked, ready for the orchestrator decision. NEXT ACTION: pick the next tests/integration file that can reach the real home or state dir, trace its filesystem paths in the service it drives, then apply the same fake-home idiom (precedent: create- and delete-marketplace-pipeline.test.ts). Durable undoubled-ledger and under-stubbed-fleet safeguards, literal server-up/down parity, aggregate integration, and owner decision TRDD-VR4OPNVI remain open. No production or credential mutation or external-state audit performed. This STATE supersedes stale next-action prose below; historical records remain retained.
 
 ## Problem
 

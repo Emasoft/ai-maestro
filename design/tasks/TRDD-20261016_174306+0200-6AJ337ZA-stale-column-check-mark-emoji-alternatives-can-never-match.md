@@ -4,7 +4,7 @@ title: STALE-COLUMN check-mark emoji alternatives can never match
 column: todo
 status: tasked
 created: 2026-10-16T17:43:06+0200
-updated: 2026-10-16T17:43:06+0200
+updated: 2026-10-16T17:47:30+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -26,9 +26,9 @@ approval-datetime: 2026-10-16T17:43:06+0200
 ## Problem
 In lib/trdd-doctor.ts the STALE-COLUMN rule decides that an open card's STATE "reads as finished" with STATE_READS_DONE. Since TRDD-4PDRRODA (076bf6a0a) it is two regexes: a case-sensitive \bRESOLVED\b, and a case-insensitive group containing the alternatives ✅\s*(DONE|COMPLETE|SHIPPED). That group starts with \b, and \b before a non-word character such as ✅ requires a word character immediately before it. So "✅ DONE" at the start of a line or after a space never matches: the emoji alternatives are dead and have never fired. This predates TRDD-4PDRRODA (the old single regex had the same leading \b).
 ## Proposed fix
-Anchor the emoji alternatives without \b, e.g. (?:^|\s)✅\s*(DONE|COMPLETE|SHIPPED)\b inside the case-insensitive regex, keeping EXECUTION COMPLETE and DEPLOYED + LIVE-VERIFIED with their \b. Keep STATE_READS_DONE the single owner.
+Drop the left anchor for the emoji alternatives: ✅\s*(DONE|COMPLETE|SHIPPED)\b inside the case-insensitive regex (✅ is itself a distinctive marker, so it needs no boundary before it; an anchor such as (?:^|\s) would still miss markdown-wrapped forms like **✅ DONE** or (✅ DONE), and without the m flag ^ means start of the window, not of a line). Keep EXECUTION COMPLETE and DEPLOYED + LIVE-VERIFIED with their \b. Keep STATE_READS_DONE the single owner.
 ## Verification
-Unit tests in tests/unit/trdd-doctor.test.ts next to the TRDD-4PDRRODA tests: "✅ DONE" at line start and after a space in an open card's STATE now warns; a neuter (restore the leading \b) reds them. Because this ENABLES a warning that has never fired, run trddgrep validate before and after and record every STALE-COLUMN finding that appears; each new one must be checked by hand (a card genuinely finished but left open, or a false positive).
+Unit tests in tests/unit/trdd-doctor.test.ts next to the TRDD-4PDRRODA tests: "✅ DONE" at line start and after a space in an open card's STATE now warns. Also pin a markdown-wrapped form: **✅ DONE** in an open card STATE warns. A neuter (restore the leading \b) reds them. Because this ENABLES a warning that has never fired, run trddgrep validate before and after and record every STALE-COLUMN finding that appears; each new one must be checked by hand (a card genuinely finished but left open, or a false positive).
 ## Notes
 Found while implementing TRDD-4PDRRODA; recorded as its own card because 4PDRRODA is complete (frozen) and this change shifts findings corpus-wide. Residual false-positive surface after 4PDRRODA, for context: uppercase RESOLVED used in prose (e.g. a quoted enum value) inside an open card's STATE window still warns. Tier none because STALE-COLUMN is WARN-only and blocks nothing.
 ## Acceptance

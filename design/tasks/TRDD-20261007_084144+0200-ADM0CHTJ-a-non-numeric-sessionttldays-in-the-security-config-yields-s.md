@@ -4,7 +4,7 @@ title: A non-numeric sessionTtlDays in the security config yields sessions that 
 column: testing
 status: tasked
 created: 2026-10-07T08:41:44+0200
-updated: 2026-10-10T05:02:05+0200
+updated: 2026-10-16T20:01:57+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -43,3 +43,4 @@ lib/security-config.ts deepMerges the stored config over DEFAULTS (sessionTtlDay
 - 2026-10-10T02:25:32+0200: review of 345f0fd47 paid. Unmocked test 26f2a2bbc: a real security_config_fallback entry is written under a temp home (1 entry, key named, actor system, bad value absent, verify ok); numeric-field path only. Read by the main agent: emitAgentOp accepts a null agent id and catches its own failure; lib/aid-ledger-authority.ts replays only aid_associate/aid_reissue/aid_revoke/change_title/change_team/create_agent, so the new op is ignored there. Full suite on 26f2a2bbc: 626 of 627 files pass; the 2 failures are tests/unit/pillar-grep-cli.test.ts corpus pins (4 MANDATE-FORGED cards and a STALE-COLUMN on SBJRNYYY), not this change. STILL OPEN before complete: yarn build and a server restart so the running server has it; whether an unlock re-saves the healed config (else one record per unlock) was not read.
 - 2026-10-10T02:25:49+0200: CORRECTION to the note above: the unmocked test is in afa978a01, not 26f2a2bbc. The test's own commit failed on a transient git index lock, so the file rode in with the card commit afa978a01, whose subject also names the wrong sha.
 - 2026-10-10T05:02:05+0200 (main-agent@ai-maestro, read lib/security-config.ts lines 255-285 only): unlockSecurityConfig decrypts, merges over the defaults and caches; it does not call saveSecurityConfig, so the healed values are NOT written back on unlock. A stored file with a bad value therefore produces a fallback record on each decrypt until one of the three writers rewrites the file. How many times decryptConfig runs per unlock, and whether that record count matters, was not read. Remaining before complete: yarn build and a server restart.
+- 2026-10-16T20:01:57+0200 (main-agent@ai-maestro): the production server was rebuilt at 633c038c4 (BUILD_ID BlVZ7UO28W5KAa8qsfPX-) and restarted at 19:59 after a 7-hour outage (TRDD-J7QIWDMW); grep -rl security_config_fallback .next/server matched 19 files, so the running server now has 345f0fd47. Not yet observed: a live security_config_fallback ledger entry from the running server (none expected while the stored config is valid). The card has no acceptance checklist, so it cannot pass the terminal-column gate until one is added.

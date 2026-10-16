@@ -293,6 +293,8 @@ export default function AgentCreationHelper({ onClose, onComplete }: AgentCreati
       if (!mountedRef.current) return
       try {
         const res = await fetch('/api/agents/creation-helper/response')
+        // WHY: /response is owner-only; each 401 counts toward the kill-switch lockdown (20 failures), so stop polling.
+        if (res.status === 401 || res.status === 403) { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null } return }
         if (!res.ok) return
         const data = await res.json()
 
@@ -379,6 +381,8 @@ export default function AgentCreationHelper({ onClose, onComplete }: AgentCreati
         if (!mountedRef.current) return
         try {
           const respRes = await fetch('/api/agents/creation-helper/response')
+          // WHY: /response is owner-only; each 401 counts toward the kill-switch lockdown (20 failures), so stop polling.
+          if (respRes.status === 401 || respRes.status === 403) { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null } return }
           if (!respRes.ok) return
           const data = await respRes.json()
 

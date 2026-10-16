@@ -212,6 +212,8 @@ export default function HaephestosEmbeddedView({ agent }: HaephestosEmbeddedView
       if (signalDetectedRef.current || cancelled) return
       try {
         const res = await fetch(`/api/agents/creation-helper/toml-preview?path=${encodeURIComponent('~/agents/haephestos/creation-signal.json')}`)
+        // WHY: toml-preview is owner-only; every 401 counts toward the kill-switch lockdown (20 failures), so a dead session must stop polling.
+        if (res.status === 401 || res.status === 403) { clearInterval(intervalId); return }
         if (!res.ok) return
         const data = await res.json()
         if (!data.exists || !data.content?.trim()) return

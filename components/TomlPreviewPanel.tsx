@@ -552,12 +552,16 @@ export default function TomlPreviewPanel({ tomlPath, onClose, onInsertToPrompt }
   // PSS element descriptions — fetched once per profile change
   const [descriptions, setDescriptions] = useState<Record<string, string>>({})
   const lastDescQueryRef = useRef('')
+  // WHY: toml-preview is owner-only; each 401 counts toward the kill-switch lockdown (20 failures), so stop polling once auth is refused.
+  const pollStoppedRef = useRef(false)
 
   const fetchToml = useCallback(async () => {
+    if (pollStoppedRef.current) return
     try {
       const res = await fetch(
         `/api/agents/creation-helper/toml-preview?path=${encodeURIComponent(tomlPath)}`,
       )
+      if (res.status === 401 || res.status === 403) { pollStoppedRef.current = true; return }
       if (!res.ok) return
       const data: { content: string; exists: boolean } = await res.json()
       setContent(data.content)

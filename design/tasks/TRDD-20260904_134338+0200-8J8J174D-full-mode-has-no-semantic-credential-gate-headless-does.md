@@ -4,7 +4,7 @@ status: tasked
 title: Full mode has no semantic credential gate while headless closed the same hole for all its handlers
 column: dev
 created: 2026-09-04T13:44:10+0200
-updated: 2026-10-16T21:09:52+0200
+updated: 2026-10-16T21:11:44+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -14,6 +14,7 @@ severity: medium
 effort: medium
 min-approval-requirement: manager
 labels: [security, auth, two-server-modes, carved-from-dqvpodkw]
+approved: true
 ---
 
 # Full mode has no semantic credential gate while headless closed the same hole for all its handlers

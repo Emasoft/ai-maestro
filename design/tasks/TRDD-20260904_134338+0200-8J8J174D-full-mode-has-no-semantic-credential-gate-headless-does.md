@@ -2,9 +2,9 @@
 trdd-id: 8J8J174D
 status: tasked
 title: Full mode has no semantic credential gate while headless closed the same hole for all its handlers
-column: todo
+column: dev
 created: 2026-09-04T13:44:10+0200
-updated: 2026-09-04T13:44:10+0200
+updated: 2026-10-16T21:08:03+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -107,3 +107,5 @@ short-term given both known instances are confined reads. The risk is the next r
 
 - 2026-09-04T13:44:10+0200 — Filed by ai-maestro-hub-session while draining TRDD-DQVPODKW. Awaiting approval at
   min-approval-requirement `manager`.
+2026-10-16 — DESIGN FINDINGS (read at HEAD by main-agent, nothing changed yet). (1) A middleware.ts gate is INFEASIBLE: Next 14.2.35 middleware runs on the Edge runtime (no nodejs middleware runtime in 14.x; middleware.ts exports no runtime), and the validators read token/key stores from disk. (2) A gate in server.mjs full-mode branch (~2607, before handle()) would load a SECOND instance of lib/agent-auth: the Next bundle and server.mjs share module state only through globalThis (sessions use globalThis.__aiMaestroSessionsMap, lib/session-auth.ts:52-61), while lib/aid-token.ts:88 and lib/amp-auth.ts:46 cache in module-level lets (TTL 5 s and 30 s) — a freshly minted credential would 401 at the gate. (3) WORSE, a DATA-LOSS hazard: validateApiKey (lib/amp-auth.ts:240-252) on a successful match rewrites the WHOLE keys file from its cached array (saveApiKeys(keys), debounced 60 s, withLock is in-process only) — a server.mjs instance would be a second writer with an up-to-30 s-stale array, able to resurrect a just-revoked key or drop a just-created one. Headless is single-instance, so 8Q5EVGV1 never met this. Validation consumes no token (validateGovernanceToken / verifyCompactIbct read only). PLAN (to be proposed + reviewed before any write): box 2 = deliberate ruling, no runtime gate in full mode, for reasons (1)-(3); close the CLASS with a ratchet test — every app/api/**/route.ts handler calls an auth helper or sits in an allowlist with a per-entry reason; seed it red on the two known routes. Box 1 first, own commit: authenticateFromRequestAsync on response + toml-preview; toml-preview refuses when HOME is unset instead of falling back to /tmp/.
+- 2026-10-16T21:08:03+0200 — column → dev by main-agent@ai-maestro. design findings recorded; ratchet + box-1 plan pending review

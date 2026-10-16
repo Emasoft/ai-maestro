@@ -29,6 +29,6 @@ approval-datetime: 2026-10-16T20:01:39+0200
 
 ## Acceptance
 
-- [ ] cause established from .next/trace, shell histories, peer transcripts and pm2 logs around 10-14 01:40 and 12:41
-- [ ] an interrupted yarn build no longer deletes the live .next, proven by killing a build mid-run while the server serves
-- [ ] the start path refuses a partial build (no BUILD_ID) without a crash loop of ~1500 restarts
+- [ ] cause established, or recorded as unestablishable with the evidence searched (the 10-14 .next/trace was overwritten by the 2026-10-16 rebuild; pm2 logs, shell histories, peer transcripts remain)
+- [ ] an interrupted yarn build no longer deletes the live build, proven on a fixture or a separate distDir (never by interrupting a build beside the production server)
+- [ ] a missing BUILD_ID stops the restart loop AND produces a drift line or alert within one heartbeat (coupled to TRDD-481D40WN: silencing the loop alone hides the outage)

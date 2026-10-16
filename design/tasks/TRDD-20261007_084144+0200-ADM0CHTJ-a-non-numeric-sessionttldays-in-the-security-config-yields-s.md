@@ -4,7 +4,7 @@ title: A non-numeric sessionTtlDays in the security config yields sessions that 
 column: testing
 status: tasked
 created: 2026-10-07T08:41:44+0200
-updated: 2026-10-16T20:03:30+0200
+updated: 2026-10-16T20:06:13+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -48,4 +48,5 @@ lib/security-config.ts deepMerges the stored config over DEFAULTS (sessionTtlDay
 ## Acceptance
 
 - [x] the fix is deployed: security_config_fallback present in the running server's bundle (19 files, BUILD_ID BlVZ7UO28W5KAa8qsfPX-)
-- [ ] a security_config_fallback ledger entry is written for a stored bad value, without mocks (afa978a01, temp home)
+- [x] a security_config_fallback ledger entry is written for a stored bad value, without mocks (afa978a01, temp home)
+- [ ] number of security_config_fallback records per unlock measured: at most one per bad stored value, or a card filed for the ledger flood

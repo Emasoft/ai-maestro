@@ -21,12 +21,49 @@
  *   - Idempotency: deleting a non-existent marketplace — the current
  *     implementation delegates to the CLI, so idempotency depends on the
  *     CLI's own behavior. The test documents the current contract.
+ *
+ * Mocking strategy:
+ *   - `child_process.execFile` — no `claude` CLI on PATH in the test env.
+ *   - A FAKE HOME. Mocking execFile alone contains none of the pipeline's
+ *     filesystem reach. This test EXERCISES only the cache-dir deletion
+ *     (`~/.claude/plugins/marketplaces/<name>`); the happy-path test seeds one
+ *     there and asserts it was removed, which proves the service resolved HOME
+ *     to the fake. The settings.json edit (G05 returns early when there is no
+ *     settings file), the UninstallPlugin cascade (no manifest, so 0 plugins)
+ *     and ledger/state writes under the state dir are CONTAINED IF REACHED,
+ *     not exercised. HOME and the state dir are captured at module load, so
+ *     `os.homedir` and `@/lib/ecosystem-constants` are redirected to a temp dir.
+ *     Measured: the happy path writes no files under the fake state dir.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest'
+import { mkdirSync, existsSync, rmSync } from 'fs'
+import { join } from 'path'
+
+const H = vi.hoisted(() => {
+  const { mkdtempSync: mk } = require('fs') as typeof import('fs')
+  const { join: j } = require('path') as typeof import('path')
+  const root = (process.env.TMPDIR || '/tmp').replace(/\/$/, '')
+  const FAKE_HOME = mk(j(root, 'aim-delete-marketplace-'))
+  return { FAKE_HOME, FAKE_STATE: j(FAKE_HOME, '.aimaestro') }
+})
+
+vi.mock('os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('os')>()
+  return { ...actual, homedir: () => H.FAKE_HOME, default: { ...actual, homedir: () => H.FAKE_HOME } }
+})
+
+vi.mock('@/lib/ecosystem-constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ecosystem-constants')>()
+  const { fakeEcosystemPaths } = await import('@/tests/helpers/fake-ecosystem-home')
+  return fakeEcosystemPaths(actual, H.FAKE_HOME, H.FAKE_STATE)
+})
+
+afterAll(() => {
+  rmSync(H.FAKE_HOME, { recursive: true, force: true })
+})
 
 // ─── Mocks ─────────────────────────────────────────────────────────────────
-
 const { mockExecFile } = vi.hoisted(() => ({
   mockExecFile: vi.fn(),
 }))
@@ -70,6 +107,8 @@ describe('DeleteMarketplace pipeline — regression coverage (commit a2f90e0e)',
     // regression where the POST /api/settings/marketplaces DELETE route
     // used execSync directly, bypassing G04 (cache cleanup) and G05
     // (settings.json strip).
+    const seededCache = join(H.FAKE_HOME, '.claude', 'plugins', 'marketplaces', 'my-custom-marketplace')
+    mkdirSync(seededCache, { recursive: true })
     const { DeleteMarketplace } = await import('@/services/element-management-service')
 
     const result = await DeleteMarketplace(
@@ -90,6 +129,10 @@ describe('DeleteMarketplace pipeline — regression coverage (commit a2f90e0e)',
     const opsJoined = result.operations.join('\n')
     expect(opsJoined).toMatch(/G01/)
     expect(opsJoined).toMatch(/G03/)
+
+    // Positive control: the service must have resolved HOME to the fake home,
+    // otherwise it never saw (and never deleted) the seeded cache dir.
+    expect(existsSync(seededCache)).toBe(false)
   })
 
   it('G01: rejects invalid marketplace names without invoking CLI', async () => {

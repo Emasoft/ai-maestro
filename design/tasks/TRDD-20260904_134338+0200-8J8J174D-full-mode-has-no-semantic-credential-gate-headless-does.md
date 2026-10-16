@@ -18,6 +18,14 @@ labels: [security, auth, two-server-modes, carved-from-dqvpodkw]
 
 # Full mode has no semantic credential gate while headless closed the same hole for all its handlers
 
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body and the log) — 2026-10-16
+
+- The Approval-log entry "DESIGN FINDINGS" (verdict: no runtime gate in full mode) is WITHDRAWN; the narrowed version is under Design notes at the bottom.
+- Option A (gate in server.mjs) is UNSAFE as specified: a second module graph also duplicates lib/security-config, which is unlocked only at login inside the Next instance (TRDD-ADM0CHTJ), plus the token/key caches and the in-process lock (lib/file-lock.ts:53-55, module-level Map/Set, not globalThis). A write-free validator alone does not fix that.
+- Remaining choice, to be PROPOSED and REVIEWED before code: (B) a ratchet test that every app/api route handler authenticates or is allowlisted with a reason; (C) middleware fetches an internal Node-runtime validation route served by the SAME Next graph (no second graph; costs one loopback call per /api request; unregistered /api paths turn 404 into 401; revocation is then exact, not cache-delayed). C is the only runtime option without the graph hazard.
+- Box 1 is unchanged and independent: authenticateFromRequestAsync on app/api/agents/creation-helper/response and .../toml-preview; toml-preview refuses when HOME is unset instead of falling back to /tmp/.
+- Owed under any option: diff the middleware.ts whitelist against HEADLESS_AUTH_WHITELIST. Measured: every full-mode launch path (yarn dev, yarn start, start-with-ssh.sh) runs tsx server.mjs.
+
 ## Problem — the two modes disagree about what a bearer proves
 
 Both modes run a **structural** credential check on every `/api/*` request: a header of the

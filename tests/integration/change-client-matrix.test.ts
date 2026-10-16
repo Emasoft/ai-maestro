@@ -17,9 +17,40 @@
  * convert/emit/install/uninstall — those belong in the individual
  * client-plugin-adapters' own tests. The matrix here only exercises
  * ChangeClient's own gates with all dependencies mocked.
+ *
+ * Containment: the service captures HOME and the state-dir paths at module
+ * load, so the redirect to a temp FAKE_HOME (os.homedir and
+ * @/lib/ecosystem-constants) must precede the first dynamic import of it.
+ * These tests are expected to refuse or no-op before any write, so the
+ * containment is a guard only: no write path is exercised, hence this test
+ * cannot prove the redirect took effect.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest'
+import { rmSync } from 'fs'
+
+const H = vi.hoisted(() => {
+  const { mkdtempSync: mk } = require('fs') as typeof import('fs')
+  const { join: j } = require('path') as typeof import('path')
+  const root = (process.env.TMPDIR || '/tmp').replace(/\/$/, '')
+  const FAKE_HOME = mk(j(root, 'aim-change-client-matrix-'))
+  return { FAKE_HOME, FAKE_STATE: j(FAKE_HOME, '.aimaestro') }
+})
+
+vi.mock('os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('os')>()
+  return { ...actual, homedir: () => H.FAKE_HOME, default: { ...actual, homedir: () => H.FAKE_HOME } }
+})
+
+vi.mock('@/lib/ecosystem-constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ecosystem-constants')>()
+  const { fakeEcosystemPaths } = await import('@/tests/helpers/fake-ecosystem-home')
+  return fakeEcosystemPaths(actual, H.FAKE_HOME, H.FAKE_STATE)
+})
+
+afterAll(() => {
+  rmSync(H.FAKE_HOME, { recursive: true, force: true })
+})
 
 // vi.hoisted pulls the mock refs above the vi.mock calls below so they
 // are defined when Vitest rewrites the import graph.

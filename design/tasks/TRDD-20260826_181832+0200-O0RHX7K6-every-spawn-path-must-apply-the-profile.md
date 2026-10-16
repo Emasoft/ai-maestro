@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T01:31:17+0200
+updated: 2026-10-17T01:36:50+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -18,7 +18,7 @@ approved: true
 derived: false
 npt: []
 eht: []
-blocked-by: [TRDD-K4BEKT3L]
+blocked-by: [TRDD-K4BEKT3L, TRDD-PSDCDNJ7]
 release-via: none
 priority: 1
 severity: high
@@ -28,8 +28,8 @@ approval-judge:  manager
 approval-datetime: 2026-09-05T10:21:28+0200
 implementation-commits: [aa33f6efc]
 pre-block-column: planned
-blocker-probe: sh -c 'for id in K4BEKT3L; do f=$(find design -iname "*${id}*.md" 2>/dev/null | head -1); c=$(grep -m1 -h "^column:" "$f" 2>/dev/null); echo "$id $c"; done | grep -qviE "column:[[:space:]](published|complete|live|failed|superseded|cancelled|refused)$" && echo NOT-ALL-TERMINAL || echo ALL-TERMINAL'
-blocker-holds-if: not-match:^ALL-TERMINAL$
+blocker-probe: sh -c 'f=lib/agent-exec-site-inventory.ts; test -f "$f" || { echo NO-INVENTORY; exit 0; }; t=$(grep -cE "^[[:space:]]*status:[[:space:]]*[^[:alnum:][:space:]][a-z-]+[^[:alnum:]-]" "$f"); n=$(grep -cE "^[[:space:]]*status:[[:space:]]*[^[:alnum:][:space:]]open[^[:alnum:]-]" "$f"); [ "$t" -gt 0 ] || { echo NO-PARSE; exit 0; }; [ "$n" -gt 0 ] && echo "GATE-SHUT $n of $t" || echo GATE-OPEN'
+blocker-holds-if: not-match:^GATE-OPEN$
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
@@ -38,9 +38,9 @@ blocker-holds-if: not-match:^ALL-TERMINAL$
 - CLASSIFICATION (corrects the 01:17 Notes line, which says "all spawn agents"): agent-client sessions = sessions-service createSession (:1044), wakeAgent (agents-core-service :2397), help assistant (help-service :131), creation helper (creation-helper-service :704). Pane only, a client is typed into it later by wake = restoreSessions (sessions-service :1602). Not an agent = keychain watchdog (lib/tmux-server-keychain-watchdog.ts :84).
 - CONSTRAINT on box 2 (per the worker's trace of lib/session-restart.ts; the send-keys lines were not re-read by the parent): restart and wake type the relaunch into the existing pane, so the profile must wrap the pane SHELL at new-session; wrapping the client launch command leaves restarted agents unconfined. Whether the watchdog pane is wrapped is a box-2 decision.
 - GATED: boxes 2 and 4 — lib/agent-exec-site-inventory.ts still has 6 open entries (agent-cli-script, jsonl-reader-binary, plugin-builder-build-script, mcp-discovery-script-source, external-handoff-clear, fleet-env-var-cli).
-- KNOWN GAPS: shape (b) does not see a binary that is not a string literal. Hand sweep 2026-10-17 (parent): 16 identifier-first exec calls (24 further grep hits were regex .exec) + 14 template-literal calls + call-expression first argument (0 hits) + member-expression first argument (1: lib/jsonl-reader.ts:225 spawn(this.binaryPath), the aim-jsonl-reader binary) — none starts an agent session. Bindings READ: session-stop, session-restart, fleet-session-scan, plugin-builder, boot-persistence, server.mjs attach, jsonl-reader; classified by NAME only (inferred): pss-lifeline bin, external-compaction python, amp-init ampInitPath, element-descriptions pssBin, smtp SECURITY_BIN, agentlens. The commit message of aa33f6efc gave 17+23 and claimed the sweep complete; both corrected here. Also: the allowlisted execFileAsync('claude', args) in element-management-service.ts is matched by line text, so a change to what args holds would pass.
+- KNOWN GAPS: shape (b) does not see a binary that is not a string literal. Hand sweep 2026-10-17 (parent): 16 identifier-first exec calls (24 further grep hits were regex .exec) + 14 template-literal calls + call-expression first argument (0 hits) + member-expression first argument (1: lib/jsonl-reader.ts:225 spawn(this.binaryPath), the aim-jsonl-reader binary) — none starts an agent session. Bindings READ: session-stop, session-restart, fleet-session-scan, plugin-builder, boot-persistence, server.mjs attach, jsonl-reader; classified by NAME only (inferred): pss-lifeline bin, external-compaction python, amp-init ampInitPath, element-descriptions pssBin, smtp SECURITY_BIN, agentlens. The commit message of aa33f6efc gave 17+23 and claimed the sweep complete; both corrected here. Also: the allowlisted execFileAsync('claude', args) in element-management-service.ts is matched by line text, so a change to what args holds would pass. Still unswept: a first argument that is an awaited call, an index expression, a ternary or a spread, and .js/.cjs files.
 - WORKER-REPORTED, not re-checked by the parent: the getRuntime-branch, setRuntime, caller-census, split-window and createSession method/property neuters; the restart/wake send-keys line numbers.
-- NEXT ACTION: none here. Of the 6 open exec sites, 4 name TRDD-K4BEKT3L as remedy (agent-cli-script, jsonl-reader-binary, plugin-builder-build-script, external-handoff-clear) and K4BEKT3L is still a proposal awaiting approval — that is this card's blocked-by. Not expressible in blocked-by: mcp-discovery-script-source has NO owning card (needs one), and fleet-env-var-cli is owned by the janitor repo (TRDD-KHM8XOYN there). The gate stays shut until all 6 close, not just K4BEKT3L.
+- NEXT ACTION: none here. Of the 6 open exec sites, 4 name TRDD-K4BEKT3L as remedy (agent-cli-script, jsonl-reader-binary, plugin-builder-build-script, external-handoff-clear) and K4BEKT3L is still a proposal awaiting approval — that is this card's blocked-by. Not expressible in blocked-by: mcp-discovery-script-source is now owned by TRDD-PSDCDNJ7 (proposal), and fleet-env-var-cli is owned by the janitor repo (TRDD-KHM8XOYN there). The gate stays shut until all 6 close, not just K4BEKT3L. The blocker probe measures the gate itself: it counts status entries whose value is open (any quote style, spacing or trailing comma) and releases only when that count is 0; it prints NO-PARSE if it finds no status entries at all and NO-INVENTORY if the file is missing, and neither releases the card. The probe is a text heuristic for the board; the authority is execSiteShipGate in tests/security/agent-exec-site-inventory.test.ts.
 
 ## Problem
 

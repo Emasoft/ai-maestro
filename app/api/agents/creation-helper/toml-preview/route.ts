@@ -3,6 +3,7 @@ import { readFile, readdir } from 'fs/promises'
 import { realpathSync, statSync } from 'fs'
 import { join, normalize } from 'path'
 import { heartbeatCreationHelper } from '@/services/creation-helper-service'
+import { enforceSystemOwner } from '@/lib/route-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,10 @@ export const dynamic = 'force-dynamic'
  * (SCEN-004 BUG-001 RECURRING).
  */
 export async function GET(req: NextRequest) {
+  // Owner-only like its creation-helper siblings. TRDD-8J8J174D: full mode has no semantic credential gate, so a route with no auth call was reachable with a hand-typed bearer. Runs before any side effect (heartbeat).
+  const authErr = enforceSystemOwner(req)
+  if (authErr) return authErr
+
   let tomlPath = req.nextUrl.searchParams.get('path')
   if (!tomlPath) {
     return NextResponse.json({ exists: false, content: '' })
@@ -31,12 +36,12 @@ export async function GET(req: NextRequest) {
     tomlPath = tomlPath.replace('~', process.env.HOME)
   }
 
-  // Only allow reading from the Haephestos working directory.
-  // If HOME is defined, that directory is the sole allowed prefix.
-  // If HOME is not defined, /tmp/ is the sole allowed prefix.
-  const allowedPrefix = process.env.HOME
-    ? `${process.env.HOME}/agents/haephestos/`
-    : '/tmp/'
+  // Only allow reading from the Haephestos working directory ($HOME/agents/haephestos/).
+  // HOME unset is a hard error: the former '/tmp/' fallback let any file under /tmp/ be read.
+  if (!process.env.HOME) {
+    return NextResponse.json({ error: 'HOME is not set; cannot locate the Haephestos directory' }, { status: 500 })
+  }
+  const allowedPrefix = `${process.env.HOME}/agents/haephestos/`
 
   // Normalize the path to eliminate any ".." traversal sequences before
   // checking the prefix, so the guard cannot be bypassed via canonicalization.

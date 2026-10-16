@@ -2,7 +2,7 @@
 name: role-plugins
 description: "what is a role-plugin / fourfold identity rule / how many predefined role-plugins are there / how do I edit a role-plugin without losing changes on update / claude plugin cache gets overwritten / compatible-titles compatible-clients / Haephestos plugin creation flow / N:1 title to plugin mapping"
 ocd: 2026-08-02
-lmd: 2026-09-25
+lmd: 2026-10-16
 metadata:
   node_type: memory
   type: reference
@@ -94,7 +94,7 @@ Normal plugins are general-purpose tools (skills, MCP servers, hooks, etc.) inst
 
 **Normal plugins are NEVER put in `~/agents/role-plugins/`.** They are managed entirely by Claude CLI's standard plugin system (`~/.claude/plugins/cache/`, `settings.json`, `settings.local.json`).
 
-^DCBVRHHT [desc: "Conversion rules: a role-plugin gets a client-suffixed name (bare for Claude), OVERWRITES an existing same-named folder (no rename path); a normal plugin gets a -<client> suffix under custom-plugins/.", keywords: role-plugin_conversion_rules converting_a_role-plugin_between_clients client_suffix_naming_ai-maestro-programmer-agent-codex overwrites_existing_folder_update_in_place converting_a_normal_plugin_between_clients R20.1_R20.23_R20.26_R20.28 why_does_the_converted_plugin_name_change plugin_names_are_immutable_no_rename_path, ocd: 2026-08-02, lmd: 2026-09-25]
+^DCBVRHHT [desc: "Role-plugin conversion rules: client-suffixed target name (bare for Claude), fourfold identity, per-client roles-marketplace, OVERWRITES an existing same-named folder (R20.1/R20.23/R20.26).", keywords: role-plugin_conversion_rules converting_a_role-plugin_between_clients client_suffix_naming_ai-maestro-programmer-agent-codex overwrites_existing_folder_update_in_place R20.1_R20.23_R20.26 why_does_the_converted_plugin_name_change plugin_names_are_immutable_no_rename_path compatible-clients_changed_in_agent_toml fourfold_identity_with_target_name per-client_roles-marketplace_storage, ocd: 2026-08-02, lmd: 2026-10-16]
 **Role-plugin conversion rules:**
 - When converting a role-plugin from one client to another, the converter
   (per R20.1 naming, R20.23 duplication, R20.26 no-renaming — TRDD-39ABGST4
@@ -112,6 +112,9 @@ Normal plugins are general-purpose tools (skills, MCP servers, hooks, etc.) inst
     (`<client>-roles-marketplace/`; bare `roles-marketplace/` for Claude)
   - OVERWRITES an existing same-named folder (update in place, R20.26) —
     plugin names are immutable identifiers; there is no rename path
+
+^ATOM-2M3G-LS9E [desc: "Converting an ordinary (non-role) plugin to another client: -<client> suffix for non-Claude, stored under custom-plugins/<client>-custom-marketplace/ (R20.28).", keywords: normal_plugin_conversion_rules converting_a_normal_plugin_between_clients custom-plugins_client_suffix_my-formatter-codex custom-marketplace_storage_path ai-maestro-local-custom-marketplace_registration R20.28_custom_plugin_duplication where_does_a_converted_custom_plugin_go why_does_my_converted_plugin_have_a_codex_suffix claude_targeted_custom_plugin_keeps_original_name non-role_plugin_conversion_naming, ocd: 2026-10-16, lmd: 2026-10-16]
+
 - When converting an ordinary (non-role) plugin, the converter:
   - ADDS `-<client>` suffix to the name for non-Claude targets (e.g., `my-formatter-codex`); Claude-targeted customs keep their original name
   - Stores under `~/agents/custom-plugins/<client>-custom-marketplace/<name>-<client>/` (per R20.28; use `custom-marketplace/` for Claude)

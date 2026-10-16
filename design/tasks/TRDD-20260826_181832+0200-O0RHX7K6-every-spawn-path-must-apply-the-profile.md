@@ -2,12 +2,12 @@
 trdd-id: O0RHX7K6
 status: tasked
 title: One agent spawned without the sandbox profile defeats the confinement layer for the whole fleet
-column: planned
+column: blocked
 scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T01:23:31+0200
+updated: 2026-10-17T01:31:17+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -18,7 +18,7 @@ approved: true
 derived: false
 npt: []
 eht: []
-blocked-by: []
+blocked-by: [TRDD-K4BEKT3L]
 release-via: none
 priority: 1
 severity: high
@@ -26,17 +26,21 @@ labels: [security, impersonation, sandbox]
 external-refs: [TRDD-EVO7T245, TRDD-1V7UZ38I]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:28+0200
+implementation-commits: [aa33f6efc]
+pre-block-column: planned
+blocker-probe: sh -c 'for id in K4BEKT3L; do f=$(find design -iname "*${id}*.md" 2>/dev/null | head -1); c=$(grep -m1 -h "^column:" "$f" 2>/dev/null); echo "$id $c"; done | grep -qviE "column:[[:space:]](published|complete|live|failed|superseded|cancelled|refused)$" && echo NOT-ALL-TERMINAL || echo ALL-TERMINAL'
+blocker-holds-if: not-match:^ALL-TERMINAL$
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
 - DONE: box 1 (spawn-path trace, Notes 01:17) and box 3 (tests/security/agent-spawn-site-census.test.ts, 19 tests), box 3 scoped to literal binary names.
 - CLASSIFICATION (corrects the 01:17 Notes line, which says "all spawn agents"): agent-client sessions = sessions-service createSession (:1044), wakeAgent (agents-core-service :2397), help assistant (help-service :131), creation helper (creation-helper-service :704). Pane only, a client is typed into it later by wake = restoreSessions (sessions-service :1602). Not an agent = keychain watchdog (lib/tmux-server-keychain-watchdog.ts :84).
-- CONSTRAINT on box 2: restart and wake type the relaunch into the existing pane, so the profile must wrap the pane SHELL at new-session; wrapping the client launch command leaves restarted agents unconfined. Whether the watchdog pane is wrapped is a box-2 decision.
+- CONSTRAINT on box 2 (per the worker's trace of lib/session-restart.ts; the send-keys lines were not re-read by the parent): restart and wake type the relaunch into the existing pane, so the profile must wrap the pane SHELL at new-session; wrapping the client launch command leaves restarted agents unconfined. Whether the watchdog pane is wrapped is a box-2 decision.
 - GATED: boxes 2 and 4 — lib/agent-exec-site-inventory.ts still has 6 open entries (agent-cli-script, jsonl-reader-binary, plugin-builder-build-script, mcp-discovery-script-source, external-handoff-clear, fleet-env-var-cli).
-- KNOWN GAPS: shape (b) does not see a binary held in a variable (hand sweep 2026-10-17: 17 first-argument-identifier calls and 14 template-literal calls, none starts an agent session); the allowlisted execFileAsync('claude', args) in element-management-service.ts is matched by line text, so a change to what args holds would pass.
+- KNOWN GAPS: shape (b) does not see a binary that is not a string literal. Hand sweep 2026-10-17 (parent): 16 identifier-first exec calls (24 further grep hits were regex .exec) + 14 template-literal calls + call-expression first argument (0 hits) + member-expression first argument (1: lib/jsonl-reader.ts:225 spawn(this.binaryPath), the aim-jsonl-reader binary) — none starts an agent session. Bindings READ: session-stop, session-restart, fleet-session-scan, plugin-builder, boot-persistence, server.mjs attach, jsonl-reader; classified by NAME only (inferred): pss-lifeline bin, external-compaction python, amp-init ampInitPath, element-descriptions pssBin, smtp SECURITY_BIN, agentlens. The commit message of aa33f6efc gave 17+23 and claimed the sweep complete; both corrected here. Also: the allowlisted execFileAsync('claude', args) in element-management-service.ts is matched by line text, so a change to what args holds would pass.
 - WORKER-REPORTED, not re-checked by the parent: the getRuntime-branch, setRuntime, caller-census, split-window and createSession method/property neuters; the restart/wake send-keys line numbers.
-- NEXT ACTION: none here until the exec-site cards that own those 6 entries land.
+- NEXT ACTION: none here. Of the 6 open exec sites, 4 name TRDD-K4BEKT3L as remedy (agent-cli-script, jsonl-reader-binary, plugin-builder-build-script, external-handoff-clear) and K4BEKT3L is still a proposal awaiting approval — that is this card's blocked-by. Not expressible in blocked-by: mcp-discovery-script-source has NO owning card (needs one), and fleet-env-var-cli is owned by the janitor repo (TRDD-KHM8XOYN there). The gate stays shut until all 6 close, not just K4BEKT3L.
 
 ## Problem
 
@@ -102,6 +106,8 @@ attacker-writable input — a script, a config naming a command, or an env var s
 ## Approval log
 
 - 2026-09-05T10:21:28+0200 — APPROVED by  manager  (min-approval-requirement: manager). APPROVED:  sandbox module built (lib/agent-sandbox-profile.ts) but NOT wired into lib/agent-runtime.ts spawn path . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.
+- 2026-10-17T01:29:47+0200 — column → blocked. all 6 open exec sites name TRDD-K4BEKT3L as remedy
+- 2026-10-17T01:31:17+0200 — CORRECTION to the line above: 4 of the 6 open exec sites name TRDD-K4BEKT3L, not all 6; see STATE NEXT ACTION.
 
 ## Notes
 

@@ -1,10 +1,10 @@
 ---
 trdd-id: ADM0CHTJ
 title: A non-numeric sessionTtlDays in the security config yields sessions that never expire
-column: testing
-status: tasked
+column: complete
+status: archived
 created: 2026-10-07T08:41:44+0200
-updated: 2026-10-16T20:06:13+0200
+updated: 2026-10-16T20:31:03+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-07T08:41:44+0200
-implementation-commits: [cf72b4e54, b4e68b306, a93e97285, 345f0fd47, afa978a01]
+implementation-commits: [cf72b4e54, b4e68b306, a93e97285, 345f0fd47, afa978a01, 337a78c27]
 ---
 
 # A non-numeric sessionTtlDays in the security config yields sessions that never expire
@@ -30,6 +30,7 @@ lib/security-config.ts deepMerges the stored config over DEFAULTS (sessionTtlDay
 - 2026-10-07T09:27:28+0200 — column → dev by main-agent@ai-maestro.
 - 2026-10-07T09:28:23+0200 — column → todo by main-agent@ai-maestro.
 - 2026-10-10T02:22:52+0200 — column → testing by main-agent@ai-maestro. code landed; live ledger entry and deploy not yet verified
+- 2026-10-16T20:31:03+0200 — COMPLETE by main-agent@ai-maestro. all three acceptance boxes ticked; per-unlock count measured in 337a78c27 and reviewed.
 
 ## Notes
 
@@ -44,9 +45,11 @@ lib/security-config.ts deepMerges the stored config over DEFAULTS (sessionTtlDay
 - 2026-10-10T02:25:49+0200: CORRECTION to the note above: the unmocked test is in afa978a01, not 26f2a2bbc. The test's own commit failed on a transient git index lock, so the file rode in with the card commit afa978a01, whose subject also names the wrong sha.
 - 2026-10-10T05:02:05+0200 (main-agent@ai-maestro, read lib/security-config.ts lines 255-285 only): unlockSecurityConfig decrypts, merges over the defaults and caches; it does not call saveSecurityConfig, so the healed values are NOT written back on unlock. A stored file with a bad value therefore produces a fallback record on each decrypt until one of the three writers rewrites the file. How many times decryptConfig runs per unlock, and whether that record count matters, was not read. Remaining before complete: yarn build and a server restart.
 - 2026-10-16T20:01:57+0200 (main-agent@ai-maestro): the production server was rebuilt at 633c038c4 (BUILD_ID BlVZ7UO28W5KAa8qsfPX-) and restarted at 19:59 after a 7-hour outage (TRDD-J7QIWDMW); grep -rl security_config_fallback .next/server matched 19 files, so the running server now has 345f0fd47. Not yet observed: a live security_config_fallback ledger entry from the running server (none expected while the stored config is valid). The card has no acceptance checklist, so it cannot pass the terminal-column gate until one is added.
+- 2026-10-16 per-unlock count MEASURED (337a78c27, tests/lib/security-config-fallback-ledger.test.ts): exactly one security_config_fallback record per bad stored value per unlock (one bad field +1, two bad fields +2, malformed section +1 and no field record); 20 loadSecurityConfig() reads write none. Limit: the test settles ~1.2 s after the count is reached, so a duplicate delayed longer than that would escape; the 'reads write none' assertion was not neutered.
+- 2026-10-16 DECISION (main agent, under the owner's 'complete open TRDDs' delegation): the record REPEATS on every successful login while the bad value stays stored, because unlock never writes the cleaned config back. Accepted, not filed as a ledger-flood card: each record is a fresh signal that the stored value is still bad, and only a successful governance-password login produces one. Bound (read from code, not measured): a successful login resets only the per-IP limit (app/api/auth/login/route.ts:89); the global key auth-login:global (200 per 60 s window, lib/rate-limit.ts) is not reset, so at most ~200 records/min. An earlier session note claiming a 5/min cap was wrong.
 
 ## Acceptance
 
 - [x] the fix is deployed: security_config_fallback present in the running server's bundle (19 files, BUILD_ID BlVZ7UO28W5KAa8qsfPX-)
 - [x] a security_config_fallback ledger entry is written for a stored bad value, without mocks (afa978a01, temp home)
-- [ ] number of security_config_fallback records per unlock measured: at most one per bad stored value, or a card filed for the ledger flood
+- [x] number of security_config_fallback records per unlock measured: at most one per bad stored value, or a card filed for the ledger flood

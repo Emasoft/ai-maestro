@@ -369,6 +369,22 @@ describe('listAgents', () => {
     expect(result.data?.agents[0].session?.programRunning).toBe(false)
   })
 
+  it('counts a bare-shell agent as not online and a client-running agent as online in stats (P5RB1L01)', async () => {
+    mockAgentRegistry.loadAgents.mockReturnValue([makeAgent({ name: 'dead-client' })])
+    mockRuntime.listSessions.mockResolvedValue([
+      { name: 'dead-client', workingDirectory: '/home', createdAt: '2025-01-01T00:00:00Z', windows: 1 },
+    ])
+    mockExecFileSync.mockReturnValue('zsh|/home\n')
+    const idle = await listAgents()
+    expect(idle.data?.agents[0].status).toBe('idle')
+    expect(idle.data?.stats.online).toBe(0)
+
+    mockExecFileSync.mockReturnValue('claude|/home\n')
+    const running = await listAgents()
+    expect(running.data?.agents[0].status).toBe('active')
+    expect(running.data?.stats.online).toBe(1)
+  })
+
   it('sorts online agents before offline', async () => {
     const offlineAgent = makeAgent({ name: 'aaa-offline' })
     const onlineAgent = makeAgent({ name: 'zzz-online' })

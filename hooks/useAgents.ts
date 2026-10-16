@@ -6,6 +6,7 @@ import type { UnregisteredSession } from '@/services/agents-core-service'
 import type { Host } from '@/types/host'
 import { useHosts } from './useHosts'
 import { cacheRemoteAgents, getCachedAgents } from '@/lib/agent-cache'
+import { countAgentListStats } from '@/lib/agent-list-stats'
 
 const REFRESH_INTERVAL = 10000 // 10 seconds
 const SELF_FETCH_TIMEOUT = 8000 // 8 seconds for self host (tmux queries can be slow)
@@ -117,8 +118,7 @@ async function fetchHostAgents(host: Host): Promise<HostFetchResult> {
             agents: cachedAgents,
             stats: {
               total: cachedAgents.length,
-              online: cachedAgents.filter(a => a.session?.status === 'online').length,
-              offline: cachedAgents.filter(a => a.session?.status === 'offline').length,
+              ...countAgentListStats(cachedAgents),
               unregistered: 0
             },
             hostInfo: {
@@ -187,12 +187,7 @@ function aggregateResults(results: HostFetchResult[]): {
 
   // OPTIMIZED: Calculate stats in a single loop instead of multiple filter() calls
   // Reduces from 4 array iterations (3 filter + 1 length) to 1 iteration
-  let online = 0
-  let offline = 0
-  for (const agent of sortedAgents) {
-    if (agent.session?.status === 'online') online++
-    if (agent.session?.status === 'offline') offline++
-  }
+  const { online, offline } = countAgentListStats(sortedAgents)
 
   const stats: AggregatedStats = {
     total: sortedAgents.length,

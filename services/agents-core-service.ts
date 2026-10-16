@@ -79,6 +79,7 @@ import type { Host } from '@/types/host'
 // ---------------------------------------------------------------------------
 
 import { ServiceResult } from '@/types/service'
+import { countAgentListStats } from '@/lib/agent-list-stats'
 // NT-006: ServiceResult re-export removed — import directly from @/types/service
 
 interface DiscoveredSession {
@@ -599,8 +600,8 @@ export async function listAgents(): Promise<ServiceResult<{
         unregisteredSessions,
         stats: {
           total: resultAgents.length,
-          online: resultAgents.filter(a => a.session?.status === 'online').length,
-          offline: resultAgents.filter(a => a.session?.status === 'offline').length,
+          // P5RB1L01: count by the listed status, not by "tmux session exists"
+          ...countAgentListStats(resultAgents),
           unregistered: unregisteredSessions.length,
         },
         hostInfo: {

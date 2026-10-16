@@ -424,8 +424,13 @@ function offFormatDatetime(v: unknown): Date | null {
  * No `g` flag on purpose: a global regex carries `lastIndex` between `.test` calls and
  * would then answer differently on identical input depending on call order.
  */
-const STATE_READS_DONE =
-  /\b(RESOLVED|EXECUTION COMPLETE|✅\s*(DONE|COMPLETE|SHIPPED)|DEPLOYED \+ LIVE-VERIFIED)\b/i
+// TRDD-4PDRRODA: RESOLVED is case-SENSITIVE — lowercase "resolved" is an ordinary verb ("HOME resolved
+// to the fake" warned on an open card); JS has no per-alternative flag, so two regexes behind one owner.
+const STATE_DONE_UPPER = /\bRESOLVED\b/
+const STATE_DONE_ANYCASE = /\b(EXECUTION COMPLETE|✅\s*(DONE|COMPLETE|SHIPPED)|DEPLOYED \+ LIVE-VERIFIED)\b/i
+const STATE_READS_DONE = {
+  test: (text: string): boolean => STATE_DONE_UPPER.test(text) || STATE_DONE_ANYCASE.test(text),
+}
 
 /**
  * Read every TRDD in every zone, through the store, REDUCING each file as it is read.

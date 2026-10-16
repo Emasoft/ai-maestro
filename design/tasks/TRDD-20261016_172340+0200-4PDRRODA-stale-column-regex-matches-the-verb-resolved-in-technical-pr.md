@@ -4,7 +4,7 @@ title: STALE-COLUMN regex matches the verb resolved in technical prose
 column: todo
 status: tasked
 created: 2026-10-16T17:23:40+0200
-updated: 2026-10-16T17:23:40+0200
+updated: 2026-10-16T17:33:55+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -22,16 +22,22 @@ approval-datetime: 2026-10-16T17:23:40+0200
 # STALE-COLUMN regex matches the verb resolved in technical prose
 
 ## Problem
-lib/trdd-doctor.ts STATE_READS_DONE is /\b(RESOLVED|EXECUTION COMPLETE|check-mark emoji (DONE|COMPLETE|SHIPPED)|DEPLOYED + LIVE-VERIFIED)\b/i, tested on the first 1200 characters after a card STATE heading. The /i flag turns the status keyword RESOLVED into the ordinary verb: on 2026-10-16 the open card TRDD-RB72KQI2 got WARN STALE-COLUMN (STATE block reads as finished) because its STATE said "proves HOME resolved to the fake" (match at offset 882, measured with the rule own regex). Any open card whose STATE says e.g. "the import resolved to the mock" gets the same unexplained warning, and a warning that is always present stops being read.
+STATE_READS_DONE in lib/trdd-doctor.ts is tested on the first 1200 characters after a card STATE heading. The /i flag turns the status keyword RESOLVED into the ordinary verb: on 2026-10-16 the open card TRDD-RB72KQI2 got WARN STALE-COLUMN (STATE block reads as finished) because its STATE said "proves HOME resolved to the fake" (match at offset 882, measured with the rule's own regex). Any open card whose STATE says e.g. "the import resolved to the mock" gets the same unexplained warning, and a warning that is always present stops being read.
 
 ## Proposed fix
-Match status-shaped forms only: uppercase-only RESOLVED (drop /i for that alternative), or anchor to status phrases such as "RESOLVED:" / "Status: resolved". Keep the other alternatives behaviour.
+Match status-shaped forms only: uppercase-only RESOLVED (drop /i for that alternative), or anchor to status phrases such as "RESOLVED:" / "Status: resolved". Keep the other alternatives' behaviour.
 
 ## Verification
 A unit test with an open card whose STATE contains lowercase "resolved" as a verb asserts no STALE-COLUMN; a test with "RESOLVED:" still warns; a neuter run (restore /i) reddens the first test. Run trddgrep validate on the corpus before and after and list every STALE-COLUMN finding that appears or disappears.
 
 ## Notes
 Found by the review of commit 4f6db82e2 (TRDD-RB72KQI2), where the card was reworded instead; that rewording fixed one card only. Changing a lint rule changes findings corpus-wide, so it is its own change.
+Tier none because STALE-COLUMN is WARN-only and blocks nothing; making it an ERROR would be a different tier.
+- Implemented as two regexes behind one owner: case-sensitive /\bRESOLVED\b/ OR the remaining alternatives under /i. Tests in tests/unit/trdd-doctor.test.ts: (a) lowercase verb resolved → no warn, (b) "RESOLVED:" → warns, (c) lowercase "execution complete" → warns. Only (a) was neuter-verified (reverting the change reds it); (b) and (c) can fail by construction but were not neuter-run.
+- Corpus STALE-COLUMN delta: none (only SBJRNYYY, unchanged), measured with the worktree's scripts/trddgrep.mjs at d9567f8e8 plus the change. A zero delta was expected because TRDD-RB72KQI2's triggering wording had already been reworded at 4f6db82e2.
+- Found, not fixed: the ✅ alternatives can never match — the leading \b needs a word character immediately before ✅. Pre-existing; fixing it would enable a warning that has never fired, so it needs its own card and corpus delta.
+- tests/unit/pillar-grep-cli.test.ts has 2 failures unrelated to this change: its live-corpus pins expect 0 ERROR rows and 0 STALE-COLUMN rows, and it receives MANDATE-FORGED on 2JGN9GC8, JLA4OG1M, 0F5OXA7Y, KU4SI6MQ (cards from 2026-10-08) and STALE-COLUMN on SBJRNYYY (STATE edited 2026-10-09). The installed trddgrep reads the main checkout's lib, so a worktree run cannot test this change there.
+- A stash entry named "4pd-agent-a7c1" (this change, created for the neuter) remains in the shared stash list; the git safety guard blocked dropping it. Do not `git stash pop` without naming an entry.
 
 ## Acceptance
 - [ ] lowercase verb "resolved" in an open card STATE no longer triggers STALE-COLUMN

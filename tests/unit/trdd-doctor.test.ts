@@ -521,6 +521,24 @@ describe('trdd-doctor — each rule can be made to FIRE', () => {
     expect(r.findings.filter((f) => f.filePath.includes('some-spec.md'))).toEqual([])
   })
 
+  // STALE-COLUMN keyword case (TRDD-4PDRRODA): only RESOLVED is case-sensitive.
+  const staleIds = (state: string, id: string) => {
+    write('tasks', `TRDD-20260101_000000+0100-${id}-x.md`, `${good(id)}\n## ⏵ STATE — READ THIS FIRST\n\n${state}\n`)
+    return idsOf(lintCorpus(tmp), 'STALE-COLUMN')
+  }
+
+  it('STALE-COLUMN — lowercase verb "resolved" in an open card STATE does not warn', () => {
+    expect(staleIds('This proves HOME resolved to the fake.', 'DDDDDDD1')).not.toContain('DDDDDDD1')
+  })
+
+  it('STALE-COLUMN — status-shaped "RESOLVED:" in an open card STATE still warns', () => {
+    expect(staleIds('RESOLVED: the fix landed.', 'DDDDDDD2')).toContain('DDDDDDD2')
+  })
+
+  it('STALE-COLUMN — lowercase "execution complete" still warns (other alternatives stay case-insensitive)', () => {
+    expect(staleIds('execution complete — shipped.', 'DDDDDDD3')).toContain('DDDDDDD3')
+  })
+
   // BODY-STATE-CLAIM (3P-TRDD-10). The janitor's drift detector reported three plugin cards as
   // `status='not-started' but untouched for 35d`; two greps of `^status:` / `^column:` found
   // nothing, so the finding was called an artifact — twice, in a commit message. The value was

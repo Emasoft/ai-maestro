@@ -16,10 +16,40 @@
  * red; delete the `!read.ok` branch → test 3 red with a different message).
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { mkdtemp, rm, writeFile, mkdir } from 'fs/promises'
+import { rmSync } from 'fs'
+
+// Containment (TRDD-RB72KQI2). This file imports services/element-management-service, which
+// captures HOME and the state dir at module load. It is safe from the developer's real
+// ~/.aimaestro ledger only incidentally: the '@/lib/agent-registry' mock below omits
+// `registryLedger`, which lib/ledger-emit.ts imports (:37), so a ledger append throws and is
+// swallowed. The fake HOME/state redirect is a guard for the day a mock gains it; whether these
+// tests reach a home/state write is not shown.
+const H = vi.hoisted(() => {
+  const { mkdtempSync: mk } = require('fs') as typeof import('fs')
+  const { join: j } = require('path') as typeof import('path')
+  const root = (process.env.TMPDIR || '/tmp').replace(/\/$/, '')
+  const FAKE_HOME = mk(j(root, 'aim-cc-r51-7-'))
+  return { FAKE_HOME, FAKE_STATE: j(FAKE_HOME, '.aimaestro') }
+})
+
+vi.mock('os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('os')>()
+  return { ...actual, homedir: () => H.FAKE_HOME, default: { ...actual, homedir: () => H.FAKE_HOME } }
+})
+
+vi.mock('@/lib/ecosystem-constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ecosystem-constants')>()
+  const { fakeEcosystemPaths } = await import('@/tests/helpers/fake-ecosystem-home')
+  return fakeEcosystemPaths(actual, H.FAKE_HOME, H.FAKE_STATE)
+})
+
+afterAll(() => {
+  rmSync(H.FAKE_HOME, { recursive: true, force: true })
+})
 
 const {
   mockGetAgent,

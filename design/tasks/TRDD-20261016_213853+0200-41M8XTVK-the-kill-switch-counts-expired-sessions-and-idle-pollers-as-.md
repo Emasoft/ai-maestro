@@ -4,7 +4,7 @@ title: The kill switch counts expired sessions and idle pollers as attacks
 column: todo
 status: tasked
 created: 2026-10-16T21:38:53+0200
-updated: 2026-10-16T21:39:59+0200
+updated: 2026-10-16T21:56:10+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -39,15 +39,26 @@ Do not count a session cookie that once was valid but expired; count per source 
 
 ## Acceptance
 
-- [ ] The three open questions above answered with file:line
+- [x] The three open questions above answered with file:line
 - [ ] A decided counting rule, tested: an expired session polling does not reach lockdown; a brute-force of the password still does
 - [ ] Neuter recorded
 - [ ] Measured, not assumed: a bogus cookie-shaped header against an owner-gated route from a non-owner — does it reach a handler and increment the counter? (the remote-lever question)
-- [ ] Lockdown status code read; decided whether a lockdown 403 may permanently stop the four pollers 70297fe44 changed, or they must resume
+- [x] Lockdown status code read; decided whether a lockdown 403 may permanently stop the four pollers 70297fe44 changed, or they must resume
 - [ ] Sweep: every dashboard poller of an owner-gated route listed with file:line
-- [ ] The expired-cookie path read end to end: which branch of authenticateFromRequest it takes and which recordAuthFailure line it reaches (route-auth.ts:167 assumed, not read)
+- [x] The expired-cookie path read end to end: which branch of authenticateFromRequest it takes and which recordAuthFailure line it reaches (route-auth.ts:167 assumed, not read)
 
 ## Approval log
 
 - 2026-10-16T21:38:53+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-16T21:39:59+0200 — column → todo by main-agent@ai-maestro. possible remote denial-of-service lever; not a deferral
+
+## Findings
+
+2026-10-16 — FINDINGS, read from code only (no server started, no request sent). Worker report reports/41m8xtvk/20261016_215447+0200-killswitch-investigation.md (gitignored); the items marked VERIFIED were re-read by main-agent.
+- REMOTE LEVER (code path, not exercised): middleware.ts:93-104 passes any `aim_session=<anything>` cookie and any `Bearer aim_tk_`+10 chars; the route helper then fails authentication and calls recordAuthFailure (route-auth.ts:88/116/145/167/230 by helper). The counter is ONE global per process (globalThis.__aiMaestroKillSwitch), no per-source key. So ~20 such requests lock the system. Who can send them: any local process and any tailnet device (server.mjs:1635-1658, isAllowedSource), not the open LAN or internet.
+- WHAT A LOCKDOWN BLOCKS: every non-GET through route-auth helpers answers 503 kill_switch_active BEFORE authentication, so valid owner and agent writes on those routes are refused too (VERIFIED lib/route-auth.ts:42-50); login, webauthn, dev-token and sudo-password refuse with 503; routes that call authenticateFromRequest directly (about half of app/api) and the WebSocket terminal are NOT blocked; GETs are not blocked but still count failures. Lasts 30 min and is persisted to kill-switch-lockdown.json, so a restart does not end it.
+- THE MANUAL RESET IS UNREACHABLE during lockdown (VERIFIED): POST /api/settings/security/status action reset-kill-switch runs enforceSystemOwner, whose checkWriteBlock answers 503 first (status/route.ts:50-60). The owner also cannot log in. Only waiting 30 min ends it.
+- RE-LOCK LOOP (VERIFIED lib/kill-switch.ts:118-127): on expiry the counter is deliberately kept at >= 20, so the next failure — e.g. one stale poll — re-locks for another 30 min unless a successful helper-authenticated call happens first.
+- EXPIRED COOKIE: session-auth.ts validateSession deletes the expired record and returns false; authenticateAgent Case 1 returns 401; the helper counts it. A server restart empties the session map, so every open tab's next helper poll counts at once.
+- POLLERS still counting and not stopping on 401/403 (30 s unless noted): AgentSubconsciousIndicator (per indicator), SubconsciousStatus, RotatorTickNotBeatingBanner, RotatorReauthBanner, TmuxKeychainAlarmBanner, SecuritySection, useAgentLocalConfig (4 s), AgentCreationHelper session (1 s, up to 30 s). LoginGate polls /api/auth/session every 30 s and swaps to the login screen on failure, which bounds a single tab. Sweep not exhaustive (useGovernance, useRestartQueue, TerminalContext, lib client code unchecked).
+- RESETS: recordAuthSuccess is called only by the five route-auth helpers and four auth routes; agent AMP traffic mostly uses authenticateFromRequest directly, so running agents do not keep the counter at zero.

@@ -18,8 +18,9 @@ import { rmSync } from 'fs'
 // Containment (TRDD-RB72KQI2). This file imports services/element-management-service, which
 // captures HOME and the state dir at module load. It is safe from the developer's real
 // ~/.aimaestro ledger only incidentally: the '@/lib/agent-registry' mock below omits
-// `registryLedger`, which lib/ledger-emit.ts imports (:37), so a ledger append throws and is
-// swallowed. The fake HOME/state redirect is a guard for the day a mock gains it; whether these
+// `registryLedger`, which lib/ledger-emit.ts imports (:37), so the ledger import or append throws inside
+// tryEmitLedgerOp's try/catch (services/element-management-service.ts:72-81) and is recorded as a LEDGER WARN op.
+// The fake HOME/state redirect is a guard for the day a mock gains it; whether these
 // tests reach a home/state write is not shown.
 const H = vi.hoisted(() => {
   const { mkdtempSync: mk } = require('fs') as typeof import('fs')
@@ -96,6 +97,11 @@ vi.mock('@/lib/json-io', async (importOriginal) => {
 
 describe('ChangeClient rollback awaits the G07/G08 settings restore', () => {
   let dir: string
+
+  it('containment: os.homedir() resolves to the fake home', async () => {
+    const os = await import('os')
+    expect(os.homedir()).toBe(H.FAKE_HOME)
+  })
 
   beforeEach(async () => {
     mockGetAgent.mockReset()

@@ -539,6 +539,18 @@ describe('trdd-doctor — each rule can be made to FIRE', () => {
     expect(staleIds('execution complete — shipped.', 'DDDDDDD3')).toContain('DDDDDDD3')
   })
 
+  // TRDD-6AJ337ZA: ✅ markers are NOT a "finished" signal — open cards use them per sub-step. Each test
+  // carries its own positive control (same body + EXECUTION COMPLETE warns) so a dead helper cannot pass it.
+  it('STALE-COLUMN — "✅ DONE" at line start in an open card STATE does not warn', () => {
+    expect(staleIds('✅ DONE', 'DDDDDDD4')).not.toContain('DDDDDDD4')
+    expect(staleIds('✅ DONE\nEXECUTION COMPLETE', 'DDDDDDD6')).toContain('DDDDDDD6')
+  })
+
+  it('STALE-COLUMN — "- step 2 ✅ Done" sub-step in an open card STATE does not warn', () => {
+    expect(staleIds('- step 2 ✅ Done', 'DDDDDDD5')).not.toContain('DDDDDDD5')
+    expect(staleIds('- step 2 ✅ Done\nEXECUTION COMPLETE', 'DDDDDDD7')).toContain('DDDDDDD7')
+  })
+
   // BODY-STATE-CLAIM (3P-TRDD-10). The janitor's drift detector reported three plugin cards as
   // `status='not-started' but untouched for 35d`; two greps of `^status:` / `^column:` found
   // nothing, so the finding was called an artifact — twice, in a commit message. The value was

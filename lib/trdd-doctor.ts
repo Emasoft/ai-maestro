@@ -427,7 +427,9 @@ function offFormatDatetime(v: unknown): Date | null {
 // TRDD-4PDRRODA: RESOLVED is case-SENSITIVE — lowercase "resolved" is an ordinary verb ("HOME resolved
 // to the fake" warned on an open card); JS has no per-alternative flag, so two regexes behind one owner.
 const STATE_DONE_UPPER = /\bRESOLVED\b/
-const STATE_DONE_ANYCASE = /\b(EXECUTION COMPLETE|✅\s*(DONE|COMPLETE|SHIPPED)|DEPLOYED \+ LIVE-VERIFIED)\b/i
+// TRDD-6AJ337ZA: no ✅ alternatives. A leading \b made them unmatchable, and they were deleted
+// rather than revived because open cards use ✅ for per-item sub-steps.
+const STATE_DONE_ANYCASE = /\b(EXECUTION COMPLETE|DEPLOYED \+ LIVE-VERIFIED)\b/i
 const STATE_READS_DONE = {
   test: (text: string): boolean => STATE_DONE_UPPER.test(text) || STATE_DONE_ANYCASE.test(text),
 }

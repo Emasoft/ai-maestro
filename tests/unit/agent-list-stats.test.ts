@@ -11,4 +11,7 @@ describe('countAgentListStats (P5RB1L01)', () => {
   it('counts offline agents as offline', () => {
     expect(countAgentListStats([{ status: 'offline' }, { status: 'active' }])).toEqual({ online: 1, offline: 1 })
   })
+  it('counts a deleted agent and a missing status as neither online nor offline', () => {
+    expect(countAgentListStats([{ status: 'deleted' }, {}])).toEqual({ online: 0, offline: 0 })
+  })
 })

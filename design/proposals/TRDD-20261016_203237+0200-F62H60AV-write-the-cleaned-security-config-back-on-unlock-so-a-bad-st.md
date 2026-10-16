@@ -4,7 +4,7 @@ title: Write the cleaned security config back on unlock so a bad stored value is
 column: proposal
 status: proposed
 created: 2026-10-16T20:32:37+0200
-updated: 2026-10-16T20:35:54+0200
+updated: 2026-10-16T20:36:51+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -27,6 +27,7 @@ unlockSecurityConfig (lib/security-config.ts) decrypts the stored config, drops 
 - "Only a successful governance-password login produces one" is partly inferred. What is read: decrypt fails before clampConfig on a wrong password, and the only caller found by grep (lib, services, app, server.mjs) is route.ts:98. What is not read: where line 98 sits relative to the route's own password check. Accurate wording: a password that decrypts the config.
 - Its 2026-10-16T20:01:57 note says the card has no acceptance checklist. That became false when the checklist was added the same day.
 - Its approval-log line says the closing work was "reviewed". Only the test commit had been reviewed at that point; the closing commit was reviewed afterwards.
+- Follow-up, read 2026-10-16 (route.ts:70-99): the unlock call sits after verifyPassword succeeds and is skipped on the dev-token branch, so a fallback record is produced only by a successful governance-password login — the closed card's wording is right after all; the 'not read' caveat above is resolved.
 
 ## Proposed fix (owner decides whether to build it)
 
@@ -37,9 +38,9 @@ Write the cleaned config back once on unlock (saveSecurityConfig with the unlock
 ## Risks the build must handle
 
 - CACHE TRAP (the serious one): saveSecurityConfig ends with _cached = config. Saving the cleaned-but-unmerged config replaces the merged cache with one missing every default the file lacks, so a dropped sessionTtlDays reads as undefined and the session lifetime becomes NaN again — the original ADM0CHTJ bug, reintroduced by the repair. Saving the merged cache instead freezes today's DEFAULTS into the file. The design must state what is written and what is re-cached.
-- CONCURRENT WRITES (inferred, not read): within one process saveSecurityConfig and unlockSecurityConfig are fully synchronous (writeFileSync then renameSync), so two logins cannot interleave there. What could race: a read-modify-write with PATCH /api/settings/security if that route awaits between load and save (route not opened), or a second process sharing the config file; either could overwrite a just-saved owner change with a stale copy.
+- CONCURRENT WRITES: READ — saveSecurityConfig (writeFileSync then renameSync) and unlockSecurityConfig touch the config file synchronously, so two logins in one process cannot interleave on it (unlock's recordFallback is async but writes the ledger, not the config). INFERRED — a read-modify-write race with PATCH /api/settings/security if that route awaits between load and save (route not opened), or a second process sharing the file; either could overwrite a just-saved owner change with a stale copy.
 - FORENSIC LOSS: the ledger records the key name, never the value; overwriting the stored bad value erases the only evidence of what the tampered value was. A deliberate trade-off for the owner.
 - SILENT RIDE-ALONG: clampConfig also clamps out-of-range numbers and coerces enforceAidAssociation to a strict boolean without recording either; a write-back persists those too. The trigger must be 'a fallback was recorded', kept separate from those silent changes.
 - SCOPE GAP: the caller search covered lib, services, app and server.mjs only; whether the headless router reimplements login and also calls unlockSecurityConfig is unverified.
-- LOCKOUT: a write failure on the unlock path must not stop the owner logging in. In today's code shape a throw inside unlockSecurityConfig's try is caught and returns false, i.e. a failed login.
+- LOCKOUT / SILENT LOCK (read, app/api/auth/login/route.ts:94-99): the route calls unlockSecurityConfig only after verifyPassword succeeds and IGNORES its return value. So a throw during a write-back would be caught inside unlock and return false, the owner would still be logged in, and the security config would stay locked (isUnlocked() false, later saves throw 'Security config is locked'). The design must surface that failure, not just avoid a failed login.
 - WHY min-approval user: the objective D3 floor for this in-scope code is none; it is deliberately raised to user because approving it reverses a decision the main agent made under delegation on a security card. Not a misclassification.

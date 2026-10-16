@@ -7,7 +7,7 @@ approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-08-21T21:59:38+0200
 created: 2026-07-11T21:37:52+0200
-updated: 2026-10-07T06:25:12+0200
+updated: 2026-10-17T00:25:36+0200
 current-owner: scenario-runner
 assignee: ai-maestro-hub-session
 priority: 1
@@ -19,8 +19,16 @@ relevant-rules: []
 min-approval-requirement: manager
 external-refs: ["reports/scenarios-runner/SCEN-015_2026-07-11T18-33-14Z.report.md"]
 created-by: scenario-runner
-implementation-commits: [baec02323]
+implementation-commits: [baec02323, f4217f511, 0dc10ce25]
 ---
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
+
+- DONE: the listing reports a bare-shell agent as idle (baec02323); stats.online counts client-running agents only, via one helper lib/agent-list-stats.ts used by the server listing and the dashboard hook (f4217f511), exhaustive over AgentStatus (0dc10ce25), a new AgentStatus member fails tsc while the never default exists; nothing (no test, no tsc) fails if that default is deleted.
+- OPEN (owner): the mobile dashboard box — every onlineAgents list still filters on session status; which agents those lists show is a UX call (hiding exited agents would also hide their one-click relaunch).
+- OPEN (agent-workable): the box for the sort and AMP-directory disagreements introduced by f4217f511.
+- NOT ACTED ON: the APPROVAL-NO-TOKEN warning — needs one board-wide owner decision. current-owner still reads scenario-runner: trddgrep refused the change (identity not accepted, ai-maestro#168).
+- NEXT ACTION: the open box for the sort and AMP-directory disagreements.
 
 ## Problem
 
@@ -88,4 +96,7 @@ adds no per-render tmux cost. Depends on `getForegroundCommand` (landed this run
 - [x] Both server modes get the same status: the headless router has no separate derivation
 - [ ] The mobile dashboard still shows such an agent green — left for the owner (UI change)
 - [x] RECORD 2026-10-07 (main session): evidence for the five ticked boxes — the one-line change in services/agents-core-service.ts derives status from the paneInfo the listing already computes; that file imports no saveAgents, so the stored field is untouched; services/headless-router.ts has no own active/online derivation (grep); worker neuter reddens the new bare-shell case; main session after applying: 21 listing and reconcile test files, 466 tests green, tsc clean.
-- [ ] The listing's stats.online counter (services/agents-core-service.ts:601) counts agents whose SESSION is online, so an agent listed as idle (bare-shell pane) is still counted online. Decide whether the counter should follow the agent status; until then the count and the list disagree for that case (found by review 2026-10-07).
+- [x] The listing's stats.online counter (services/agents-core-service.ts:601) counts agents whose SESSION is online, so an agent listed as idle (bare-shell pane) is still counted online. Decide whether the counter should follow the agent status; until then the count and the list disagree for that case (found by review 2026-10-07).
+- [x] RECORD 2026-10-17 (main session, manager-tier decision): stats.online now counts agents whose client is running (status active), via one helper lib/agent-list-stats.ts used by the server listing and both hooks/useAgents.ts copies (f4217f511). INTRODUCED by this change, not pre-existing: the online-first sort (services/agents-core-service.ts:587-590) and the AMP directory online flags (services/amp-service.ts:456, :1620, :1802, :1818) still go by session, so they now disagree with the count; online + offline no longer equals total when agents are idle (the only reader of the stats fields found in app, components, hooks, lib, services and types is components/AgentList.tsx:697-708, which shows the two separately). A peer at baec02323^ counts under the old session meaning (its status was session-derived there; other old versions not checked). UNPINNED: the hooks/useAgents.ts path has no test because aggregateResults is not exported. Verified at f4217f511: vitest 2 files / 109 tests, tsc clean, eslint --quiet clean (errors only); neuter run by a worker (status !== offline counted online) reddens the new service test. See CORRECTION below.
+- [x] CORRECTION 2026-10-17 to commit f4217f511's message, the lib/agent-list-stats.ts comment and the RECORD above: (1) 'a new status value is a compile-time question' was FALSE as committed (no exhaustiveness check); made true in 0dc10ce25 with an exhaustive switch. (2) 'the server and the dashboard cannot count differently again' holds only for the stats counter: every onlineAgents list still filters on session.status === online (hooks/useAgents.ts:386, components/MobileDashboard.tsx:47-49, components/TabletDashboard.tsx:38-40; consumed by app/page.tsx, app/zoom/page.tsx, app/zoom/agent/page.tsx, app/companion/page.tsx, app/immersive/page.tsx), so those surfaces still list an exited-client agent as online — this is the open mobile box's cause. (3) the older-peer claim was measured at baec02323^ only.
+- [ ] Disagreements INTRODUCED by f4217f511, owned here so the card cannot close with them: the online-first sort (services/agents-core-service.ts:587-590) and the AMP directory online flags (services/amp-service.ts:456, :1620, :1802, :1818) still go by session status while stats.online goes by client status. Decide per surface: the sort sits beside the count and likely should follow client status; the AMP flags may legitimately mean reachable for messages (a bare-shell agent with a session still receives into its inbox), so record that meaning or fix it — do not assume either follows client status.

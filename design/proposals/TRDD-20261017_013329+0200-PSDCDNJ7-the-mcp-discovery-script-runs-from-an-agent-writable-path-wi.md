@@ -4,7 +4,7 @@ title: The MCP discovery script runs from an agent-writable path with no owner c
 column: proposal
 status: proposed
 created: 2026-10-17T01:33:29+0200
-updated: 2026-10-17T01:39:15+0200
+updated: 2026-10-17T01:41:49+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -28,7 +28,7 @@ lib/agent-exec-site-inventory.ts entry `mcp-discovery-script-source` (execClass 
 
 Agent-writable: the inventory classes this entry as class 4 (repo-tree exec); per TRDD-NB70FKKT the repo tree, scripts_dev/ included, is owned by the agent uid and so agent-writable.
 
-It also breaks a clean install (measured 2026-10-17): scripts_dev/ is gitignored (.gitignore:127) and scripts_dev/mcp_discovery.py is not tracked by git, yet two production routes execute it — app/api/settings/mcp-discover/route.ts:38 and app/api/settings/element-content/route.ts:66. On any checkout without that local file, mcp-discover answers 500 'MCP discovery script not found at scripts_dev/mcp_discovery.py'. So relocation into the tracked, reviewed tree is needed for correctness, not only for security; digest-verifying the gitignored copy would not fix this.
+It also breaks a clean install (measured 2026-10-17): scripts_dev/ is gitignored (.gitignore:127) and scripts_dev/mcp_discovery.py is not tracked by git, yet two production routes execute it — app/api/settings/mcp-discover/route.ts:38 and app/api/settings/element-content/route.ts:66. On any checkout without that local file, mcp-discover answers 500 'MCP discovery script not found at scripts_dev/mcp_discovery.py'. So relocation into the tracked tree is needed for correctness; on its own it does nothing for security (see Proposed fix), and digest-verifying the gitignored copy would not fix the clean install.
 
 ## Why it matters
 
@@ -48,3 +48,4 @@ Two steps, in order. (a) TRDD-TXVUJGWX moves the script into the tracked tree an
 
 ## Approval log
 - 2026-10-17T01:39:14+0200 — NOTE: assignee left unset; trddgrep rejects the session identity ai-maestro-hub-session (ai-maestro#168).
+- 2026-10-17T01:41:38+0200 — NOTE: TRDD-TXVUJGWX can be approved on its own; it is derived from this card only for ordering (track the script before pinning it).

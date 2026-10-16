@@ -4,7 +4,7 @@ title: Two settings routes execute an untracked gitignored script, so MCP discov
 column: proposal
 status: proposed
 created: 2026-10-17T01:38:40+0200
-updated: 2026-10-17T01:38:45+0200
+updated: 2026-10-17T01:43:19+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -38,7 +38,7 @@ Move mcp_discovery.py into the tracked tree (e.g. scripts/), point both routes a
 
 - [ ] The script is tracked by git.
 - [ ] Both routes resolve it from the tracked path.
-- [ ] A test fails if any production file references scripts_dev/ as an exec path.
+- [ ] A test resolves the script path both routes use (one shared constant) and asserts it exists and is tracked by git (git ls-files --error-unmatch). A source scan is not enough: both routes build the path with join(PROJECT_ROOT, 'scripts_dev', 'mcp_discovery.py'), which never contains the string scripts_dev/.
 - [ ] The existing route tests stay green.
 
 ## Approval log

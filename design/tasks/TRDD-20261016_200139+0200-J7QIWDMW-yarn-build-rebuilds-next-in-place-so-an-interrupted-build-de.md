@@ -4,7 +4,7 @@ title: yarn build rebuilds .next in place, so an interrupted build deletes the l
 column: todo
 status: tasked
 created: 2026-10-16T20:01:39+0200
-updated: 2026-10-16T20:01:39+0200
+updated: 2026-10-16T20:03:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -26,3 +26,9 @@ approval-datetime: 2026-10-16T20:01:39+0200
 ## Approval log
 
 - 2026-10-16T20:01:39+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Acceptance
+
+- [ ] cause established from .next/trace, shell histories, peer transcripts and pm2 logs around 10-14 01:40 and 12:41
+- [ ] an interrupted yarn build no longer deletes the live .next, proven by killing a build mid-run while the server serves
+- [ ] the start path refuses a partial build (no BUILD_ID) without a crash loop of ~1500 restarts

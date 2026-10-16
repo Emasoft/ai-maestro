@@ -4,7 +4,7 @@ title: A seven-hour production outage raised no alert in any heartbeat
 column: todo
 status: tasked
 created: 2026-10-16T20:01:45+0200
-updated: 2026-10-16T20:01:45+0200
+updated: 2026-10-16T20:03:16+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -26,3 +26,9 @@ approval-datetime: 2026-10-16T20:01:45+0200
 ## Approval log
 
 - 2026-10-16T20:01:45+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Acceptance
+
+- [ ] which repo owns the check is decided (ai-maestro or janitor), with an issue filed if janitor
+- [ ] a stopped or crash-looping server produces a drift line within one heartbeat, proven by a test that stops the server
+- [ ] liveness probes and docs use an authenticated or auth-free check on 127.0.0.1 (CLAUDE.md's 'GET /api/sessions returns the agent list' now gets 401 unauthenticated)

@@ -4,7 +4,7 @@ title: Write the cleaned security config back on unlock so a bad stored value is
 column: proposal
 status: proposed
 created: 2026-10-16T20:32:37+0200
-updated: 2026-10-16T20:34:21+0200
+updated: 2026-10-16T20:35:54+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -37,9 +37,9 @@ Write the cleaned config back once on unlock (saveSecurityConfig with the unlock
 ## Risks the build must handle
 
 - CACHE TRAP (the serious one): saveSecurityConfig ends with _cached = config. Saving the cleaned-but-unmerged config replaces the merged cache with one missing every default the file lacks, so a dropped sessionTtlDays reads as undefined and the session lifetime becomes NaN again — the original ADM0CHTJ bug, reintroduced by the repair. Saving the merged cache instead freezes today's DEFAULTS into the file. The design must state what is written and what is re-cached.
-- CONCURRENT WRITES: the temp path is CONFIG_PATH.tmp.<pid> and nothing holds a lock, so two logins in one process, or a login racing PATCH /api/settings/security, can write the same temp file; losing the race can silently replace a just-saved owner change with the unlock's stale copy.
+- CONCURRENT WRITES (inferred, not read): within one process saveSecurityConfig and unlockSecurityConfig are fully synchronous (writeFileSync then renameSync), so two logins cannot interleave there. What could race: a read-modify-write with PATCH /api/settings/security if that route awaits between load and save (route not opened), or a second process sharing the config file; either could overwrite a just-saved owner change with a stale copy.
 - FORENSIC LOSS: the ledger records the key name, never the value; overwriting the stored bad value erases the only evidence of what the tampered value was. A deliberate trade-off for the owner.
 - SILENT RIDE-ALONG: clampConfig also clamps out-of-range numbers and coerces enforceAidAssociation to a strict boolean without recording either; a write-back persists those too. The trigger must be 'a fallback was recorded', kept separate from those silent changes.
 - SCOPE GAP: the caller search covered lib, services, app and server.mjs only; whether the headless router reimplements login and also calls unlockSecurityConfig is unverified.
-- LOCKOUT: a write failure on the unlock path must not stop the owner logging in.
+- LOCKOUT: a write failure on the unlock path must not stop the owner logging in. In today's code shape a throw inside unlockSecurityConfig's try is caught and returns false, i.e. a failed login.
 - WHY min-approval user: the objective D3 floor for this in-scope code is none; it is deliberately raised to user because approving it reverses a decision the main agent made under delegation on a security card. Not a misclassification.

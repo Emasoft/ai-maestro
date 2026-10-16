@@ -1,10 +1,10 @@
 ---
 trdd-id: 6AJ337ZA
 title: STALE-COLUMN check-mark emoji alternatives can never match
-column: todo
-status: tasked
+column: complete
+status: archived
 created: 2026-10-16T17:43:06+0200
-updated: 2026-10-16T19:17:27+0200
+updated: 2026-10-16T19:24:33+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-16T17:43:06+0200
+implementation-commits: [3e7e2749a]
 ---
 
 # STALE-COLUMN check-mark emoji alternatives can never match
@@ -44,3 +45,4 @@ Found while implementing TRDD-4PDRRODA; recorded as its own card because 4PDRROD
 ## Approval log
 
 - 2026-10-16T17:43:06+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-16T19:24:33+0200 — COMPLETE by main-agent@ai-maestro. fix landed in 3e7e2749a; all acceptance boxes checked; delete decision recorded in Notes.

@@ -2,7 +2,7 @@
 name: agent-claims-the-api-was-never-delivered
 description: "a capability is reported MISSING (an agent says 'the verbs were never delivered', or an issue asks to build X) / why does a feature that is fully built look absent / the API 403s or 401s but the endpoint exists / a config toggle was never decided so the feature is dark — five times now it already existed: absent, unannounced, unauthorized, or BUILT AND SWITCHED OFF. Look before you build."
 ocd: 2026-07-14
-lmd: 2026-09-26
+lmd: 2026-10-16
 metadata:
   node_type: memory
   type: project
@@ -87,6 +87,11 @@ world moves under it. It decays silently, because nobody re-runs a test they alr
 The first must be re-checked; the second must never be "unblocked" by a future session
 trying to be helpful. Same marker, opposite meanings — so state the design intent in prose
 rather than tagging it with a marker that invites removal.
+
+
+## See also
+
+- [[agent-control-monitor-api]]
 
 ## Notes and lessons learned
 

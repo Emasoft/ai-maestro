@@ -2,7 +2,7 @@
 name: memory-scope-leak
 description: "the janitor's memory-scope-leak detector flagged PROJECT pages for machine-host or PII — is this finding real or a false positive / what must I check before demoting a memory page to LOCAL / a detector says my PROJECT memory page carries machine-private data / does the machine-host rule fire on myteam.local or default.local scope placeholders / does pii:us_passport match a governance verdict id like G20260731 / can settings.local.json as a filename trip the leak detector / will demoting a correct PROJECT page remove shared knowledge from the pushed corpus / where does machine-private project memory belong / how do I verify a memory-scope-leak finding before acting / the janitor surfaced a scope-leak candidate on this page / is the memory-scope-leak detector's demote-to-LOCAL prescription safe to follow blindly / what is a shape match versus a meaning match in the leak detector / why does the janitor only surface leaks and never edit pages / RULE 0 for memory pages / what does re-running the scope-leak detector do to the proposal file / did the detector output change again / why is custom-server-and-websocket-pty flagged machine-host / which pages are the leak candidates in the current output / did the maint-staging row vanish from the leak list again / why did the haephestos-creation-helper and settings-file-watcher rows disappear from the leak list"
 ocd: 2026-09-25
-lmd: 2026-10-04
+lmd: 2026-10-16
 publish-globally: false
 metadata:
   node_type: memory
@@ -79,6 +79,7 @@ existed only mid-pass, before the detector re-ran). Rows are per-run snapshots.
 ## See also
 
 - [[public-repo-personal-data]]
+- [[ai-maestro-overview]]
 
 ## Superseded
 

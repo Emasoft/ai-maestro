@@ -2,7 +2,7 @@
 name: ai-maestro-overview
 description: "the project's front door — what AI Maestro is, how its parts fit together, and which page owns each subject / where do I start when I do not know which page to read / what is the entry point to the ai-maestro wiki / project map and topic index"
 ocd: 2026-08-02
-lmd: 2026-09-26
+lmd: 2026-10-16
 metadata:
   node_type: memory
   type: reference
@@ -142,6 +142,11 @@ exist ONLY there.
 - **`token-optimization`** — Why a UI scenario run could cost 130M+ tokens and how to keep token usage low: the 8 mandatory token-saving…
 
 <!-- WIKIMEM-INDEX-END -->
+
+
+## See also
+
+- [[memory-scope-leak]]
 
 ## Notes and lessons learned
 

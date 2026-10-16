@@ -2,7 +2,7 @@
 name: agent-control-monitor-api
 description: "how does the janitor / a governance agent CONTROL or MONITOR another agent's Claude Code terminal — inject a command like /compact or /reload-plugins, read+answer an AskQuestion or permission menu, watch agent state (idle/busy/permission/hibernated), QUEUE a command until the agent is next idle/online, read an agent's full config (launch args / teams / github repo / docker clone / pending tasks), drive the terminal HTML side panel, or search/read/edit/approve/promote/archive a TRDD or kanban task — the API endpoints + the permanent aimaestro-*/amp-* script layer"
 ocd: 2026-07-09
-lmd: 2026-09-13
+lmd: 2026-10-16
 metadata:
   node_type: memory
   type: project
@@ -164,6 +164,11 @@ build epic + gap analysis: `design/tasks/TRDD-…-SCLSRS6E-janitor-control-monit
 - HTML panel content must obey the no-nested-scrollbars rule (sandboxed iframe, let the page expand).
 - See also [[marketplace-plugin-registration]] (dev-browser cross-marketplace dependency shape) and
   [[session-control-subagent-gate]] (the idle/subagent safety gate the queue reuses).
+
+
+## See also
+
+- [[agent-claims-the-api-was-never-delivered]]
 
 ## Notes and lessons learned
 

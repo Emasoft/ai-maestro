@@ -642,6 +642,7 @@ sys.exit(os.waitstatus_to_exitcode(st))
 
   // Empty password (agent path: AID_AUTH set, no --password): printf '' | jq -Rsc yields "" so `$p != ""` is false and
   // there is NO password key, byte-identical to the old `--arg p ""` output. One case per converted subcommand.
+  // These pin byte-identity of the body on the agent path (empty password -> no password key), not the argv change: they pass on the old --arg code too. Keep them: they guard jq's empty-input behaviour.
   const EMPTY_CASES: Array<[string, string[], unknown]> = [
     ['approve', ['approve', 'REQ1', '--approver', 'A1'], { approverAgentId: 'A1' }],
     ['reject', ['reject', 'REQ1', '--rejector', 'R1', '--reason', 'nope'], { rejectorAgentId: 'R1', reason: 'nope' }],

@@ -45,8 +45,7 @@ else
     echo "Error: cannot locate shell-helpers/common.sh (needed for API auth)" >&2
     exit 2
 fi
-_KANBAN_AUTH=()
-get_auth_args _KANBAN_AUTH
+# TRDD-ZD9R8LEF: API calls below go through `_aim_curl` (credential rendered into a curl config over a pipe, body on stdin), never auth args or -d on curl argv.
 
 # =============================================================================
 # Arguments
@@ -123,7 +122,7 @@ if [ -z "$TEAM_ID" ]; then
     fi
 
     if [ -n "$AGENT_UUID" ]; then
-        TEAM_ID=$(curl -sf ${_KANBAN_AUTH[@]+"${_KANBAN_AUTH[@]}"} "$API/api/agents/$AGENT_UUID" 2>/dev/null | jq -r '.agent.teamId // empty' 2>/dev/null) || true
+        TEAM_ID=$(_aim_curl -sf "$API/api/agents/$AGENT_UUID" 2>/dev/null | jq -r '.agent.teamId // empty' 2>/dev/null) || true
     fi
 
     if [ -z "$TEAM_ID" ]; then
@@ -140,7 +139,7 @@ fi
 # server (curl exit 7) killed it HERE and the "❌ Failed to archive task" branch below never
 # ran — a bare exit 7 with no diagnostic. curl still writes `000` through `-w`, so that
 # branch now reports honestly. Guard only: the branch already ends in `exit 1`.
-RESPONSE=$(curl -s -w "\n%{http_code}" --connect-timeout 5 --max-time 15 ${_KANBAN_AUTH[@]+"${_KANBAN_AUTH[@]}"} \
+RESPONSE=$(_aim_curl -s -w "\n%{http_code}" --connect-timeout 5 --max-time 15 \
     -X DELETE "$API/api/teams/$TEAM_ID/tasks/$TASK_ID") || true
 
 HTTP_CODE=$(echo "$RESPONSE" | tail -n1)

@@ -101,12 +101,11 @@ _read_api() {
     local method="$1" path="$2"
     local base
     base="$(get_api_base)"
-    local -a auth_args=()
-    get_auth_args auth_args
+    # TRDD-ZD9R8LEF: credential goes off curl argv (config pipe).
 
     local resp code out
-    resp="$(curl -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
-        "${auth_args[@]+"${auth_args[@]}"}" "${base}${path}")" || {
+    resp="$(_aim_curl -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
+        "${base}${path}")" || {
         echo "Error: request to ${path} failed (network)" >&2; return 1; }
 
     code="$(printf '%s' "$resp" | tail -n1)"

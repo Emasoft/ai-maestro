@@ -50,22 +50,16 @@ _api() {
     local method="$1" path="$2" body="${3:-}"
     local base
     base="$(get_api_base)"
-    local -a auth_args=()
-    get_auth_args auth_args
-    local -a sudo_args=()
-    if [ -n "${AIMAESTRO_SUDO_TOKEN:-}" ]; then
-        sudo_args=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
-    fi
 
+    # TRDD-ZD9R8LEF: credential and body go off curl argv (config pipe / stdin); --sudo is opt-in per call.
     local resp code out
     if [ -n "$body" ]; then
-        resp="$(curl -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
-            "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" \
-            -H "Content-Type: application/json" -d "$body" "${base}${path}")" || {
+        resp="$(printf '%s' "$body" | _aim_curl --sudo -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
+            -H "Content-Type: application/json" --data-binary @- "${base}${path}")" || {
             echo "Error: request to ${path} failed (network)" >&2; return 1; }
     else
-        resp="$(curl -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
-            "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" "${base}${path}")" || {
+        resp="$(_aim_curl --sudo -s -w $'\n%{http_code}' --max-time 30 -X "$method" \
+            "${base}${path}")" || {
             echo "Error: request to ${path} failed (network)" >&2; return 1; }
     fi
 

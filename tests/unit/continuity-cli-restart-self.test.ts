@@ -57,18 +57,27 @@ beforeAll(() => {
   // property the third test relies on. The fake response is a body line plus `200`,
   // matching `-w '\n%{http_code}'`, so the parse below the call sees a real status.
   //
-  // curl's argv: `-s -w <fmt> --max-time 30 -X <METHOD> [auth/sudo -H …] [-H … -d <BODY>] <URL>`.
-  // The URL is the LAST arg; METHOD follows -X; BODY follows -d. Nothing else is parsed.
+  // Since TRDD-ZD9R8LEF the script no longer calls curl directly: `_api` goes through the
+  // common.sh wrapper `_aim_curl [--sudo] <curl args>`, which keeps credentials and the body
+  // off curl's argv. The body now arrives on STDIN (`--data-binary @-`), not as `-d <BODY>`.
+  // The real wrapper lives in common.sh, which this fixture replaces, so `_aim_curl` is stubbed
+  // here with the same interface (optional leading --sudo, then curl's args) and delegates to
+  // the `curl` shadow below.
+  //
+  // curl's argv: `-s -w <fmt> --max-time 30 -X <METHOD> [-H …] [--data-binary @-] <URL>`.
+  // The URL is the LAST arg; METHOD follows -X; BODY is read from stdin when `--data-binary`
+  // is followed by `@-` (a `-d <BODY>` is still understood). Nothing else is parsed.
   writeFileSync(
     join(dir, 'shell-helpers', 'common.sh'),
     [
       'check_jq() { return 0; }',
       'get_api_base() { printf "%s" "http://stub"; }',
       'get_auth_args() { eval "$1=()"; }',
+      '_aim_curl() { [ "${1:-}" = "--sudo" ] && shift; curl "$@"; }',
       'curl() {',
       '  local method="" body="" url="" prev=""',
       '  for a in "$@"; do',
-      '    case "$prev" in -X) method="$a";; -d) body="$a";; esac',
+      '    case "$prev" in -X) method="$a";; -d) body="$a";; --data-binary) [ "$a" = "@-" ] && body="$(cat)";; esac',
       '    prev="$a"; url="$a"',
       '  done',
       '  printf "API %s %s %s\\n" "$method" "${url#http://stub}" "${body:-}"',

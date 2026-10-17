@@ -61,9 +61,9 @@ check_jq || exit 1
 _resolve_agent_by_cwd() {
     local cwd="$1"
     local base; base="$(get_api_base)"
-    local -a auth_args=(); get_auth_args auth_args
     local resp
-    resp="$(curl -s --max-time 5 "${auth_args[@]+"${auth_args[@]}"}" "${base}/api/agents" 2>/dev/null)" || return 1
+    # TRDD-ZD9R8LEF: _aim_curl carries the credential off curl argv (config pipe).
+    resp="$(_aim_curl -s --max-time 5 "${base}/api/agents" 2>/dev/null)" || return 1
     printf '%s' "$resp" | jq -c --arg cwd "$cwd" '
         (.agents // []) | map(
             (((.workingDirectory // .session.workingDirectory) // "")) as $wd
@@ -75,11 +75,9 @@ _resolve_agent_by_cwd() {
 _post() {
     local path="$1" body="$2"
     local base; base="$(get_api_base)"
-    local -a auth_args=(); get_auth_args auth_args
-    local -a sudo_args=()
-    [ -n "${AIMAESTRO_SUDO_TOKEN:-}" ] && sudo_args=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
-    curl -s --max-time 10 -X POST "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" \
-        -H "Content-Type: application/json" -d "$body" "${base}${path}"
+    # TRDD-ZD9R8LEF: credential and body go off curl argv (config pipe / stdin); --sudo is opt-in.
+    printf '%s' "$body" | _aim_curl --sudo -s --max-time 10 -X POST \
+        -H "Content-Type: application/json" --data-binary @- "${base}${path}"
 }
 
 show_help() {
@@ -189,10 +187,10 @@ cmd_check_messages() {
     local aid; aid="$(printf '%s' "$agent" | jq -r '.id // empty')"
     [ -z "$aid" ] && { echo "Error: resolved agent has no id" >&2; return 1; }
     local base; base="$(get_api_base)"
-    local -a auth_args=(); get_auth_args auth_args
     local enc; enc="$(printf '%s' "$aid" | jq -sRr @uri)"
     local resp
-    resp="$(curl -s --max-time 10 "${auth_args[@]+"${auth_args[@]}"}" "${base}/api/messages?agent=${enc}&box=inbox&status=unread" 2>/dev/null)" || true
+    # TRDD-ZD9R8LEF: _aim_curl carries the credential off curl argv (config pipe).
+    resp="$(_aim_curl -s --max-time 10 "${base}/api/messages?agent=${enc}&box=inbox&status=unread" 2>/dev/null)" || true
     if [ "$json" = true ]; then
         printf '%s\n' "${resp:-[]}"
     else

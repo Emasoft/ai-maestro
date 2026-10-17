@@ -45,7 +45,7 @@ for a in "$@"; do
   prev="$a"
 done
 if [ ! -t 0 ]; then cat > "$out/stdin.txt"; fi
-printf '{}\\n200'
+if [ -n "\${FAKE_CURL_OUT:-}" ]; then printf '%s' "$FAKE_CURL_OUT"; else printf '{}\\n200'; fi
 exit "\${FAKE_CURL_RC:-0}"
 `)
   chmodSync(fake, 0o755)
@@ -98,8 +98,11 @@ const nonComment = (file: string) =>
   readFileSync(file, 'utf8').split('\n').filter(l => !/^\s*#/.test(l))
 // (r) also matches sudo arrays: a sudo header array splatted onto curl would leak the same way.
 const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
-// Measured 2026-10-17 over scripts/*.sh (common.sh excluded): the other scripts still splat.
-const OTHER_SCRIPTS_CEILING = 67
+// Measured 2026-10-17 over scripts/*.sh (common.sh excluded) after TRDD-ZD9R8LEF increment 2 (was 67).
+// All 35 remaining lines are NON-leaking: 33 in the agent-*.sh family expand an array filled by _build_auth_args,
+// which holds only `-K <file>` (a path, not the credential), and 2 in aimaestro-teams.sh pass it to
+// `-K <(_curl_cfg_lines ...)`. Do not migrate them to shrink this number; the ratchet only stops new splats.
+const OTHER_SCRIPTS_CEILING = 35
 
 describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
   it('(a) bearer with quote and backslash: not in argv, escaped in the config', () => {
@@ -273,6 +276,122 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
 })
 const rd = (f: string) => readFileSync(path.join(work, f), 'utf8')
 
+// TRDD-ZD9R8LEF increment 2 — the migrated CLIs themselves, DRIVEN against the fake curl (no live
+// server): the credential, the sudo token and every request body must be absent from curl's argv.
+const BEARER_S = 'BEARER-zd9r8lef-cli-sentinel'
+const SUDO_S = 'SUDO-zd9r8lef-cli-sentinel'
+const BODY_S = 'BODY-zd9r8lef-cli-sentinel'
+const AGENT_UUID = '11111111-2222-3333-4444-555555555555'
+const AGENTS_JSON = '{"agents":[{"id":"a1","name":"agt","workingDirectory":"/w"}]}'
+const SCRIPTS_DIR = path.join(REPO, 'scripts')
+
+interface Driver { script: string; args: string[]; env?: Record<string, string>; body?: unknown }
+// One real subcommand per sudo-carrying CLI that reaches its migrated call without a live server.
+// `body` = the exact JSON the script must hand curl on stdin (only where it carries BODY_S).
+// The sudo header is asserted on EVERY driver, GET paths included (continuity restart-self is POST; panel status,
+// session slash-keys and trdd read are GET). That is the CURRENT behaviour these _api functions inherited from their
+// old sudo_args (sudo attached to every call), not a requirement: a one-shot token spent on a read is a known
+// follow-up on TRDD-ZD9R8LEF. A later fix that sends sudo only on writes should change this test, not be blocked by it.
+const SUDO_DRIVERS: Driver[] = [
+  { script: 'aimaestro-continuity.sh', args: ['restart-self'] },
+  { script: 'aimaestro-governance.sh', args: ['approve', 'REQ1', '--password', BODY_S], body: { password: BODY_S } },
+  { script: 'aimaestro-groups.sh', args: ['create', '--name', BODY_S], body: { name: BODY_S } },
+  { script: 'aimaestro-panel.sh', args: ['status', AGENT_UUID] },
+  { script: 'aimaestro-session.sh', args: ['slash-keys'] },
+  { script: 'aimaestro-trdd.sh', args: ['read', 'ABCD1234'] },
+  // hook: the first curl resolves cwd -> agent (served from FAKE_CURL_OUT), the LAST one is _post.
+  { script: 'aimaestro-hook.sh', args: ['notify', '--cwd', '/w', '--message', BODY_S],
+    env: { FAKE_CURL_OUT: AGENTS_JSON }, body: { command: BODY_S, requireIdle: false, addNewline: true } },
+]
+// Every script migrated by TRDD-ZD9R8LEF increment 2 (B + C).
+const MIGRATED = [
+  ...['continuity', 'governance', 'groups', 'hook', 'message', 'panel', 'portfolio', 'session', 'statusline', 'trdd']
+    .map(n => `aimaestro-${n}.sh`),
+  ...['archive', 'create-task', 'edit', 'get', 'list', 'move'].map(n => `amp-kanban-${n}.sh`),
+]
+
+function runScript(shell: string, d: Driver) {
+  for (const f of CASE_FILES) rmSync(path.join(work, f), { force: true })
+  const home = mkdtempSync(path.join(work, 'home-'))
+  const base: NodeJS.ProcessEnv = { ...process.env }
+  for (const k of ['AIMAESTRO_SESSION_FILE', 'FAKE_CURL_RC', 'FAKE_CURL_OUT']) delete base[k]
+  const r = spawnSync(shell, [path.join(SCRIPTS_DIR, d.script), ...d.args], {
+    encoding: 'utf8',
+    timeout: 20_000,
+    env: {
+      ...base, PATH: `${bin}:${process.env.PATH}`, TMPDIR: work, HOME: home,
+      AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AID_AUTH: BEARER_S, AIMAESTRO_SUDO_TOKEN: SUDO_S,
+      AIMAESTRO_SESSION: '', ...d.env,
+    },
+    input: '',
+  })
+  return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' }
+}
+
+describe('migrated CLIs keep credentials and bodies off curl argv (TRDD-ZD9R8LEF increment 2)', () => {
+  it('(s) the 7 sudo CLIs: bearer and sudo token are in the curl config, in neither argv', () => {
+    for (const shell of SHELLS) {
+      for (const d of SUDO_DRIVERS) {
+        const label = `${shell} ${d.script}`
+        const r = runScript(shell, d)
+        expect(r.status, `${label}: ${r.stderr}`).toBe(0)
+        // The migrated call was reached (the fake curl ran) — otherwise the absences below are vacuous.
+        expect(exists('argv.txt'), label).toBe(true)
+        const argv = rd('argv.txt')
+        expect(argv, label).not.toContain(BEARER_S)
+        expect(argv, label).not.toContain(SUDO_S)
+        expect(argv, label).not.toContain('--sudo')
+        expect(rd('config.txt'), label).toContain(`header = "Authorization: Bearer ${BEARER_S}"`)
+        expect(rd('config.txt'), label).toContain(`header = "X-Sudo-Token: ${SUDO_S}"`)
+      }
+    }
+  })
+
+  it('(s2) static: every sudo CLI passes --sudo on exactly the calls that used to carry sudo_args', () => {
+    for (const n of ['continuity', 'governance', 'groups', 'panel', 'session', 'trdd']) {
+      const calls = nonComment(path.join(SCRIPTS_DIR, `aimaestro-${n}.sh`)).filter(l => /\b_aim_curl\b/.test(l))
+      expect(calls.length, n).toBeGreaterThanOrEqual(2)
+      for (const l of calls) expect(l, n).toMatch(/_aim_curl --sudo /)
+    }
+    // hook: only _post (POST) carried sudo_args; the two GET calls never did.
+    const hook = nonComment(path.join(SCRIPTS_DIR, 'aimaestro-hook.sh')).filter(l => /\b_aim_curl\b/.test(l))
+    expect(hook).toHaveLength(3)
+    expect(hook.filter(l => /_aim_curl --sudo /.test(l))).toHaveLength(1)
+    expect(hook.filter(l => /_aim_curl --sudo /.test(l))[0]).toMatch(/-X POST/)
+  })
+
+  it('(t) request bodies (governance password, group name, hook message) reach curl on stdin, never argv', () => {
+    for (const shell of SHELLS) {
+      for (const d of SUDO_DRIVERS.filter(x => x.body !== undefined)) {
+        const label = `${shell} ${d.script}`
+        const r = runScript(shell, d)
+        expect(r.status, `${label}: ${r.stderr}`).toBe(0)
+        expect(exists('argv.txt'), label).toBe(true)
+        expect(rd('argv.txt'), label).not.toContain(BODY_S)
+        expect(rd('argv.txt'), label).toContain('--data-binary')
+        expect(JSON.parse(rd('stdin.txt')), label).toEqual(d.body)
+      }
+    }
+  })
+
+  it('(u) no migrated script still builds or splats an auth/sudo array', () => {
+    for (const n of MIGRATED) {
+      const lines = nonComment(path.join(SCRIPTS_DIR, n))
+      expect(lines.filter(l => AUTH_SPLAT.test(l)), n).toEqual([])
+      expect(lines.filter(l => /\bget_auth_args\b/.test(l)), n).toEqual([])
+    }
+  })
+
+  it('(u2) positive control — the splat matcher sees the pre-change shapes and ignores comments', () => {
+    const pre = [
+      'resp="$(curl -s "${auth_args[@]+"${auth_args[@]}"}" "${base}/api/agents")"',
+      '    curl -s -X POST "${sudo_args[@]+"${sudo_args[@]}"}" "${base}${path}"',
+      'curl -s ${_KANBAN_AUTH[@]+"${_KANBAN_AUTH[@]}"} "$API/api/x"',
+    ]
+    expect(pre.filter(l => AUTH_SPLAT.test(l))).toHaveLength(3)
+    expect(['# curl "${auth_args[@]}"'].filter(l => !/^\s*#/.test(l) && AUTH_SPLAT.test(l))).toEqual([])
+  })
+})
 describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
   it('aimaestro-teams.sh _api: bearer, sudo token and body password are not in argv', () => {
     const r = run(

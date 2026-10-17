@@ -4,7 +4,7 @@ status: tasked
 title: Full mode has no semantic credential gate while headless closed the same hole for all its handlers
 column: dev
 created: 2026-09-04T13:44:10+0200
-updated: 2026-10-17T07:20:19+0200
+updated: 2026-10-17T07:22:48+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -14,7 +14,7 @@ severity: medium
 effort: medium
 min-approval-requirement: manager
 labels: [security, auth, two-server-modes, carved-from-dqvpodkw]
-implementation-commits: [c8af19db2, 5baa5b98d, 137a4167d]
+implementation-commits: [c8af19db2, 5baa5b98d, 137a4167d, 2b37ee974]
 ---
 
 # Full mode has no semantic credential gate while headless closed the same hole for all its handlers
@@ -24,7 +24,7 @@ implementation-commits: [c8af19db2, 5baa5b98d, 137a4167d]
 - The Approval-log entry "DESIGN FINDINGS" (verdict: no runtime gate in full mode) is WITHDRAWN; the narrowed version is under Design notes at the bottom.
 - Option A (gate in server.mjs) is NOT SHOWN SAFE: a second module graph duplicates the token/key caches and the in-process lock (lib/file-lock.ts:53-55, module-level Map/Set, measured), and probably lib/security-config, which is unlocked only at login (TRDD-ADM0CHTJ; its module-state storage was not re-read). Needs an audit of every module the validator reaches before it can be considered.
 - OPEN, and taken to the USER (four review rounds; a middleware-on-every-request security change should not rest on self-approval at manager tier): (B) a ratchet test that every app/api route handler authenticates or is allowlisted with a reason; (C) middleware fetches an internal validation route served by the Next graph — but that route recurses through the /api matcher, is a new credential oracle (loopback trust does not protect it: the middleware call itself arrives from loopback), must forward Authorization/Cookie/X-Agent-Id and the /api/v1/route peer exemption, and fails every /api request when it fails; its revocation latency is the same cache-bound latency as a handler check, not exact. Not considered yet: (D) gate only credential types safe from a second graph, after an audit; (E) a shared route wrapper enforced by the ratchet test.
-- Box 1 is DONE (2026-10-17): both routes call enforceSystemOwner (response in c8af19db2, toml-preview in 5baa5b98d, which also refuses an unset HOME instead of falling back to /tmp/); each has a full-mode test (137a4167d for response; neuter re-run by the orchestrator: both refusal cases red, positive control green). The gate uses the sync authenticateFromRequest, not authenticateFromRequestAsync as first planned; for these owner-only routes that is INFERRED harmless, because an IBCT (eyJ) bearer is an agent credential and is refused either way, so a mishandled one fails closed. Box 4 (IBCT validation) still concerns the class-wide gate, not these two routes.
+- Box 1 is DONE (2026-10-17): both routes call enforceSystemOwner (response in c8af19db2, toml-preview in 5baa5b98d, which also refuses an unset HOME instead of falling back to /tmp/); each has a full-mode test (137a4167d for response; neuter re-run by the orchestrator: both refusal cases red, positive control green). The gate uses the sync authenticateFromRequest, not authenticateFromRequestAsync as first planned; MEASURED on response ((2b37ee974)): an unsigned eyJ bearer gets 401 "Invalid or expired API key" from the sync path and never reaches the handler, so it fails closed; toml-preview calls the same enforceSystemOwner but has no IBCT case of its own. Box 4 (IBCT validation) still concerns the class-wide gate, not these two routes.
 - Owed under any option: diff the middleware.ts whitelist against HEADLESS_AUTH_WHITELIST. Measured: every full-mode launch path (yarn dev, yarn start, start-with-ssh.sh) runs tsx server.mjs.
 
 ## Problem — the two modes disagree about what a bearer proves

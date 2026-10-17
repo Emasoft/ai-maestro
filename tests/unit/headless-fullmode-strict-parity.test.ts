@@ -415,6 +415,44 @@ describe('6b — delegated strict routes: same decision in both modes', () => {
   }
 })
 
+/**
+ * TRDD-0SRD09AX — DELETE /api/agents/[id]/session?deleteAgent=true. Headless delegates this hard agent delete to the
+ * full-mode handler (requireSudoToken + the DeleteAgent pipeline); the session-only path (rows 9) stays in-table, so this key is NOT
+ * in FULLY_DELEGATED_STRICT_KEYS. The row is kept out of ROWS so the 18-route/20-row pins above keep describing the non-delegated table.
+ * DeleteAgent is mocked at the module boundary and records 'DeleteAgent', which is the proof the query reached the pipeline.
+ */
+const OTHER_MEMBER_ID = '88888888-8888-4888-8888-888888888888'
+const DELETE_AGENT_ROW: Row = { id: 200, method: 'DELETE', template: '/api/agents/[id]/session', url: `${A}/session?deleteAgent=true`, mod: 'agents/[id]/session/route', params: { id: MEMBER_ID } }
+const DELETE_AGENT_CALLERS: Caller[] = [
+  CALLERS[0], CALLERS[1], CALLERS[2], CALLERS[3], CALLERS[6],
+  { name: 'MEMBER(other)', who: { agentId: OTHER_MEMBER_ID, governanceTitle: 'member' }, sudo: false },
+]
+describe('0SRD09AX — ?deleteAgent=true on the session route: same decision in both modes', () => {
+  for (const c of DELETE_AGENT_CALLERS) {
+    it(`DELETE /api/agents/[id]/session?deleteAgent=true as ${c.name}: SAME`, async () => {
+      const { full, headless } = await observe(DELETE_AGENT_ROW, c)
+      expect(headless.decision, `full=${full.status} ${full.error} | headless=${headless.status} ${headless.error}`).toBe(full.decision)
+    })
+  }
+})
+describe('0SRD09AX — ?deleteAgent=true reaches the DeleteAgent pipeline, not the session path', () => {
+  it('every caller whose auth passes reaches the DeleteAgent pipeline in BOTH modes (a dropped deleteAgent query would run the session path and never call it)', async () => {
+    for (const c of [CALLERS[0], CALLERS[2], CALLERS[3]]) {
+      m.calls.length = 0
+      const h = await runHeadless(DELETE_AGENT_ROW, c)
+      const headlessCalls = [...m.calls]
+      m.calls.length = 0
+      const f = await runFull(DELETE_AGENT_ROW, c)
+      expect({ caller: c.name, headless: h.decision, headlessCalls, full: f.decision, fullCalls: [...m.calls] })
+        .toEqual({ caller: c.name, headless: 'passed', headlessCalls: ['DeleteAgent'], full: 'passed', fullCalls: ['DeleteAgent'] })
+    }
+  })
+  it('owner without a sudo token is refused sudo_required before the pipeline in headless, as in full mode', async () => {
+    m.calls.length = 0
+    const h = await runHeadless(DELETE_AGENT_ROW, CALLERS[1])
+    expect({ status: h.status, error: h.error, calls: [...m.calls] }).toEqual({ status: 403, error: 'sudo_required', calls: [] })
+  })
+})
 /** Strict registry routes headless does NOT serve (falls through to 404). A newly served one must be reviewed, so the list is pinned. */
 export const EXPECTED_UNSERVED_STRICT_ROUTES: string[] = [
   'DELETE /api/auth/dev-token', 'DELETE /api/governance/email', 'DELETE /api/governance/maestro-delegate', 'DELETE /api/settings/marketplaces',

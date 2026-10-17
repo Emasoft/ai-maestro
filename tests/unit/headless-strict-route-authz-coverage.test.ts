@@ -365,8 +365,8 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
     // _comment for the disclosed, deliberately out-of-scope gap.
     expect(neither).toEqual([
       // TRDD-BZW1QAZ5 / TRDD-A50RC5G8: 'DELETE_/api/agents/[id]' left this list — a HARD delete is now delegated
+      // TRDD-0SRD09AX: 'DELETE_/api/agents/[id]/session' also left this list — `?deleteAgent=true` is delegated; pinned in the breakdown below.
       // (needs a sudo token); soft delete stays on the in-table path. It is pinned in the delegated breakdown below.
-      'DELETE_/api/agents/[id]/session',
       'DELETE_/api/sessions/[id]',
       'DELETE_/api/teams/[id]',
       'DELETE_/api/teams/[id]/orchestrator',
@@ -406,6 +406,8 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
     expect(breakdown).toEqual([
       // Hard delete only is delegated (requireSudoToken); soft delete stays in-table (TRDD-BZW1QAZ5 / TRDD-A50RC5G8).
       'DELETE_/api/agents/[id] -> app/api/agents/[id]/route [requireSudoToken]',
+      // TRDD-0SRD09AX: only `?deleteAgent=true` is delegated (requireSudoToken + the DeleteAgent pipeline); session-only stays in-table.
+      'DELETE_/api/agents/[id]/session -> app/api/agents/[id]/session/route [requireSudoToken]',
       // TRDD-HGE9T6VT increment A: read from the DELEGATED_STRICT_ROUTES table (matchRoute consults it before the `routes` array;
       // the in-array cemetery entry is dead code), so the key moved here from the NEITHER list above.
       'DELETE_/api/agents/cemetery -> app/api/agents/cemetery/route [requireSudoToken]',

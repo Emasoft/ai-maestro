@@ -1431,6 +1431,19 @@ const routes: Route[] = [
     }, buildAuthContext(auth)))
   }},
   { method: 'DELETE', pattern: /^\/api\/agents\/([^/]+)\/session$/, paramNames: ['id'], handler: async (req, res, params, query) => {
+    // API2-CRIT-02 / TRDD-0SRD09AX: `?deleteAgent=true` is a HARD agent delete. Full mode answers it with requireSudoToken +
+    // the DeleteAgent all-in-one pipeline (hard-delete reserved to the owner, TRDD-A50RC5G8). Headless used to fall through
+    // to unlinkOrDeleteAgentSession -> plain deleteAgent(agentId, true), which let a MANAGER, an own-team COS and the owner
+    // WITHOUT a sudo token hard-delete where full mode refuses, and skipped team/token/AMP cleanup and rollback. Forward to
+    // the SAME handler full mode runs (credentials + X-Sudo-Token carried by delegateNextRoute), predicate identical to the
+    // twin's exact `=== 'true'`. Session-only requests keep the in-table path below, so this key stays OUT of
+    // FULLY_DELEGATED_STRICT_KEYS (the central gate must keep judging delete-session for them).
+    if (query.deleteAgent === 'true') {
+      const mod = await import('@/app/api/agents/[id]/session/route')
+      await delegateNextRoute(req, res, mod.DELETE as NextRouteHandler,
+        `/api/agents/${params.id}/session`, { method: 'DELETE', params: { id: params.id }, withBody: false })
+      return
+    }
     // SVC2-CRIT-02 fix (2026-05-06): authenticate before killing/unlinking
     // sessions or deleting agents.
     const auth = authenticateAgent(getHeader(req, 'Authorization'), getHeader(req, 'X-Agent-Id'), getHeader(req, 'Cookie'))

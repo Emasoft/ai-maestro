@@ -228,6 +228,7 @@ lookup_agent_by_session() {
     api_url=$(get_api_base)
 
     local response
+    # SCEN-022 BUG-001 fix (P0), extended for #55: agent -> bearer, human -> cookie (one resolution order: get_auth_args via _aim_curl).
     # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
     response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents")
 
@@ -273,6 +274,7 @@ lookup_agent_by_directory() {
 
     # Query the agents API and find agent with matching workingDirectory
     local response
+    # SCEN-022 BUG-001 fix (P0), extended for #55: agent -> bearer, human -> cookie (one resolution order: get_auth_args via _aim_curl).
     # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
     response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents")
 
@@ -652,6 +654,7 @@ api_query() {
     local response
 
     # TRDD-SWJRN12Z: bash 3.2 (macOS /bin/bash) aborts on an empty "${a[@]}" under set -u; the [@]+ form expands to nothing instead.
+    # ONE resolution order for every caller (get_auth_args via _aim_curl); this used to inline the bearer, so it 401'd every human even after the helper learned the cookie.
     # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
     response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]+"${extra_args[@]}"}" "$url")
 

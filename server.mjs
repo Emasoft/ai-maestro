@@ -1433,7 +1433,8 @@ async function startServer(handleRequest) {
       let logStream = null
       if (globalLoggingEnabled) {
         const logFilePath = path.join(logsDir, `${sessionName}.txt`)
-        logStream = fs.createWriteStream(logFilePath, { flags: 'a' }) // 'a' for append mode
+        // TRDD-X5MVYUTO: transcripts can hold secrets; mode applies only on create, the startup lockdown covers existing files
+        logStream = fs.createWriteStream(logFilePath, { flags: 'a', mode: 0o600 }) // 'a' for append mode
       }
 
       sessionState = {

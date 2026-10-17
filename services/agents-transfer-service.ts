@@ -225,71 +225,78 @@ function cloneRepository(
 }
 
 async function extractZip(zipBuffer: Buffer, destDir: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tempZipPath = path.join(os.tmpdir(), `temp-zip-${Date.now()}.zip`)
-    fs.writeFileSync(tempZipPath, zipBuffer)
+  // TRDD-X5MVYUTO: the archive can carry keys/private.pem, so it lives in a private
+  // (0o700) mkdtemp directory with a 0o600 file instead of a predictable world-readable
+  // name in os.tmpdir(). One finally removes the whole directory so EVERY exit path
+  // (including the Zip Slip reject, which previously leaked the file) cleans up.
+  const tempZipDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'aimaestro-import-'))
+  try {
+    // chmod after creation: mkdtemp's mode is subject to the umask.
+    await fs.promises.chmod(tempZipDir, 0o700)
+    const tempZipPath = path.join(tempZipDir, 'import.zip')
+    await fs.promises.writeFile(tempZipPath, zipBuffer, { mode: 0o600 })
 
-    yauzl.open(tempZipPath, { lazyEntries: true }, (err, zipfile) => {
-      if (err) {
-        fs.unlinkSync(tempZipPath)
-        return reject(err)
-      }
-
-      if (!zipfile) {
-        fs.unlinkSync(tempZipPath)
-        return reject(new Error('Failed to open ZIP file'))
-      }
-
-      zipfile.readEntry()
-
-      zipfile.on('entry', (entry) => {
-        const fullPath = path.join(destDir, entry.fileName)
-
-        // Zip Slip protection -- ensure extracted path stays within destDir
-        const resolvedDest = path.resolve(destDir)
-        const resolvedFull = path.resolve(fullPath)
-        if (!resolvedFull.startsWith(resolvedDest + path.sep) && resolvedFull !== resolvedDest) {
-          return reject(new Error(`Zip Slip detected: entry "${entry.fileName}" resolves outside destination directory`))
+    await new Promise<void>((resolve, reject) => {
+      yauzl.open(tempZipPath, { lazyEntries: true }, (err, zipfile) => {
+        if (err) {
+          return reject(err)
         }
 
-        if (/\/$/.test(entry.fileName)) {
-          ensureDir(fullPath)
-          zipfile.readEntry()
-          return
+        if (!zipfile) {
+          return reject(new Error('Failed to open ZIP file'))
         }
 
-        ensureDir(path.dirname(fullPath))
+        zipfile.readEntry()
 
-        zipfile.openReadStream(entry, (err, readStream) => {
-          if (err) {
-            return reject(err)
+        zipfile.on('entry', (entry) => {
+          const fullPath = path.join(destDir, entry.fileName)
+
+          // Zip Slip protection -- ensure extracted path stays within destDir
+          const resolvedDest = path.resolve(destDir)
+          const resolvedFull = path.resolve(fullPath)
+          if (!resolvedFull.startsWith(resolvedDest + path.sep) && resolvedFull !== resolvedDest) {
+            return reject(new Error(`Zip Slip detected: entry "${entry.fileName}" resolves outside destination directory`))
           }
-          if (!readStream) {
-            return reject(new Error('Failed to open read stream'))
-          }
 
-          const writeStream = fs.createWriteStream(fullPath)
-          readStream.pipe(writeStream)
-
-          writeStream.on('close', () => {
+          if (/\/$/.test(entry.fileName)) {
+            ensureDir(fullPath)
             zipfile.readEntry()
-          })
+            return
+          }
 
-          writeStream.on('error', reject)
+          ensureDir(path.dirname(fullPath))
+
+          zipfile.openReadStream(entry, (err, readStream) => {
+            if (err) {
+              return reject(err)
+            }
+            if (!readStream) {
+              return reject(new Error('Failed to open read stream'))
+            }
+
+            const writeStream = fs.createWriteStream(fullPath)
+            readStream.pipe(writeStream)
+
+            writeStream.on('close', () => {
+              zipfile.readEntry()
+            })
+
+            writeStream.on('error', reject)
+          })
+        })
+
+        zipfile.on('end', () => {
+          resolve()
+        })
+
+        zipfile.on('error', (err) => {
+          reject(err)
         })
       })
-
-      zipfile.on('end', () => {
-        fs.unlinkSync(tempZipPath)
-        resolve()
-      })
-
-      zipfile.on('error', (err) => {
-        fs.unlinkSync(tempZipPath)
-        reject(err)
-      })
     })
-  })
+  } finally {
+    await fs.promises.rm(tempZipDir, { recursive: true, force: true })
+  }
 }
 
 /**

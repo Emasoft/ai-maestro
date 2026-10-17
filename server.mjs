@@ -10,6 +10,8 @@ import pty from 'node-pty'
 import os from 'os'
 import fs from 'fs'
 import path from 'path'
+import util from 'util'
+import { redactSecrets } from './lib/redact-secrets.mjs'
 import { PEER_ADDR_HEADER } from './lib/peer-address.mjs'
 import { lockDownLogsDir } from './lib/log-permissions.mjs'
 import { getHostById, isSelf } from './lib/hosts-config-server.mjs'
@@ -46,14 +48,15 @@ const ptySpawnLocks = new Set()
 
 process.on('uncaughtException', (error, origin) => {
   console.error(`[CRASH-GUARD] Uncaught exception from ${origin}:`)
-  console.error(error)
+  // TRDD-X5MVYUTO: an execFile error embeds its argv; scrub known secret shapes before both sinks (console -> pm2-error.log, crash.log)
+  console.error(redactSecrets(util.inspect(error)))
 
   // Log to file for debugging
   const logsDir = path.join(process.cwd(), 'logs')
   if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
-  const logEntry = `[${timestamp}] Uncaught exception (${origin}):\n${error.stack || error}\n\n`
+  const logEntry = redactSecrets(`[${timestamp}] Uncaught exception (${origin}):\n${error.stack || error}\n\n`)
 
   try {
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
@@ -72,7 +75,8 @@ process.on('uncaughtException', (error, origin) => {
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('[CRASH-GUARD] Unhandled promise rejection:')
-  console.error('Reason:', reason)
+  // TRDD-X5MVYUTO: a rejection reason can embed an execFile argv; scrub known secret shapes before both sinks
+  console.error('Reason:', redactSecrets(util.inspect(reason)))
 
   // Log to file for debugging
   // MF-015: Ensure logs directory exists before writing (same guard as uncaughtException)
@@ -80,7 +84,7 @@ process.on('unhandledRejection', (reason, promise) => {
   if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
-  const logEntry = `[${timestamp}] Unhandled rejection:\n${reason?.stack || reason}\n\n`
+  const logEntry = redactSecrets(`[${timestamp}] Unhandled rejection:\n${reason?.stack || reason}\n\n`)
 
   try {
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one

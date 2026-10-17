@@ -15,12 +15,30 @@ import type { IncomingMessage, ServerResponse } from 'http'
  * headless-strict-gate-router.test.ts). One `who` feeds both modes. Registries, tmux sequences and the destructive services
  * are replaced at their module boundary; HOME is a temp dir.
  *
- * DECISION DEFINITION. A response is a REFUSAL iff status is 401 or 403 AND (its `error` is one of REFUSAL_CODES OR its
- * `error`/`message` text contains one of REFUSAL_SUBSTRINGS). Everything else (200, 400, 404, 409, 500 from missing
- * fixtures) is PASSED-AUTHORIZATION. The compared value is `passed` or `refused:<error code>`.
+ * DECISION DEFINITION. A response is a REFUSAL iff its status is 403 AND (its `error` is one of REFUSAL_CODES OR its `error` or
+ * `message` text EQUALS, exactly, a string pinned for that route in REFUSAL_MESSAGES). No substring matching: an unrelated 403
+ * must not read as a refusal. Everything else (200, 400, 404, 409, 500 from missing fixtures, a 403 that is a gate failure
+ * after authorization) is PASSED-AUTHORIZATION. A refusal is further CATEGORISED `code` (matched by REFUSAL_CODES) or `message`
+ * (matched by a pinned exact string); both modes must agree on the category too. A 401 in either mode means the identity stub
+ * is broken (unauthenticated), never a decision, and is asserted absent. The compared value is `passed` or `refused`.
  */
 export const REFUSAL_CODES = ['aid_title_forbidden', 'sudo_required', 'agent_policy_undefined']
-export const REFUSAL_SUBSTRINGS = ['not available to agents', 'restricted to the system owner', 'not authorized', 'Only the system owner', 'Only system owner', 'Only the MANAGER', 'R42', 'cannot delete', 'cannot modify', 'cannot send', 'cannot restart', 'cannot create', 'cannot manage', 'No agent can', 'Forbidden', 'Unauthorized', 'Access denied', 'Only MANAGER', 'can only delete-session', 'does not resolve to an agent']
+/**
+ * Message-matched refusals: the exact `error`/`message` text a route's own handler emits (no code field), pinned per route
+ * `METHOD template`. Both modes of a route may emit the same string, so one list serves both.
+ */
+export const REFUSAL_MESSAGES: Record<string, string[]> = {
+  'DELETE /api/agents/[id]/session': [
+    'Chief-of-Staff can only delete-session agents in their own team',
+    'No agent can modify itself via the AI Maestro API',
+    'autonomous cannot delete-session other agents',
+  ],
+  'DELETE /api/teams/[id]/orchestrator': ['Access denied: only the MANAGER or this team\u2019s Chief-of-Staff may change the orchestrator slot.'],
+  'PUT /api/teams/[id]/orchestrator': ['Access denied: only the MANAGER or this team\u2019s Chief-of-Staff may change the orchestrator slot.'],
+  'PATCH /api/agents/[id]': ['Only MANAGER or owning Chief-of-Staff can update this agent'],
+  'POST /api/agents/cemetery': ['Only the system owner can revive agents'],
+  'POST /api/governance/password': ['Forbidden \u2014 system owner only'],
+}
 
 const m = vi.hoisted(() => {
   const fs = require('node:fs'); const os = require('node:os'); const p = require('node:path')
@@ -121,13 +139,16 @@ const byId = (id: number): Row => ROWS.find((r) => r.id === id)!
 const DELEGATED: Row = { id: 100, method: 'DELETE', template: '/api/agents/cemetery', url: '/api/agents/cemetery', body: { filename: 'hge-parity-none.zip' }, mod: 'agents/cemetery/route', params: {} }
 
 type Decision = 'passed' | 'refused'
-interface Obs { decision: Decision; status: number | undefined; error: string; message: string }
-function classify(status: number | undefined, json: any): Obs {
+type Category = 'code' | 'message' | 'none'
+interface Obs { decision: Decision; category: Category; status: number | undefined; error: string; message: string }
+function classify(routeKey: string, status: number | undefined, json: any): Obs {
   const err = typeof json?.error === 'string' ? json.error : ''
   const message = typeof json?.message === 'string' ? json.message : ''
-  const text = `${err} ${message}`.toLowerCase()
-  const refused = (status === 401 || status === 403) && (REFUSAL_CODES.includes(err) || REFUSAL_SUBSTRINGS.some((x) => text.includes(x.toLowerCase())))
-  return { decision: refused ? 'refused' : 'passed', status, error: err, message }
+  const byCode = REFUSAL_CODES.includes(err)
+  const pinned = REFUSAL_MESSAGES[routeKey] ?? []
+  const byMessage = !byCode && [err, message].some((t) => t !== '' && pinned.includes(t))
+  const refused = status === 403 && (byCode || byMessage)
+  return { decision: refused ? 'refused' : 'passed', category: !refused ? 'none' : byCode ? 'code' : 'message', status, error: err, message }
 }
 
 async function runFull(row: Row, c: Caller): Promise<Obs> {
@@ -137,7 +158,7 @@ async function runFull(row: Row, c: Caller): Promise<Obs> {
   if (c.sudo) headers['x-sudo-token'] = 'good-token'
   const req = new NextRequest(`http://localhost:23000${row.url}`, { method: row.method, headers, body: row.body === undefined ? undefined : JSON.stringify(row.body) })
   const res = await mod[row.method](req, { params: Object.assign(Promise.resolve(row.params), row.params) })
-  return classify(res.status, await res.json().catch(() => null))
+  return classify(`${row.method} ${row.template}`, res.status, await res.json().catch(() => null))
 }
 
 async function runHeadless(row: Row, c: Caller): Promise<Obs> {
@@ -157,7 +178,7 @@ async function runHeadless(row: Row, c: Caller): Promise<Obs> {
   if (!handled) throw new Error(`headless router did not serve ${row.method} ${row.url}`)
   let json: any = null
   try { json = out.body ? JSON.parse(out.body.toString()) : null } catch { /* non-JSON body */ }
-  return classify(out.status, json)
+  return classify(`${row.method} ${row.template}`, out.status, json)
 }
 
 beforeEach(() => {
@@ -200,9 +221,20 @@ export const KNOWN_DIVERGENCES: Record<string, Div> = {
 /** Divergences NOT in the brief, found while writing this test. Asserted as current; listed in the box-6 worker report. */
 export const UNEXPECTED_DIVERGENCES: Record<string, Div> = {}
 /** Body-level (W5) differences on owner-only routes that are NOT decision differences. Key `rowId|caller`. */
-export const UNEXPECTED_BODY_DIVERGENCES: Record<string, { full: string; headless: string }> = {
-  '17|MANAGER': { full: 'Only the system owner can revive agents', headless: 'Only system owner can revive agents' },
+export const UNEXPECTED_BODY_DIVERGENCES: Record<string, { full: string; headless: string }> = {}
+/**
+ * Rows where both modes refuse but categorise the refusal differently, so the refusal does not come from the same place.
+ * Row 9 (DELETE /api/agents/[id]/session): full mode's inline handler answers `{ error: <text> }` with no code, headless's
+ * central gate answers `aid_title_forbidden` + the same text as message. Rows 151/152 as AUTONOMOUS and MEMBER (PATCH /api/agents/[id],
+ * plain-field `name` body): full mode's table answers `aid_title_forbidden`, headless's handler answers its inline text
+ * (the increment B gap). Same decision, different client-visible shape. Asserted as current.
+ */
+export const UNEXPECTED_CATEGORY_DIVERGENCES: Record<string, { full: Category; headless: Category }> = {
+  ...Object.fromEntries(['COS-other-team', 'AUTONOMOUS', 'MEMBER(self)'].map((c) => [`9|${c}`, { full: 'message' as Category, headless: 'code' as Category }])),
+  ...Object.fromEntries(['151', '152'].flatMap((id) => ['AUTONOMOUS', 'MEMBER(self)'].map((c) => [`${id}|${c}`, { full: 'code' as Category, headless: 'message' as Category }]))),
 }
+/** Routes whose refusals are message-matched in full mode, so their refusal is not the gate's code and gate attribution (aid_title_forbidden) is not determinable. */
+export const GATE_ATTRIBUTION_SKIPPED_ROUTES = ['DELETE /api/agents/[id]/session', 'DELETE /api/teams/[id]/orchestrator', 'PUT /api/teams/[id]/orchestrator', 'PATCH /api/agents/[id]', 'POST /api/agents/cemetery']
 
 describe('pins', () => {
   it('the known-exception table is pinned by count (18 owner-without-sudo + 4 increment B)', () => {
@@ -213,7 +245,8 @@ describe('pins', () => {
   })
   it('the unexpected tables are pinned by count', () => {
     expect(Object.keys(UNEXPECTED_DIVERGENCES)).toHaveLength(0)
-    expect(Object.keys(UNEXPECTED_BODY_DIVERGENCES)).toHaveLength(1)
+    expect(Object.keys(UNEXPECTED_BODY_DIVERGENCES)).toHaveLength(0)
+    expect(Object.keys(UNEXPECTED_CATEGORY_DIVERGENCES)).toHaveLength(7)
   })
   it('the matrix covers 18 non-delegated strict routes (row 15 split into 3 bodies: ids 15, 151, 152) and 7 callers', () => {
     expect(new Set(ROWS.map((r) => `${r.method} ${r.template}`)).size).toBe(18)
@@ -285,4 +318,134 @@ describe('W5 — the non-owner response body on owner-only routes is identical i
       }
     })
   }
+})
+
+describe('matcher strictness — a refusal is a 403 with a known code or an exact pinned text', () => {
+  it('no row, caller or mode returns 401 (a 401 means the identity stub is broken, not a decision)', async () => {
+    for (const row of ROWS) for (const c of CALLERS) {
+      const { full, headless } = await observe(row, c)
+      expect([`${row.id}|${c.name}|full|${full.status}`, `${row.id}|${c.name}|headless|${headless.status}`].filter((s) => s.endsWith('|401'))).toEqual([])
+    }
+  })
+  it('classify: a 403 whose text merely CONTAINS a refusal phrase is not a refusal; the exact pinned text is', () => {
+    expect(classify('POST /api/x', 403, { error: 'rate limited: not authorized for burst traffic' }).decision).toBe('passed')
+    expect(classify('POST /api/agents/cemetery', 403, { error: 'Only the system owner can revive agents' })).toMatchObject({ decision: 'refused', category: 'message' })
+    expect(classify('POST /api/agents/cemetery', 403, { error: 'Only the system owner can revive agents (extra)' }).decision).toBe('passed')
+    expect(classify('POST /api/agents/cemetery', 200, { error: 'Only the system owner can revive agents' }).decision).toBe('passed')
+    expect(classify('POST /api/x', 403, { error: 'aid_title_forbidden' })).toMatchObject({ decision: 'refused', category: 'code' })
+  })
+  it('both modes categorise a shared refusal the same way (code vs pinned message), except the pinned category divergences', async () => {
+    for (const row of ROWS) for (const c of CALLERS) {
+      const key = `${row.id}|${c.name}`
+      const { full, headless } = await observe(row, c)
+      if (full.decision !== 'refused' || headless.decision !== 'refused') continue
+      const exc = UNEXPECTED_CATEGORY_DIVERGENCES[key]
+      expect({ key, full: full.category, headless: headless.category }, key).toEqual({ key, full: exc?.full ?? headless.category, headless: exc?.headless ?? full.category })
+    }
+  })
+  it('every pinned category divergence is still a divergence (closing the gap forces its removal)', async () => {
+    for (const [key, exc] of Object.entries(UNEXPECTED_CATEGORY_DIVERGENCES)) {
+      const [id, name] = key.split('|')
+      const { full, headless } = await observe(byId(Number(id)), CALLERS.find((c) => c.name === name)!)
+      expect({ full: full.category, headless: headless.category }, key).toEqual(exc)
+    }
+  })
+  it('GATE ATTRIBUTION — where both modes refuse by CODE, the headless error is the same code as full mode (aid_title_forbidden = the table decided)', async () => {
+    let gateRows = 0
+    for (const row of ROWS) for (const c of CALLERS) {
+      const { full, headless } = await observe(row, c)
+      if (full.decision !== 'refused' || headless.decision !== 'refused' || full.category !== 'code') continue
+      /** A pinned category divergence IS the gate-attribution failure for that row (the headless refusal does not come from the gate) */
+      if (UNEXPECTED_CATEGORY_DIVERGENCES[`${row.id}|${c.name}`]) continue
+      if (full.error === 'aid_title_forbidden') gateRows++
+      expect(headless.error, `${row.id}|${c.name}`).toBe(full.error)
+    }
+    /** Non-vacuity: the gate decided on many rows */
+    expect(gateRows).toBeGreaterThan(40)
+  })
+  it('gate attribution is not determinable only on the pinned message-category routes (listed in GATE_ATTRIBUTION_SKIPPED_ROUTES)', async () => {
+    const skipped = new Set<string>()
+    for (const row of ROWS) for (const c of CALLERS) {
+      const { full, headless } = await observe(row, c)
+      if (full.decision === 'refused' && headless.decision === 'refused' && full.category === 'message') skipped.add(`${row.method} ${row.template}`)
+    }
+    expect([...skipped].sort()).toEqual([...GATE_ATTRIBUTION_SKIPPED_ROUTES].sort())
+  })
+})
+
+/**
+ * 6b — the 9 FULLY DELEGATED strict routes (FULLY_DELEGATED_STRICT_KEYS: headless forwards them to the full-mode twin). Same
+ * decision in both modes for one agent caller (MEMBER) and for the owner WITHOUT a token, and the decision itself is pinned
+ * so a broken guard shows even if both modes break together.
+ */
+const TRDD_ID = 'ABCD1234'
+const DELEGATED_ROWS: Row[] = [
+  DELEGATED,
+  { id: 101, method: 'PUT', template: '/api/teams/[id]', url: `/api/teams/${TEAM}`, body: {}, mod: 'teams/[id]/route', params: { id: TEAM } },
+  { id: 102, method: 'POST', template: '/api/governance/password', url: '/api/governance/password', body: {}, mod: 'governance/password/route', params: {} },
+  { id: 103, method: 'POST', template: '/api/agents/[id]/transfer', url: `${A}/transfer`, body: {}, mod: 'agents/[id]/transfer/route', params: { id: MEMBER_ID } },
+  { id: 104, method: 'PATCH', template: '/api/trdd/[id]', url: `/api/trdd/${TRDD_ID}`, body: {}, mod: 'trdd/[id]/route', params: { id: TRDD_ID } },
+  ...['approve', 'refuse', 'promote', 'archive'].map((verb, i): Row => ({ id: 105 + i, method: 'POST', template: `/api/trdd/[id]/${verb}`, url: `/api/trdd/${TRDD_ID}/${verb}`, body: {}, mod: `trdd/[id]/${verb}/route`, params: { id: TRDD_ID } })),
+]
+/**
+ * Expected decision per `METHOD template|caller` (default `refused`). PUT /api/teams/[id] as the owner without a token PASSES
+ * the authorization decision in BOTH modes in this fixture: the twin answers 404 `Team not found` before it reaches the sudo
+ * check (the team registry its service reads is not the mocked one), so that single cell cannot show the sudo gate; the MEMBER
+ * cell of the same route shows the title gate. Status and error are compared too, so a broken delegation shows even where the
+ * decision is `passed`. Pinned so it cannot silently widen.
+ */
+const EXPECTED_6B: Record<string, Decision> = {
+  'PUT /api/teams/[id]|owner-nosudo': 'passed',
+  /** The trdd twins authorize a MEMBER inside the handler, after body validation (400) and the card lookup (404); the sudo gate (owner-nosudo) is what refuses here */
+  ...Object.fromEntries(['PATCH /api/trdd/[id]', 'POST /api/trdd/[id]/approve', 'POST /api/trdd/[id]/refuse', 'POST /api/trdd/[id]/promote', 'POST /api/trdd/[id]/archive'].map((k) => [`${k}|MEMBER(self)`, 'passed' as Decision])),
+}
+describe('6b — delegated strict routes: same decision in both modes', () => {
+  it('the 9 rows are exactly FULLY_DELEGATED_STRICT_KEYS', async () => {
+    const { FULLY_DELEGATED_STRICT_KEYS } = await import('../../services/headless-router')
+    expect(DELEGATED_ROWS).toHaveLength(9)
+    expect(new Set(DELEGATED_ROWS.map((r) => `${r.method} ${r.template}`))).toEqual(new Set(FULLY_DELEGATED_STRICT_KEYS))
+  })
+  for (const row of DELEGATED_ROWS) for (const c of [CALLERS[1], CALLERS[6]]) {
+    it(`${row.method} ${row.template} as ${c.name}: same decision in both modes, pinned`, async () => {
+      const full = await runFull(row, c); const headless = await runHeadless(row, c)
+      expect({ status: headless.status, error: headless.error, decision: headless.decision }, `full=${full.status} ${full.error}`)
+        .toEqual({ status: full.status, error: full.error, decision: full.decision })
+      expect(full.decision).toBe(EXPECTED_6B[`${row.method} ${row.template}|${c.name}`] ?? 'refused')
+    })
+  }
+})
+
+/** Strict registry routes headless does NOT serve (falls through to 404). A newly served one must be reviewed, so the list is pinned. */
+export const EXPECTED_UNSERVED_STRICT_ROUTES: string[] = [
+  'DELETE /api/auth/dev-token', 'DELETE /api/governance/email', 'DELETE /api/governance/maestro-delegate', 'DELETE /api/settings/marketplaces',
+  'GET /api/agents/[id]/block-state', 'PATCH /api/auth/dev-token', 'PATCH /api/settings/agent-plugin-whitelist', 'PATCH /api/settings/auto-update',
+  'PATCH /api/settings/security', 'POST /api/agents/[id]/continuity/compact', 'POST /api/agents/[id]/ensure-core', 'POST /api/agents/[id]/panel',
+  'POST /api/agents/[id]/prompt/answer', 'POST /api/agents/[id]/queue', 'POST /api/agents/foreign-approvals/[id]/approve',
+  'POST /api/agents/foreign-approvals/[id]/reject', 'POST /api/auth/dev-token', 'POST /api/governance/email/configure',
+  'POST /api/governance/maestro-delegate', 'POST /api/oauth-rotator/reauth/complete', 'POST /api/oauth-rotator/reauth/start',
+  'POST /api/sessions/[id]/kill', 'POST /api/settings/auto-update/run', 'POST /api/system/aid-recover', 'POST /api/teams/create-with-project',
+]
+describe('strict routes with no headless handler', () => {
+  it('the set of strict registry entries headless does not serve is exactly the pinned list (25), each really unserved', async () => {
+    const reg = JSON.parse((await import('node:fs')).readFileSync(process.cwd() + '/security-registry.json', 'utf8')).entries as Record<string, string>
+    const strict = Object.entries(reg).filter(([, v]) => v === 'strict').map(([k]) => k.replace('_/', ' /'))
+    const norm = (s: string) => s.replace(/\[[^\]]+\]/g, '[]')
+    const { __listHeadlessRoutesForTest, DELEGATED_STRICT_ROUTES } = await import('../../services/headless-router')
+    const served = new Set([...__listHeadlessRoutesForTest().map((r) => norm(`${r.method} ${r.template}`)), ...Object.keys(DELEGATED_STRICT_ROUTES).map(norm)])
+    const unserved = strict.filter((k) => !served.has(norm(k)))
+    // Really dispatch each candidate: handle() returns false (the caller's 404) only when no route matches
+    for (const key of unserved) {
+      const [method, template] = key.split(' ')
+      const url = template.replace(/\[[^\]]+\]/g, 'x')
+      m.who.current = CALLERS[0].who
+      const req = { url, method, headers: { authorization: 'Bearer aim_tk_AAAAAAAAAAAAAAAAAAAAAAAA', 'x-sudo-token': 'good-token', 'content-type': 'application/json' }, [Symbol.asyncIterator]: async function* () {}, on(_e: string, _cb: unknown) { return this } } as unknown as IncomingMessage
+      const out: { status?: number } = {}
+      const res = { writeHead(s: number) { out.status = s; return this }, setHeader() { return this }, end() {}, headersSent: false } as unknown as ServerResponse
+      const { createHeadlessRouter } = await import('../../services/headless-router')
+      expect(await createHeadlessRouter().handle(req, res), `${key} must be unserved (404)`).toBe(false)
+    }
+    expect(strict).toHaveLength(52)
+    expect(EXPECTED_UNSERVED_STRICT_ROUTES).toHaveLength(25)
+    expect(unserved.sort()).toEqual([...EXPECTED_UNSERVED_STRICT_ROUTES].sort())
+  })
 })

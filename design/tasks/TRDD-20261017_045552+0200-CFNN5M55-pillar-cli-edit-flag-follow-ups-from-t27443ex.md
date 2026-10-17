@@ -1,0 +1,38 @@
+---
+trdd-id: CFNN5M55
+title: Pillar CLI edit-flag follow-ups from T27443EX
+column: todo
+status: tasked
+created: 2026-10-17T04:55:52+0200
+updated: 2026-10-17T04:55:52+0200
+current-owner: main-agent@ai-maestro
+created-by: main-agent@ai-maestro
+task-type: bugfix
+min-approval-requirement: none
+scope: project
+project-id: ai-maestro
+assignee: main-agent@ai-maestro
+mandate: true
+mandated-by: none
+approved: true
+approval-judge: main-agent@ai-maestro
+approval-datetime: 2026-10-17T04:55:52+0200
+---
+
+# Pillar CLI edit-flag follow-ups from T27443EX
+
+## Problem
+
+Non-blocking items found by review of 7f0fed44a and 894e66a24 (TRDD-T27443EX).
+
+## Acceptance
+
+- [ ] tests/unit/pillar-grep-cli.test.ts comments cite a gitignored reports_dev path three times; replace with a TRDD-T27443EX reference and keep one comment.
+- [ ] add a prrdgrep placement-refusal test (placement rule is currently tested through trddgrep only).
+- [ ] the "must follow the --replace" error names no edit number; add it.
+- [ ] prrdgrep/specgrep run parseEditFlags for every verb: --allow-empty-replace on a non-edit verb exits 2 with an edit-shaped message, and --replace on a non-edit verb is silently ignored (pre-existing); reject edit flags on non-edit verbs in runPillarCli with a clear message.
+- [ ] report the memgrep defects (false SUPERSEDED BODY tail from --lesson --supersedes on a lesson id; no superseded-by setter; field reorder) to the janitor repo - needs owner OK to post.
+
+## Approval log
+
+- 2026-10-17T04:55:52+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

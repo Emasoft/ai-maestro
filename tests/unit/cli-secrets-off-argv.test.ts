@@ -88,4 +88,22 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
     // EXIT trap removed the private dir (TMPDIR is `work`).
     expect(readdirSync(work).filter(n => n.startsWith('aim-auth.'))).toEqual([])
   })
+
+  it('agent-helper.sh _build_auth_args inside $(...) does not run the parent EXIT trap in the subshell', () => {
+    for (const shell of ['/bin/bash', 'bash']) {
+      const r = spawnSync(shell, ['-c', `trap 'echo PARENT_TRAP' EXIT
+source "${HELPER}" >/dev/null 2>&1 || true
+out=$( declare -a arr=(); _build_auth_args arr; printf 'ID' )
+echo "[$out]"`], {
+        encoding: 'utf8',
+        timeout: 20_000,
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: work, AID_AUTH: TOKEN },
+      })
+      const stdout = r.stdout ?? ''
+      expect(stdout, shell).toContain('[ID]\n')
+      expect(stdout.split('PARENT_TRAP').length - 1, shell).toBe(1)
+      expect(stdout.trimEnd().endsWith('PARENT_TRAP'), shell).toBe(true)
+    }
+  })
+
 })

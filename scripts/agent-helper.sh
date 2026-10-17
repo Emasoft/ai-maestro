@@ -216,14 +216,24 @@ _aim_auth_cfg_path() {
     if [ -z "${_AIM_AUTH_DIR:-}" ] || [ ! -d "$_AIM_AUTH_DIR" ]; then
         _AIM_AUTH_DIR="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/aim-auth.XXXXXX")" || {
             echo "Error: cannot create private dir for the auth config" >&2; return 1; }
-        # Chain any EXIT trap the caller already set instead of replacing it.
-        _prev="$(trap -p EXIT)"
-        if [ -z "$_prev" ]; then
+        # WHY (TRDD-X5MVYUTO): inside a command substitution `trap -p EXIT` still PRINTS THE
+        # PARENT'S trap (measured: bash -c 'trap "echo PARENT" EXIT; x=$(trap -p EXIT); echo "[$x]"'
+        # prints [trap -- 'echo PARENT' EXIT]) although the subshell never runs it implicitly.
+        # Chaining there would make the subshell's exit run the PARENT's cleanup (deleting its temp
+        # files mid-run and printing into the captured output). So chain only at top level; a
+        # subshell installs its own cleanup alone — there is no parent trap of its own to preserve.
+        if [ "${BASH_SUBSHELL:-0}" -gt 0 ]; then
             trap '_aim_auth_cleanup' EXIT
         else
-            eval "set -- $_prev"
-            # shellcheck disable=SC2064 # expanding $3 NOW is the point: it is the caller's saved trap body
-            trap "_aim_auth_cleanup; $3" EXIT
+            # Chain any EXIT trap the caller already set instead of replacing it.
+            _prev="$(trap -p EXIT)"
+            if [ -z "$_prev" ]; then
+                trap '_aim_auth_cleanup' EXIT
+            else
+                eval "set -- $_prev"
+                # shellcheck disable=SC2064 # expanding $3 NOW is the point: it is the caller's saved trap body
+                trap "_aim_auth_cleanup; $3" EXIT
+            fi
         fi
     fi
     # Escape for curl's config syntax (backslash and double quote inside "...").

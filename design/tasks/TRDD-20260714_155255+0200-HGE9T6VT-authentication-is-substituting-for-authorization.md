@@ -4,7 +4,7 @@ status: tasked
 title: Authentication is substituting for authorization — the headless router must be driven by the same table as the guard and fail closed
 column: dev
 created: 2026-07-14T15:52:55+0200
-updated: 2026-10-17T15:25:57+0200
+updated: 2026-10-17T15:27:04+0200
 current-owner: claude-opus-session
 created-by: claude-opus-session
 task-type: security
@@ -24,7 +24,13 @@ implementation-commits: [85d71e123, 9cbe315e5, 5d7232dd3, 106cc305e]
 
 # Authentication is substituting for authorization — headless stop/restart let any agent silence the MANAGER
 
-## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-07-14
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body and the July STATE below) — 2026-10-17
+
+- INCREMENT A LANDED: the systemic fix the July STATE names as NEXT ACTION is done. services/headless-router.ts handle() now runs lib/headless-strict-gate.ts (driven by STRICT_AGENT_RULES / security-registry.json via decideAidTitle, fails closed on an undeclared strict route) between the credential check and the handler. Commits 85d71e123, 9cbe315e5, 5d7232dd3, 106cc305e; details, reports and caveats in the section Increment A landed at the bottom. Neuter and full-suite counts there are WORKER-REPORTED unless stated otherwise; the 4 pre-existing suite failures were confirmed by the orchestrator on a clean HEAD worktree.
+- Boxes 2, 3, 5 ticked with citations. Box 4 open: the detector pins the gated routes but is a snapshot, not a rule that a NEW strict route must be gated. Box 6 (parity test) open.
+- NEXT ACTION: run the self-restart foreign-target test's neuter in a scratch copy (make the handler read the target from the body; the test must redden) and confirm it requires at least one probe on the caller; then a clean full-suite run on HEAD; then box 6. Increment B (PATCH /api/agents/[id] plain-field gap) waits on measuring full-mode PATCH (owner sudo, governanceTitle pipeline, response shape). Owner sudo in headless is a question for the owner.
+
+## SUPERSEDED STATE — 2026-07-14 (kept for the audit trail; its NEXT ACTION is done)
 
 **RE-SCOPED. The bleeding is stopped; the CLASS is untouched, and the class was always the
 point of this card.**
@@ -200,11 +206,12 @@ The card is from 2026-07-14. Its premises were re-measured before building on th
 ## Acceptance
 
 - [x] `authorize()` is called in both `services/headless-router.ts` stop/restart handlers before any `tmux send-keys` (landed `6dcc57fd`, TRDD-BF3JN4TL, after R42 — verify still current before ticking). — VERIFIED 2026-09-04: the /stop handler calls `authorize(auth, 'send-command', stopTarget?.id)` and returns 403 on denial BEFORE any send-keys. Note the card's line numbers are stale: the handler is now at ~:948, not :864.
-- [ ] `services/headless-router.ts` is driven by the same declarative table the Next.js guard uses (`STRICT_AGENT_RULES` in `lib/sudo-guard.ts` / `security-registry.json`), applied in `handle()` before any handler runs.
-- [ ] A route present in `security-registry.json` as `strict` with no authorization decision recorded on the request is refused (fail closed), not served.
+- [x] `services/headless-router.ts` is driven by the same declarative table the Next.js guard uses (`STRICT_AGENT_RULES` in `lib/sudo-guard.ts` / `security-registry.json`), applied in `handle()` before any handler runs.
+- [x] A route present in `security-registry.json` as `strict` with no authorization decision recorded on the request is refused (fail closed), not served.
 - [ ] The coverage guardrail test (TRDD-6A2I6ZO0) is extended to assert every strict route served headless applies its AuthAction.
-- [ ] The exploit test — headless mode + an AUTONOMOUS agent's valid bearer + `POST /api/sessions/<manager-session>/stop` — returns 403, not 200.
+- [x] The exploit test — headless mode + an AUTONOMOUS agent's valid bearer + `POST /api/sessions/<manager-session>/stop` — returns 403, not 200.
 - [ ] A parity test asserts headless and full-mode responses agree for the same caller, for every route in `security-registry.json` marked `strict`.
+- 2026-10-17 box citations: box 2 = 85d71e123 (gate reads STRICT_AGENT_RULES/registry through decideAidTitle in handle()); box 3 = 85d71e123 + 5d7232dd3 (no-rule strict key -> 403 via injected tables; literal siblings judged unless in the exact 3-key LITERAL_STRICT_EXEMPTIONS); box 5 = tests/unit/headless-strict-gate-router.test.ts AUTONOMOUS-stops-manager 403, a REGRESSION PIN (the handler also refuses, so the gate neuter does not redden it).
 
 ## Approval log
 

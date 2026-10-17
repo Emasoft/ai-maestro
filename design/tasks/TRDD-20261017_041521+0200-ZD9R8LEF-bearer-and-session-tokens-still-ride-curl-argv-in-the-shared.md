@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T09:30:16+0200
+updated: 2026-10-17T09:30:57+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -18,7 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T04:15:21+0200
 related: [X5MVYUTO, SWJRN12Z]
-implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f]
+implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1]
 ---
 
 # Bearer and session tokens still ride curl argv in the shared shell helpers

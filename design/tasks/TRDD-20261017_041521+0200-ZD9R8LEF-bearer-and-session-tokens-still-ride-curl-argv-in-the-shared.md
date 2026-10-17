@@ -31,7 +31,7 @@ related: [X5MVYUTO]
 Related: X5MVYUTO (plaintext key spill census, finding F2).
 scripts/shell-helpers/common.sh get_auth_args emits -H "Authorization: Bearer <AID_AUTH>" or -H "Cookie: aim_session=<token>" as curl argv, readable via ps by any local user while curl runs. Per a worker count there are about 177 call sites, plus the amp-*.sh scripts.
 scripts/agent-helper.sh was moved to a curl config file in a 0700 dir with an EXIT trap (58da6a513, regression fixed in c2680cd83); that design carries process-global state and trap surgery into every sourcing script.
-Tier check 2026-10-17: get_auth_args is called by 18 files under scripts/ and by 0 of the cached plugin .sh files under ~/.claude/plugins/cache (control: 27 cached .sh files call curl); plugins reach these helpers only as CLIs, so tier none holds while the CLIs stay unchanged. The 177 call-site figure is a worker count over this repo scripts/ only.
+
 
 ## Proposed fix
 

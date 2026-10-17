@@ -592,20 +592,27 @@ get_auth_args() {
     fi
 }
 
-# _aim_curl CURL_ARGS... — `curl` with the caller's credential attached.
+# _aim_curl [--sudo] CURL_ARGS... — `curl` with the caller's credential attached.
 # WHY (TRDD-ZD9R8LEF): the bearer / session cookie used to be `-H` arguments splatted onto
 # curl's argv, readable by any local user via `ps` while the call runs. Here the credential
 # is rendered into a curl config and handed over `-K <(...)` (an anonymous /dev/fd pipe),
-# so it is never on any argv and never on disk. No X-Sudo-Token is added here: sudo tokens
-# are one-shot, and an implicit header would spend one on the wrong request.
+# so it is never on any argv and never on disk. The X-Sudo-Token header is OPT-IN via a
+# leading `--sudo` (consumed here, never forwarded to curl): sudo tokens are one-shot, so an
+# implicit header would spend one on the wrong request. It joins the same array as the auth
+# header so it is rendered into the config too, and the CR/LF check below covers it.
 # FAIL-OPEN GUARD: if the renderer were missing or failed INSIDE `<(...)`, curl would read an
 # empty config and send the request with NO auth, silently. So the config is rendered into a
 # variable first and the call is refused when that fails or comes out empty for a non-empty
 # credential. printf is a builtin, so the value reaches curl's config pipe without an argv.
 # A CR/LF in a credential would inject extra config lines, so that is refused too.
 _aim_curl() {
+    local _aim_sudo=0
+    if [ "${1:-}" = "--sudo" ]; then _aim_sudo=1; shift; fi
     local -a _aim_a=()
     get_auth_args _aim_a
+    if [ "$_aim_sudo" = 1 ] && [ -n "${AIMAESTRO_SUDO_TOKEN:-}" ]; then
+        _aim_a+=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
+    fi
     local _aim_v
     for _aim_v in "${_aim_a[@]+"${_aim_a[@]}"}"; do
         case "$_aim_v" in

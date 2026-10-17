@@ -96,7 +96,8 @@ function runCase(shell: string, body: string, env: Record<string, string>, home?
 
 const nonComment = (file: string) =>
   readFileSync(file, 'utf8').split('\n').filter(l => !/^\s*#/.test(l))
-const AUTH_SPLAT = /\$\{[^}]*auth[^}]*\[@\]/i
+// (r) also matches sudo arrays: a sudo header array splatted onto curl would leak the same way.
+const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
 // Measured 2026-10-17 over scripts/*.sh (common.sh excluded): the other scripts still splat.
 const OTHER_SCRIPTS_CEILING = 67
 
@@ -219,6 +220,46 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
         { AID_AUTH: QS, AIMAESTRO_SESSION: '' })
       expect(r.stdout, shell).toMatch(/rc=[1-9]/)
       expect(r.stderr, shell).toContain('could not build the curl auth config')
+      expect(exists('argv.txt'), shell).toBe(false)
+    }
+  })
+  const SUDO_SENTINEL = 'SUDO-zd9r8lef-sentinel'
+  it('(n) --sudo with a token: not in argv, X-Sudo-Token in the config, --sudo not forwarded', () => {
+    for (const shell of SHELLS) {
+      const r = runCase(shell, '_aim_curl --sudo -s http://x',
+        { AID_AUTH: QS, AIMAESTRO_SESSION: '', AIMAESTRO_SUDO_TOKEN: SUDO_SENTINEL })
+      expect(r.status, shell).toBe(0)
+      const argv = rd('argv.txt')
+      expect(argv, shell).not.toContain(SUDO_SENTINEL)
+      expect(argv, shell).not.toContain('--sudo')
+      expect(rd('config.txt'), shell).toContain(`header = "X-Sudo-Token: ${SUDO_SENTINEL}"`)
+    }
+  })
+  it('(o) no --sudo: the sudo token is never sent, neither on argv nor in the config', () => {
+    for (const shell of SHELLS) {
+      const r = runCase(shell, '_aim_curl -s http://x',
+        { AID_AUTH: QS, AIMAESTRO_SESSION: '', AIMAESTRO_SUDO_TOKEN: SUDO_SENTINEL })
+      expect(r.status, shell).toBe(0)
+      expect(exists('argv.txt'), shell).toBe(true)
+      expect(rd('argv.txt'), shell).not.toContain(SUDO_SENTINEL)
+      expect(rd('config.txt'), shell).not.toContain(SUDO_SENTINEL)
+    }
+  })
+  it('(p) --sudo with an empty token adds no X-Sudo-Token line and curl still runs', () => {
+    for (const shell of SHELLS) {
+      const r = runCase(shell, '_aim_curl --sudo -s http://x',
+        { AID_AUTH: QS, AIMAESTRO_SESSION: '', AIMAESTRO_SUDO_TOKEN: '' })
+      expect(r.status, shell).toBe(0)
+      expect(exists('argv.txt'), shell).toBe(true)
+      expect(rd('config.txt'), shell).not.toContain('X-Sudo-Token')
+    }
+  })
+  it('(q) --sudo with a newline in the sudo token is refused before curl runs', () => {
+    for (const shell of SHELLS) {
+      const r = runCase(shell, '_aim_curl --sudo -s http://x; echo "rc=$?"',
+        { AID_AUTH: QS, AIMAESTRO_SESSION: '', AIMAESTRO_SUDO_TOKEN: 'sud\nheader = "X-Evil: 1"' })
+      expect(r.stdout, shell).toMatch(/rc=[1-9]/)
+      expect(r.stderr, shell).toContain('auth credential contains a newline; refusing to build a curl config')
       expect(exists('argv.txt'), shell).toBe(false)
     }
   })

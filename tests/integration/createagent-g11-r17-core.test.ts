@@ -98,6 +98,12 @@ function installedCorePlugin(name: string): boolean {
   const settings = JSON.parse(fixtureRead(settingsFile)) as { enabledPlugins?: Record<string, boolean> }
   return Object.entries(settings.enabledPlugins ?? {}).some(([key, enabled]) => key.startsWith('ai-maestro-plugin@') && enabled === true)
 }
+// True when the mocked CLI's own marker key is still in the agent's settings.local.json: only the
+// CLI-success mock writes it, so it discriminates the CLI branch from the direct-write fallback.
+function cliMarker(name: string): boolean {
+  const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
+  return (JSON.parse(fixtureRead(settingsFile)) as { cliMarker?: boolean }).cliMarker === true
+}
 
 const {
   mockGetAgentByName,
@@ -250,8 +256,15 @@ vi.mock('node:fs/promises', () => fixturePromises())
 vi.mock('fs', () => fixtureSync())
 vi.mock('node:fs', () => fixtureSync())
 describe('CreateAgent G11 — R17 core plugin install', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules()
+    // mockImplementation set by a CLI-success case survives resetModules and clearAllMocks, so put the
+    // failing CLI stub back for every case (the cases that need a working CLI install their own).
+    const childProcess = await import('child_process')
+    vi.mocked(childProcess.execFile).mockImplementation(((_cmd: string, _args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
+      if (typeof cb === 'function') cb(new Error('stub'), '', '')
+      return undefined
+    }) as unknown as typeof childProcess.execFile)
     registryStore.clear()
     fixture.files.clear()
     fixture.dirs.clear()
@@ -273,6 +286,72 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     mockLoadAgents.mockClear()
   })
 
+
+  /**
+   * CLI-success branch of the R17 core install. InstallElement runs `claude plugin install` through
+   * execFileAsync = promisify(execFile) (services/element-management-service.ts:43, call at :982-986);
+   * on success it logs "EXE: Installed via CLI" (:989) and skips the direct-write fallback, then for
+   * scope local + client claude runs the belt-and-braces write-back (:1015-1046, which adds the key
+   * if the CLI left it absent). The execFile mock is replaced per case (the factory re-runs after
+   * vi.resetModules in beforeEach, so the four other cases keep the failing stub).
+   */
+  async function runWithCliSuccess(name: string, cliWritesEntry: boolean) {
+    mockDetectClientType.mockReturnValue('claude')
+    mockGetClientCapabilities.mockReturnValue({ plugins: true, skills: true, agents: true, hooks: true })
+    const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
+    const cli = { calls: 0, writesAtCall: -1 }
+    const childProcess = await import('child_process')
+    vi.mocked(childProcess.execFile).mockImplementation(((_cmd: string, args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
+      if (typeof cb !== 'function') return undefined
+      if (!args.includes('install') || !args.some(a => a.startsWith('ai-maestro-plugin@'))) {
+        cb(new Error('stub'), '', '')
+        return undefined
+      }
+      cli.calls++
+      // What the real CLI does: enable the plugin in <workDir>/.claude/settings.local.json. cliMarker is
+      // a key only this mock writes; the fallback's updateJson preserves it but can never create it.
+      fixtureMkdir(dirname(settingsFile), { recursive: true })
+      fixtureWrite(settingsFile, JSON.stringify({ cliMarker: true, enabledPlugins: cliWritesEntry ? { [args[2]]: true } : {} }))
+      cli.writesAtCall = fixture.writes.length
+      cb(null, 'installed', '')
+      return undefined
+    }) as unknown as typeof childProcess.execFile)
+
+    const { CreateAgent } = await import('@/services/element-management-service')
+    const result = await CreateAgent({
+      name,
+      client: 'claude',
+      governanceTitle: 'autonomous',
+      authContext: { isSystemOwner: true as const },
+    })
+    return { result, cli, settingsFile }
+  }
+
+  it('CLI install succeeds and enables the plugin → G11 passes via the CLI, no fallback', async () => {
+    const { result, cli } = await runWithCliSuccess('cli-ok', true)
+    // The marker is written only by the mocked CLI; the direct-write fallback would not produce it.
+    expect(cliMarker('cli-ok')).toBe(true)
+
+    expect(cli.calls).toBe(1)
+    const g11Line = result.operations.find(o => o.startsWith('G11:'))
+    expect(g11Line).toBeDefined()
+    expect(g11Line).not.toMatch(/WARN/)
+    expect(installedCorePlugin('cli-ok')).toBe(true)
+  })
+
+  it('CLI reports success but leaves the entry absent → write-back adds it after the CLI call', async () => {
+    const { result, cli, settingsFile } = await runWithCliSuccess('cli-silent', false)
+    // The marker is written by the mocked CLI only when its call resolved, so it proves the CLI-success branch ran (the ops log does not surface EXE lines through CreateAgent).
+    expect(cli.calls).toBe(1)
+    expect(cliMarker('cli-silent')).toBe(true)
+
+    const g11Line = result.operations.find(o => o.startsWith('G11:'))
+    expect(g11Line).toBeDefined()
+    expect(g11Line).not.toMatch(/WARN/)
+    // Nothing was written after the mocked CLI returned except by the write-back (cliMarker proves the CLI-success branch).
+    expect(fixture.writes.slice(cli.writesAtCall)).toContain(settingsFile)
+    expect(installedCorePlugin('cli-silent')).toBe(true)
+  })
   afterEach(() => {
     vi.clearAllMocks()
   })

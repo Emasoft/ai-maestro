@@ -7,7 +7,7 @@ approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-08-21T21:59:38+0200
 created: 2026-07-23T06:34:43+0200
-updated: 2026-08-21T21:59:38+0200
+updated: 2026-10-17T11:23:12+0200
 current-owner: scenario-runner
 task-type: bugfix
 min-approval-requirement: manager
@@ -26,6 +26,14 @@ assignee: ai-maestro-hub-session
 ---
 
 # Idle agent never wakes to process an inbound AMP mandate
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
+
+- THE FIX EXISTS AND IS LIVE. TRDD-7HRDAD0U (archived, complete; commit 2f5af2e98, 2026-07-23, follow-up b1d779328) built lib/fleet-inbox-nudge.ts: every fleet-liveness watchdog pass (default 300 s) finds an ONLINE agent with unread AMP mail and, when the pane is idle (requireIdle 409s a busy pane) and not on a permission or elicitation prompt, injects ONE inbox-check turn, with a 5 min cooldown. It is ON by default (lib/fleet-liveness-watchdog.ts:149, AIM_FLEET_INBOX_NUDGE !== '0'; the pm2 env does not set it) and the watchdog starts from server.mjs:2057. Live evidence: logs/pm2-error.log carries 47 [FleetInboxNudge] lines, the latest 2026-08-20 08:25 (testbot, 1 unread, injected).
+- TRDD-9DYUI97S is superseded-by 7HRDAD0U, not abandoned. The 2026-08-16 correction below (implemented is NOT true) read 9DYUI97S and missed its successor; it is wrong on that point.
+- Proposed-fix bullet 2 (arm the janitor heartbeat in every agent) is NOT done and is NOT needed for this defect: the 5 min server tick is the periodic backstop that bullet asked for, and it runs server-side whether or not an agent loads the janitor. Measured: 12 of 13 agent workdirs under ~/agents do not name the janitor in .claude/settings.local.json (it is installed at user scope, so whether those sessions load it was not checked).
+- REMAINING: only the Verification section, a SCEN-031 re-run to S009 showing a worker consume tokens after the MANAGER's mandate with no runner help. A scenario run is a cost decision for the owner (see TRDD-L58QB3FR), so this card waits on that run, not on code.
+- NEXT ACTION: run SCEN-031 when the owner authorizes a scenario run; if the worker wakes, move to complete citing 7HRDAD0U.
 
 > **Canonical mechanism (2026-07-24):** tracked at **ai-maestro#51** (active idle-agent wake) and
 > ROUTED TO the terminal-continuity automaton's *idle-with-inbox wake* event —

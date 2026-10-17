@@ -24,7 +24,14 @@ const LoginSchema = z.union([
 
 export async function POST(request: Request) {
   try {
-    const raw = await request.json()
+    // TRDD-X5MVYUTO: a JSON.parse error message quotes part of the body (here the password);
+    // parse in its own catch that logs nothing so it never reaches the outer console.error.
+    let raw: unknown
+    try {
+      raw = await request.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    }
     const parsed = LoginSchema.safeParse(raw)
     if (!parsed.success) {
       return NextResponse.json({ error: 'Password required' }, { status: 400 })

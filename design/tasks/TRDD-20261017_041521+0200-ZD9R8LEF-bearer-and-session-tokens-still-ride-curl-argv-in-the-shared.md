@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T10:49:22+0200
+updated: 2026-10-17T11:03:40+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -18,7 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T04:15:21+0200
 related: [X5MVYUTO, SWJRN12Z]
-implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05, 1e5dd1b0f, e14e88c86, 56eca446f, b4a1844ac, a4ad601bb, f8670217b]
+implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05, 1e5dd1b0f, e14e88c86, 56eca446f, b4a1844ac, a4ad601bb, f8670217b, 37e98959e]
 ---
 
 # Bearer and session tokens still ride curl argv in the shared shell helpers
@@ -60,11 +60,12 @@ Out of scope: the --password CLI argument of aimaestro-teams.sh (owner decision,
 - [x] The ratchet ceiling is neutered: one added splat in a non-common.sh script turns test (i) red (follow-up 3). Done 2026-10-17 (neuter B4, worker report).
 - [x] Test (k) checks the teams guard runs before the first _api call, not only that the line exists (follow-up 4).
 - [x] One-line WHY pointers restored at the edited lookup_agent_by_* and api_query sites (follow-up 6).
-- [ ] aimaestro-governance.sh passes the governance password to jq without --arg (env or stdin), so it is not on jq's argv.
+- [x] aimaestro-governance.sh passes the governance password to jq without --arg (env or stdin), so it is not on jq's argv.
 - [x] agent-helper.sh:240 escapes or refuses \, " and CR/LF in the token it writes into its curl config (config-line injection).
 - [ ] Sudo token sent only on calls that need it, not on reads (today every _api call in the 7 sudo scripts attaches it; test (s) pins that as current behaviour and must be changed with the fix).
 - [x] A sudo token containing a bare CR (no LF) is refused by _aim_curl, with a test and a neuter (today (q) covers LF only; the bearer case (e) covers both).
 - [ ] Every agent-family call site stops before curl when the credential cannot be built: a test drives _api_request with a refused bearer (refusal message, non-zero status, zero curl calls), AND a static check shows no _build_auth_args call in scripts/agent-*.sh ignores its status (or 5b removes _build_auth_args, the ratchet reaches 0, and no _aim_curl call masks its status with || true).
+- [ ] aimaestro-teams.sh passes the password to jq without --arg at lines 226, 316, 351 and 456 (same pattern box 10 fixed in governance), with a byte-identical body test and a neuter per site.
 
 ## Progress
 

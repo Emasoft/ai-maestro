@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T02:48:20+0200
+updated: 2026-10-17T02:58:18+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,16 +26,16 @@ labels: [security, encryption-at-rest]
 external-refs: [TRDD-NFHFN8AJ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:35+0200
-implementation-commits: [cbf064408, f6041c287]
+implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898]
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
-- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths (box 1 stays open, see its note).
-- OPEN, agent-workable: crash.log and pm2 logs at 0644 (chmod 0600 / dir 0700 at server start); imported agent zip written to os.tmpdir() at default mode and not unlinked on the Zip Slip reject path (services/agents-transfer-service.ts:229-253); terminal transcript logging captures secrets when ENABLE_LOGGING=true (server.mjs:1420-1461).
+- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths (box 1 stays open, see its note); 74985b333 + 49428e898 (logs/ 0700, its files 0600, at every start; live-verified).
+- OPEN, agent-workable: imported agent zip written to os.tmpdir() at default mode and not unlinked on the Zip Slip reject path (services/agents-transfer-service.ts:229-253); terminal transcript logging captures secrets when ENABLE_LOGGING=true (server.mjs:1420-1461).
 - OPEN, owner-gated: a global log-redaction layer (box 2); AID_AUTH on tmux argv visible to ps (F2, TRDD-EVO7T245).
 - NOTE: f6041c287's message names the console.error sinks agents-core-service.ts:2399, sessions/create route ~123 and sessions-service.ts:1129; those line numbers come from the worker census, not a parent read.
-- NEXT ACTION: chmod the crash and pm2 logs (box 3); then the two reads box 1 still needs: every multi-line console.* call, and what Next.js logs for a route error.
+- NEXT ACTION: the two reads box 1 still needs (every multi-line console.* call; what Next.js logs for a route error). Boxes 2 and 3 wait on the owner decision about a global log-redaction layer. Known residual of the lockdown: lstat then chmod is not atomic, so an owner-only swap of an entry for a symlink between the two would chmod the target; only the owner can write logs/.
 
 ## Problem
 
@@ -62,7 +62,7 @@ established habit in this codebase's tooling.
 - [ ] A test that logs an object containing a token and asserts the token does not appear.
   (needs a global log-redaction layer, flagged NEEDS OWNER in cbf064408's message.)
 - [ ] Crash-dump behaviour recorded and, if it can carry keys, disabled or scrubbed.
-  (recorded 2026-10-17: yes, via error text only - server.mjs:46-90 writes error.stack to logs/crash.log, 0644, unrotated; the live source the census found, AID_AUTH echoed in tmux error text, is closed by f6041c287 (AID_AUTH on tmux argv, F2, stays open); crash.log is not yet scrubbed or chmod 0600, so this box stays open.)
+  (recorded 2026-10-17: yes, via error text only - server.mjs:46-90 writes error.stack to logs/crash.log, 0644, unrotated; the live source the census found, AID_AUTH echoed in tmux error text, is closed by f6041c287 (AID_AUTH on tmux argv, F2, stays open); access restricted 2026-10-17 by 74985b333 + 49428e898: lockDownLogsDir sets logs/ 0700 and each file in it 0600 at every server start; observed live after pm2 restart (drwx------ logs/, -rw------- crash.log, pm2-error.log, pm2-out.log; server online, 0 unstable restarts). Not scrubbed: redaction at write is the global log-redaction layer of box 2 (owner-gated), so this box stays open on the same decision.)
 
 ## Approval log
 

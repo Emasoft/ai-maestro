@@ -11,6 +11,7 @@ import os from 'os'
 import fs from 'fs'
 import path from 'path'
 import { PEER_ADDR_HEADER } from './lib/peer-address.mjs'
+import { lockDownLogsDir } from './lib/log-permissions.mjs'
 import { getHostById, isSelf } from './lib/hosts-config-server.mjs'
 import { statePath } from './lib/ecosystem-state-paths.mjs'
 import { hostHints } from './lib/host-hints-server.mjs'
@@ -49,13 +50,14 @@ process.on('uncaughtException', (error, origin) => {
 
   // Log to file for debugging
   const logsDir = path.join(process.cwd(), 'logs')
-  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true })
+  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
   const logEntry = `[${timestamp}] Uncaught exception (${origin}):\n${error.stack || error}\n\n`
 
   try {
-    fs.appendFileSync(crashLogPath, logEntry)
+    // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
+    fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {
     // Ignore file write errors
   }
@@ -75,13 +77,14 @@ process.on('unhandledRejection', (reason, promise) => {
   // Log to file for debugging
   // MF-015: Ensure logs directory exists before writing (same guard as uncaughtException)
   const logsDir = path.join(process.cwd(), 'logs')
-  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true })
+  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
   const logEntry = `[${timestamp}] Unhandled rejection:\n${reason?.stack || reason}\n\n`
 
   try {
-    fs.appendFileSync(crashLogPath, logEntry)
+    // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
+    fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {
     // Ignore file write errors
   }
@@ -564,11 +567,9 @@ async function checkAutoContinue(sessionName, status, hookStatus, notificationTy
   // Note: 'idle' status does NOT cancel — agent may just be between output chunks
 }
 
-// Create logs directory if it doesn't exist
+// Create logs directory (0700) and make existing log files 0600 — logs can carry secrets (TRDD-X5MVYUTO)
 const logsDir = path.join(process.cwd(), 'logs')
-if (!fs.existsSync(logsDir)) {
-  fs.mkdirSync(logsDir, { recursive: true })
-}
+lockDownLogsDir(logsDir)
 
 // statusSubscribers, broadcastStatusUpdate imported from shared-state-bridge.mjs
 

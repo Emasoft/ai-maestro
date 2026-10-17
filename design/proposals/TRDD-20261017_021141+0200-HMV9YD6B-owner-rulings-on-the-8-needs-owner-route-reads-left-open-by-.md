@@ -4,7 +4,7 @@ title: Owner rulings on the 8 NEEDS-OWNER route reads left open by TRDD-91TLL7DW
 column: proposal
 status: proposed
 created: 2026-10-17T02:11:41+0200
-updated: 2026-10-17T02:11:46+0200
+updated: 2026-10-17T02:18:16+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: audit
@@ -61,6 +61,7 @@ Where they appear: items 1-3 are the NEEDS-OWNER rows of REVIEWED_UNBOUND in tes
 ## Why it matters
 
 TRDD-91TLL7DW cannot close until these are ruled. Items 1-3 are reachable today with any credential-shaped header in full mode, which has no semantic credential gate (TRDD-8J8J174D); item 4 lets any authenticated agent change or delete any meeting. A ruling that closes a read means binding those routes, which is follow-up work on TRDD-91TLL7DW.
+Item 4 is verified (2026-10-17, code read) and filed as its own bug, TRDD-58HZDO77, because an open write is a defect whatever the exact policy; the ruling here only picks who besides the owner may edit a meeting.
 
 ## Acceptance
 
@@ -74,3 +75,4 @@ TRDD-91TLL7DW cannot close until these are ruled. Items 1-3 are reachable today 
 - [ ] Ruling recorded for: whether a MANAGER should be able to read another agent's chat transcript
 
 ## Approval log
+- 2026-10-17T02:18:15+0200 — NOTE: the item-4 claim was confirmed by reading app/api/meetings/[id]/route.ts and services/messages-service.ts; see TRDD-58HZDO77.

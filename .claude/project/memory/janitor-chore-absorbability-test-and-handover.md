@@ -2,7 +2,7 @@
 name: janitor-chore-absorbability-test-and-handover
 description: "can the ai-maestro server take over this janitor chore / which janitor chores are absorbable / should ai-maestro take over chore X / is cache-prune absorbed now or does the table still say no / is the absorbability table out of date / I added a name to SERVER_ABSORBED_TASKS and nothing changed / why is the janitor daemon not running while the server is up / who guards the non-harness claude sessions / is there a per-chore handover now or does the daemon still exit wholesale / which chores does the janitor still run while the server is up / is memory-guard absorbed or armed / is rules-cleanup absorbed or does the row still say no / is fleet-stop absorbed or does the row still say no"
 ocd: 2026-08-05
-lmd: 2026-09-06
+lmd: 2026-10-17
 metadata:
   node_type: memory
   type: project
@@ -18,7 +18,7 @@ The absorbability TEST that decides every janitor chore's verdict, and the per-c
 mechanism that replaced the old wholesale-exit `SERVER_ABSORBED_TASKS` model. Part of the
 [[janitor-chore-absorbability]] topic — see that page for the full map.
 
-^ATOM-42IZ-Z6VI [desc:"A chore is absorbable IFF its population is DATA the server holds, or a host observation the server can make with the daemon's own instrument AND safety cutoff", keywords: can_the_server_absorb_this_chore which_janitor_chores_are_absorbable should_ai-maestro_take_over_chore_X absorb_all_eleven_chores is_cache-prune_absorbed absorbability_table_out_of_date, ocd: 2026-08-05, lmd: 2026-08-19]
+^ATOM-42IZ-Z6VI [desc: "A chore is absorbable IFF its population is DATA the server holds; the verdict table for the six unabsorbed chores", keywords: can_the_server_absorb_this_chore which_janitor_chores_are_absorbable should_ai-maestro_take_over_chore_X absorb_all_eleven_chores is_cache-prune_absorbed absorbability_table_out_of_date, ocd: 2026-08-05, lmd: 2026-10-17]
 
 **THE TEST, and it decides every case: a janitor chore is absorbable by the ai-maestro server IFF
 its POPULATION is DATA the server holds. It is NOT absorbable when the population is
@@ -35,7 +35,10 @@ Verdicts for the six unabsorbed chores, read from the janitor's task implementat
 | `memory-guard` | janitor-owned RUNAWAY processes machine-wide (signature allowlist), SIGTERM→SIGKILL — ported verbatim into `lib/memory-guard.ts` (TRDD-4QOWVSLU); DEFAULT-OFF, the claim appears only under `AIM_MEMORY_GUARD=1` | **ported 2026-08-19 — claimed only when ARMED** [^7] |
 | `cache-prune` | the plugin cache dir; its safety cutoff comes from the oldest LIVE claude session — ported verbatim into `lib/cache-prune.ts` (TRDD-B8B6D56P) | **yes — absorbed 2026-08-19** |
 | `rules-cleanup` | the janitor's own rule files, only once it is fully uninstalled — sweep ported verbatim into `lib/rules-cleanup.ts` (TRDD-5II83KK4); DEFAULT-OFF, the claim appears only under `AIM_RULES_CLEANUP=1` | **ported 2026-08-20 — claimed only when ARMED** [^8] |
-| `github-config-audit` | an enumerable list of GitHub repos — the server already holds it (`lib/ecosystem-constants.ts`) and has an authenticated `gh` | **yes** |
+| `github-config-audit` | an enumerable list of GitHub repos — the server already holds it (`lib/ecosystem-constants.ts`) and has an authenticated `gh` | **yes** | [^5] [^7] [^8] [^9]
+
+
+^ATOM-I488-870N [desc: "Why cache-prune is the instructive absorbability case: the 2026-08-05 'no' lacked its safety cutoff, and the 2026-08-19 port added it, widening the population test", keywords: why_did_cache-prune_absorption_flip is_cache-prune_absorbable pruneCutoff_oldest_live_claude_session population_test_data_OR_host_observation ABSORBED_CHORES_live_claim_set which_chores_have_an_absorption_NPT KCRMSNL7_absorption_NPTs janitor-chore-stamp_ABSORBED_CHORES absorption_table_vs_live_claim_set cache-prune_ps_snapshot_safety_cutoff cache_directory_looks_absorbable, ocd: 2026-10-17, lmd: 2026-10-17]
 
 `cache-prune` is the instructive row in BOTH directions: the cache is just a directory, so it LOOKS
 absorbable — and the 2026-08-05 "no" was an objection to absorbing it WITHOUT the cutoff that makes
@@ -46,7 +49,7 @@ observation the server can make with the SAME instrument and the SAME safety cut
 uses" — the server snapshots ps exactly as the daemon does. The live claim set is
 `lib/janitor-chore-stamp.ts::ABSORBED_CHORES`, never this table; the remaining rows each have an
 absorption NPT under KCRMSNL7 (JBFM8XR0 fleet-plugins-update, 5II83KK4 rules-cleanup, 4QOWVSLU
-memory-guard, 99LV0U4I fleet-scan population → 9FW92242 fleet-stop). [^5] [^7] [^8] [^9]
+memory-guard, 99LV0U4I fleet-scan population → 9FW92242 fleet-stop).
 
 
 ^ATOM-052B-G6FG [desc:"The handover is PER CHORE (janitor yields what the server claims) and the daemon exits only when the server claims EVERY chore — wholesale-exit SERVER_ABSORBED_TASKS is superseded", keywords: SERVER_ABSORBED_TASKS_did_nothing added_a_chore_to_the_absorbed_list_and_nothing_changed why_is_the_janitor_daemon_not_running daemon_exits_when_the_server_is_up who_guards_the_non-harness_claude_sessions is_there_a_per-chore_handover which_chores_does_the_janitor_still_run server_owns_every_chore, ocd: 2026-08-05, lmd: 2026-08-19]

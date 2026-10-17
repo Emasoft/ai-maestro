@@ -1,10 +1,10 @@
 ---
 trdd-id: CAVCTULL
-status: tasked
+status: archived
 title: The agent-route authorization coverage guard misses the whole collection subtree
-column: todo
+column: complete
 created: 2026-08-22T21:34:26+0200
-updated: 2026-09-04T14:33:06+0200
+updated: 2026-10-17T09:11:51+0200
 current-owner: main
 created-by: main
 task-type: security
@@ -16,6 +16,7 @@ approval-judge: main
 approval-datetime: 2026-08-22T21:34:26+0200
 external-refs: [TRDD-F1SL03CK, TRDD-JWE3CFLV, TRDD-FRRJ80YQ]
 assignee: ai-maestro-hub-session
+implementation-commits: [0bd42ffb4]
 ---
 
 # The agent-route authorization coverage guard misses the whole collection subtree
@@ -127,7 +128,7 @@ loudly instead of reporting clean.
 - [x] the widened guard PROVEN to fire on a seeded unauthorized route, not merely observed green
 - [x] `POST /api/agents` pinned BY NAME to `authorize(auth, 'create-agent')` — the one route whose
       missing authorization was a live hole should regress loudly, not as a ledger diff
-- [ ] the 19 decided one at a time, shrinking the ledger (each its own card if it turns out real)
+- [x] the 19 decided one at a time, shrinking the ledger (each its own card if it turns out real)
       **2026-08-28 pass: 15 → 11.** Per-route grep of the 15 then in the ledger (`authorize|requireSudoToken|enforceSystemOwner|canIssue|buildAuthContext|authenticateAgent` × mutating methods):
       - DECIDED COVERED (4): `directory/sync`, `normalize-hosts`, `role-plugins/sync-defaults`, `startup` — all call `enforceSystemOwner(` (`lib/route-auth.ts:161`, 403 unless `isSystemOwner`), a real authorization the needle could not see. Added `\benforceSystemOwner\(` to AUTHORIZES + STRONG; removed the 4 from `COLLECTION_UNREVIEWED`. Neuter: dropping the needle reds exactly `every mutating collection route either authorizes or is a declared debt` + `the collection ledger contains no route that has since been fixed` (2 red / 10 green); 12/12 restored. `[id]` unaffected (0 uses).
       - DECIDED STAYS, reason written in the ledger (1): `health` — `enforceAuth(` only (authenticated ≠ authorized); mutates nothing (SSRF-guarded probe). Low risk, but not the invariant.
@@ -207,3 +208,5 @@ Reports (gitignored): `reports/cavctull-forward-only/20260822_2216*`, `…_2217*
 - 2026-08-28T23:34:39+0200 — settle 3: `authenticateFromRequestAsync` (IBCT, agent-auth.ts:268-312) returns only `error` or `{agentId, …}`, else delegates to the sync `authenticateAgent` enumerated above. Instrument note: my first per-route grep for `enforceSystemOwner(request)` false-negatived on `sync-defaults` (it passes `req`); the test's needle `\benforceSystemOwner\(` is argument-agnostic, so the shipped guard was never affected.
 - 2026-08-28T23:35:31+0200 — settle 4 (the mint): the ONLY writer of `subject_type: 'user'` is `lib/aid-token.ts::issueUserGovernanceToken` (:425-460) and it has ZERO callers in `app/`, `lib/`, `services/` (hits only in two archived TRDDs); no `app/api/**/route.ts` mentions `subject_type`, so no request body can choose it. Line 155 is unreachable today. The `isSystemOwner ← !agentId ← human-only` chain is closed at the mint: nothing mints a user-AID, and agents cannot ask for one.
 - 2026-08-28T23:36:26+0200 — settle 4 widened (review): `subject_type|subjectType|issueUserGovernanceToken` over every `.ts/.tsx/.mjs/.js/.sh/.py` in the whole tree (scripts/, server.mjs, the ledger store included; comments, tests, type declarations and the `'agent'` literal excluded) → 6 hits: 4 inside the dead function (aid-token.ts:40,420,425,439,460) and the one READ at agent-auth.ts:136. No passthrough writer, no CLI minter, no re-export. Mint dead on every axis.
+- 2026-10-17T09:11:50+0200 — LAST BOX CLOSED by main-agent@ai-maestro: the collection ledger is down to one entry, and every route of the original 19 is decided. Final two this session: (1) creation-helper/kill was a real, low-severity hole (any authenticated agent could kill the owner's Haephestos wizard session); fixed IN PLACE in 0bd42ffb4 (enforceSystemOwner), not on its own card, because it is the same one-line pattern as the six siblings DQVPODKW fixed in place; its only callers are the owner dashboard (app/page.tsx:146 beacon, :455 fetch); the owner's path is unchanged (both helpers authenticate the same identity), and the Haephestos heartbeat watchdog is the backstop if a beacon ever fails; that the beacon reaches the route today is inferred from the Beacon spec, not measured. Test tests/unit/creation-helper-kill-system-owner.test.ts, neuter rerun by main-agent (MEMBER and MANAGER red, restored byte-exact). (2) health is DECIDED authenticated-only (SSRF-guarded outbound probe, mutates nothing; decision recorded in the route by DQVPODKW) and stays in COLLECTION_UNREVIEWED BY DESIGN, because that test's invariant pins caller authorization; a later change could move it to an explicit accepted list.
+- 2026-10-17T09:11:51+0200 — COMPLETE by main-agent@ai-maestro. archived as complete (from column todo).

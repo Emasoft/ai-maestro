@@ -213,6 +213,14 @@ _aim_auth_cleanup() {
 # back to the argv form (that fallback is exactly the leak being closed).
 _aim_auth_cfg_path() {
     local _out_name="$1" _tok _prev
+    # WHY: the token is written into a curl config file; a CR or LF in it would end the
+    # `header = "..."` line and let the rest of AID_AUTH add its own config lines (for
+    # example `url = ` or `header = `). Refuse BEFORE the temp dir exists or anything is written.
+    case "${AID_AUTH:-}" in
+        *$'\n'*|*$'\r'*)
+            echo "Error: AID_AUTH contains a newline; refusing to build a curl config" >&2
+            return 1 ;;
+    esac
     if [ -z "${_AIM_AUTH_DIR:-}" ] || [ ! -d "$_AIM_AUTH_DIR" ]; then
         _AIM_AUTH_DIR="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/aim-auth.XXXXXX")" || {
             echo "Error: cannot create private dir for the auth config" >&2; return 1; }

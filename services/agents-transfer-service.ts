@@ -246,6 +246,19 @@ async function extractZip(zipBuffer: Buffer, destDir: string): Promise<void> {
           return reject(new Error('Failed to open ZIP file'))
         }
 
+        // TRDD-X5MVYUTO: every failure must close the zipfile (autoClose only fires on 'end',
+        // so a reject inside the entry loop leaked the fd on the soon-deleted temp file) and
+        // must stop extraction: an in-flight write's 'close' would otherwise call readEntry()
+        // and keep writing entries into destDir after the caller already got the rejection.
+        // yauzl's close() is idempotent (README: safe to call multiple times).
+        let settled = false
+        const fail = (e: Error) => {
+          if (settled) return
+          settled = true
+          zipfile.close()
+          reject(e)
+        }
+
         zipfile.readEntry()
 
         zipfile.on('entry', (entry) => {
@@ -255,7 +268,7 @@ async function extractZip(zipBuffer: Buffer, destDir: string): Promise<void> {
           const resolvedDest = path.resolve(destDir)
           const resolvedFull = path.resolve(fullPath)
           if (!resolvedFull.startsWith(resolvedDest + path.sep) && resolvedFull !== resolvedDest) {
-            return reject(new Error(`Zip Slip detected: entry "${entry.fileName}" resolves outside destination directory`))
+            return fail(new Error(`Zip Slip detected: entry "${entry.fileName}" resolves outside destination directory`))
           }
 
           if (/\/$/.test(entry.fileName)) {
@@ -268,30 +281,30 @@ async function extractZip(zipBuffer: Buffer, destDir: string): Promise<void> {
 
           zipfile.openReadStream(entry, (err, readStream) => {
             if (err) {
-              return reject(err)
+              return fail(err)
             }
             if (!readStream) {
-              return reject(new Error('Failed to open read stream'))
+              return fail(new Error('Failed to open read stream'))
             }
 
             const writeStream = fs.createWriteStream(fullPath)
             readStream.pipe(writeStream)
 
             writeStream.on('close', () => {
+              if (settled) return
               zipfile.readEntry()
             })
 
-            writeStream.on('error', reject)
+            writeStream.on('error', fail)
           })
         })
 
         zipfile.on('end', () => {
+          settled = true
           resolve()
         })
 
-        zipfile.on('error', (err) => {
-          reject(err)
-        })
+        zipfile.on('error', fail)
       })
     })
   } finally {

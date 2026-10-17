@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { deriveRouteTemplate } from '@/lib/headless-route-template'
+import { HEADLESS_DEFER_TO_HANDLER } from '@/lib/headless-strict-gate'
 
 /**
  * DETECTOR — TRDD-HGE9T6VT box 188. This measures, it does not enforce.
@@ -32,9 +33,10 @@ import { deriveRouteTemplate } from '@/lib/headless-route-template'
  * direction is a signal worth seeing (update the snapshot when that happens; do not
  * treat this file as the fix itself).
  *
- * Closing the gap (failing closed at dispatch time for every strict route at once)
- * is a deliberate, separate change — it alters behaviour on every strict route
- * headless serves, not just the ones this snapshot currently lists.
+ * TRDD-HGE9T6VT increment A closed the gap in services/headless-router.ts's handle(): a central gate
+ * (lib/headless-strict-gate.ts) now judges every strict route served here with the SAME decideAidTitle full mode uses, except
+ * the FULLY delegated routes (the twin decides) and the HEADLESS_DEFER_TO_HANDLER routes (the handler decides). The categories
+ * above therefore describe each handler's OWN mix, and the last describe block pins which routes the central gate covers.
  */
 
 const PROJECT_ROOT = join(__dirname, '..', '..')
@@ -248,11 +250,60 @@ function parseRoutes(source: string, masked: string): ParsedRoute[] {
   return routes
 }
 
+
+/**
+ * TRDD-HGE9T6VT increment A: the `DELEGATED_STRICT_ROUTES` table is consulted by matchRoute BEFORE the `routes` array and
+ * holds strict routes served by forwarding to the full-mode twin (today `DELETE /api/agents/cemetery`). The array parser
+ * above never saw it, so that key showed up as NEITHER (its in-array entry is dead code). Entries here are keyed
+ * `'METHOD /literal/path': async (...) => { ... }`, so the path IS the template.
+ */
+const DELEGATED_TABLE_ENTRY_RE = /'([A-Z]+) (\/[^']*)': async/g
+
+function parseDelegatedTable(source: string, masked: string): ParsedRoute[] {
+  const tableStart = source.indexOf('export const DELEGATED_STRICT_ROUTES')
+  const tableEnd = source.indexOf('\n}\n', tableStart)
+  if (tableStart === -1 || tableEnd === -1) {
+    throw new Error('could not locate DELEGATED_STRICT_ROUTES in headless-router.ts — did its shape change?')
+  }
+  const parsed: ParsedRoute[] = []
+  DELEGATED_TABLE_ENTRY_RE.lastIndex = tableStart
+  let match: RegExpExecArray | null
+  while ((match = DELEGATED_TABLE_ENTRY_RE.exec(source)) !== null) {
+    if (match.index >= tableEnd) break
+    const [whole, method, template] = match
+    // Bound the entry by brace-counting the MASKED text from the arrow body's opening `{`.
+    let j = masked.indexOf('{', match.index + whole.length)
+    const entryOpen = j
+    let depth = 0
+    while (j < masked.length) {
+      if (masked[j] === '{') depth++
+      else if (masked[j] === '}') {
+        depth--
+        if (depth === 0) break
+      }
+      j++
+    }
+    const origBody = source.slice(entryOpen, j + 1)
+    const importMatch = origBody.match(/import\(\s*['"][^'"]*(app\/api\/[^'"]+\/route)['"]\s*\)/)
+    const forwarded = importMatch !== null && new RegExp(`mod\\.${method}\\b`).test(origBody)
+    parsed.push({ method, template, hasAuthzCall: false, delegateTarget: forwarded ? importMatch![1] : null })
+  }
+  return parsed
+}
+
+/** `FULLY_DELEGATED_STRICT_KEYS` read from the source (the router module itself is not imported: this suite stays a pure source scan). */
+function parseFullyDelegatedKeys(source: string): string[] {
+  const m = source.match(/export const FULLY_DELEGATED_STRICT_KEYS[^=]*= new Set\(\[([\s\S]*?)\]\)/)
+  if (!m) throw new Error('could not locate FULLY_DELEGATED_STRICT_KEYS in headless-router.ts — did its shape change?')
+  return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])
+}
+
 describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, detector only)', () => {
   const source = readFileSync(ROUTER_PATH, 'utf8')
   const masked = maskNonCode(source)
-  const routes = parseRoutes(source, masked)
 
+  const routes = [...parseRoutes(source, masked), ...parseDelegatedTable(source, masked)]
+  const fullyDelegatedKeys = parseFullyDelegatedKeys(source)
   const registry = JSON.parse(readFileSync(REGISTRY_PATH, 'utf8')) as {
     entries: Record<string, string>
   }
@@ -316,7 +367,6 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
       // TRDD-BZW1QAZ5 / TRDD-A50RC5G8: 'DELETE_/api/agents/[id]' left this list — a HARD delete is now delegated
       // (needs a sudo token); soft delete stays on the in-table path. It is pinned in the delegated breakdown below.
       'DELETE_/api/agents/[id]/session',
-      'DELETE_/api/agents/cemetery',
       'DELETE_/api/sessions/[id]',
       'DELETE_/api/teams/[id]',
       'DELETE_/api/teams/[id]/orchestrator',
@@ -356,6 +406,9 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
     expect(breakdown).toEqual([
       // Hard delete only is delegated (requireSudoToken); soft delete stays in-table (TRDD-BZW1QAZ5 / TRDD-A50RC5G8).
       'DELETE_/api/agents/[id] -> app/api/agents/[id]/route [requireSudoToken]',
+      // TRDD-HGE9T6VT increment A: read from the DELEGATED_STRICT_ROUTES table (matchRoute consults it before the `routes` array;
+      // the in-array cemetery entry is dead code), so the key moved here from the NEITHER list above.
+      'DELETE_/api/agents/cemetery -> app/api/agents/cemetery/route [requireSudoToken]',
       // PATCH is delegated only for a body carrying program, programArgs or workingDirectory; other bodies stay in-table.
       'PATCH_/api/agents/[id] -> app/api/agents/[id]/route [requireSudoToken]',
       'PATCH_/api/trdd/[id] -> app/api/trdd/[id]/route [requireSudoToken]',
@@ -366,6 +419,40 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
       'POST_/api/trdd/[id]/promote -> app/api/trdd/[id]/promote/route [requireSudoToken]',
       'POST_/api/trdd/[id]/refuse -> app/api/trdd/[id]/refuse/route [requireSudoToken]',
       'PUT_/api/teams/[id] -> app/api/teams/[id]/route [requireSudoToken]',
+    ])
+  })
+
+  it('every FULLY delegated key is a strict route served here as DELEGATED, and every deferred key is a strict route', () => {
+    // The exemption sets in the gate/router must name real strict routes, or an entry is dead (or a typo that exempts nothing).
+    for (const key of fullyDelegatedKeys) {
+      const registryKey = key.replace(' ', '_')
+      expect(strictKeys, key).toContain(registryKey)
+      expect(categoryByKey.get(registryKey), key).toBe('delegated')
+    }
+    for (const key of HEADLESS_DEFER_TO_HANDLER) expect(strictKeys, key).toContain(key.replace(' ', '_'))
+  })
+
+  it('pins the strict routes served headless that the CENTRAL GATE judges: all but the fully delegated and the deferred (TRDD-HGE9T6VT increment A)', () => {
+    // A new strict route served headless lands HERE by default (gated), never in an exemption set: adding it to this list is
+    // the review step, and exempting it means editing FULLY_DELEGATED_STRICT_KEYS / HEADLESS_DEFER_TO_HANDLER, each pinned elsewhere.
+    const exempt = new Set([...fullyDelegatedKeys, ...HEADLESS_DEFER_TO_HANDLER])
+    const gated = servedHeadless.filter((k) => !exempt.has(k.replace('_', ' ')))
+    expect(gated).toEqual([
+      'DELETE_/api/agents/[id]',
+      'DELETE_/api/agents/[id]/session',
+      'DELETE_/api/agents/role-plugins',
+      'DELETE_/api/agents/role-plugins/install',
+      'DELETE_/api/sessions/[id]',
+      'DELETE_/api/teams/[id]',
+      'GET_/api/agents/[id]/probe',
+      'PATCH_/api/agents/[id]/session',
+      'POST_/api/agents',
+      'POST_/api/agents/cemetery',
+      'POST_/api/agents/import',
+      'POST_/api/agents/role-plugins/install',
+      'POST_/api/sessions/[id]/restart',
+      'POST_/api/sessions/[id]/stop',
+      'POST_/api/teams',
     ])
   })
 })

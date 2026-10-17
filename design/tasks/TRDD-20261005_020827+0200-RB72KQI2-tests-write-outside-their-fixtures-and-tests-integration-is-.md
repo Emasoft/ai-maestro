@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-17T08:07:35+0200
+updated: 2026-10-17T08:09:08+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -97,6 +97,7 @@ server is detected — a guard that fails for an unrelated cause trains people t
 - [ ] DURABLE REMEDY (from the 03:20:51 append, given its own open box per card-edit review): a guard test or default redirect so an undoubled/under-stubbed fleet-tick test fails loudly — the call-site spread stubs (NO_CONTINUITY, the aedce5da runContinuity inserts) re-acquire live legs the moment any future call omits them. The audit box (line 62) is ticked; THIS box tracks the structural fix it named.
 G08 repair landed in f081750afa571a88d605d7b3b38d96f41daa8247. Main-checkout focused tests passed 4/4, TypeScript and ordinary full-project ESLint passed. Four independent negative controls rejected missing manifest, corrupted installed skill, missing Claude settings and absent native source; all mutations were undone. This verifies mocked G08 installation assertions, not real CLI installation or whole-agent correctness. G05c rerun reports 5/5 passing; G11 and aggregate acceptance remain pending.
 - [x] 2026-10-17T08:07:35+0200 box 3 (the 7 CreateAgent failures) closed: named cause in 71cac0c8a — the g05c, g08 and g11 files mocked @/lib/team-registry without freezeIncompleteTeam, which ChangeTitle G23 had started importing, so vitest threw on the missing export and the pipeline stopped at G06 before the asserted gates; the mocks gained the export, production unchanged. f081750af later replaced g08's log assertions with installed-output assertions. Rerun today by main-agent at HEAD: the three files alone, 3 passed / 12 tests, exit 0; their warnings name ~/agents/<name> paths, but all three mock fs and none of those seven folders exists on disk (ls). Box 2 (server up/down parity) is NOT closed by 71cac0c8a's statusline-state exclusion: no up/down run was made.
+- [x] 2026-10-17T08:09:08+0200 WORDING CORRECTION to the box-3 record above (review): the cause was named by 71cac0c8a's author; main-agent then REPRODUCED it for g11 only — removing the one freezeIncompleteTeam line from that file's team-registry mock (backup and restore, git diff clean after) gives 2 failed / 1 passed with 'AssertionError: expected undefined to be defined', the exact first error recorded for g11 on 2026-10-05; restored, 3/3. For g05c and g08 the cause is consistent with today's passes but not reproduced (g08 was rewritten by f081750af since). Separately found: g11-r17-core's 'plugin-capable client → G11 runs' passes while G11's install FAILS in the fixture (settings.local.json does not parse) — it asserts the gate runs, not that it succeeds; filed as TRDD-5B6U24CY.
 
 ## Approval log
 - 2026-10-05 — FOURTH INSTANCE: the suite-wide leak guard (tests/helpers/real-state-roots.ts) made a fully green run exit 1 (503 files / 6413 tests passed) over one new entry, statusline-state/<session id>.json, written by a live Claude Code session during the run. Same defect as item 2: the guard cannot tell a live process from a test.

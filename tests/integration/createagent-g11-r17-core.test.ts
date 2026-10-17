@@ -330,7 +330,7 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
 
   /**
    * Install success (R17): starting with NO core-plugin entry anywhere in the modelled settings,
-   * G11 itself must write <workDir>/.claude/settings.local.json with the ai-maestro-plugin entry.
+   * the ai-maestro-plugin entry must be written to <workDir>/.claude/settings.local.json during CreateAgent; per a code read this is G11's install step (InstallElement's direct-write fallback, reached because child_process is mocked), not isolated by a measurement.
    * The fixture is cleared per test, so the entry's presence afterwards discriminates (nothing
    * pre-seeded it); the write recorder confirms the write to settings.local.json landed.
    */

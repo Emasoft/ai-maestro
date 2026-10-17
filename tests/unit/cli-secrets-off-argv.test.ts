@@ -641,7 +641,8 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
     if (renderer) writeFileSync(path.join(tree, 'shell-helpers', 'common.sh'), `\n${renderer}\n`, { flag: 'a' })
     return path.join(tree, 'aimaestro-teams.sh')
   }
-  const teamsApi = (teams: string, shell: string, env: Record<string, string>) => {
+
+  const teamsApi = (teams: string, shell: string, env: Record<string, string>, exec?: string[]) => {
     const cbin = mkdtempSync(path.join(work, 'cbin-'))
     const calls = path.join(cbin, 'calls.txt')
     // 'CALL ' prefix: $* holds the embedded newline of -w, which would otherwise split one call into two lines.
@@ -649,7 +650,9 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
     chmodSync(path.join(cbin, 'curl'), 0o755)
     const base: NodeJS.ProcessEnv = { ...process.env }
     delete base.AIMAESTRO_SESSION_FILE
-    const r = spawnSync(shell, ['-c', `source "${teams}" >/dev/null\n_api GET /api/teams >/dev/null || echo "rc=$?"`], {
+    // exec: run the copied script as a process with these argv (the real CLI dispatch); otherwise source it and call _api by hand.
+    const argv = exec ? [teams, ...exec] : ['-c', `source "${teams}" >/dev/null\n_api GET /api/teams >/dev/null || echo "rc=$?"`]
+    const r = spawnSync(shell, argv, {
       encoding: 'utf8',
       timeout: 20_000,
       env: { ...base, PATH: `${cbin}:${process.env.PATH}`, TMPDIR: work, HOME: mkdtempSync(path.join(work, 'home-')),
@@ -659,9 +662,10 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
     return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: recorded }
   }
 
-  // TRDD-ZD9R8LEF box 8: the static (k) only proves the guard line exists. This runs the stale tree and measures that
-  // the guard fires before the first _api call: exit status 2, the reinstall message, and zero curl calls. The (ac)
-  // control uses the same harness unmodified and records one call, so an exit of 2 here cannot be an earlier failure.
+  // TRDD-ZD9R8LEF box 8: the static (k) only proves the guard line exists. The sourced run proves the guard fires before
+  // _api is reached when the script is sourced; the executed run (the copied script as a process, verb 'list') proves the
+  // CLI exits 2 with the reinstall message before its dispatch reaches _api. The (ac) control and the clean executed run use the same harnesses unmodified and
+  // record one call, so an exit of 2 here cannot be an earlier failure.
   it('(k2) a common.sh without _aim_curl makes aimaestro-teams.sh exit 2 before any curl call', () => {
     for (const shell of SHELLS) {
       const r = teamsApi(teamsTree('unset -f _aim_curl'), shell, { AID_AUTH: TOKEN })
@@ -672,6 +676,16 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
       expect(ok.status, shell).toBe(0)
       expect(ok.calls, shell).toHaveLength(1)
       expect(ok.calls[0], shell).toContain('/api/teams')
+      const ex = teamsApi(teamsTree('unset -f _aim_curl'), shell, { AID_AUTH: TOKEN }, ['list'])
+      expect(ex.status, shell).toBe(2)
+      expect(ex.stderr, shell).toContain('older than aimaestro-teams.sh — reinstall the scripts')
+      expect(ex.calls, shell).toEqual([])
+      expect(ex.stderr, shell).not.toContain('command not found')
+      expect(ex.stderr, shell).not.toContain('auth-config refusal')
+      const exOk = teamsApi(teamsTree(''), shell, { AID_AUTH: TOKEN }, ['list'])
+      expect(exOk.status, shell).toBe(0)
+      expect(exOk.calls, shell).toHaveLength(1)
+      expect(exOk.calls[0], shell).toContain('/api/teams')
     }
   })
 

@@ -4,7 +4,7 @@ title: Share the in-memory fs fixture between the g08 and g11 CreateAgent tests
 column: backburner
 status: tasked
 created: 2026-10-17T08:23:02+0200
-updated: 2026-10-17T08:23:02+0200
+updated: 2026-10-17T08:28:48+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: refactor
@@ -27,6 +27,7 @@ Split out of TRDD-JGL8TWEZ on review: an in-memory fs fixture (about 70 lines: f
 
 - [ ] one helper under tests/ provides the fixture and both files use it
 - [ ] g08 and g11 still pass, and each still shows a neuter going red
+- [ ] g11 also carries a CLI-success harness since 263346661 (runWithCliSuccess and the beforeEach restore of the failing execFile stub, with a promisify.custom shape); include it in the shared helper if it is reused elsewhere, or record why not
 
 ## Approval log
 

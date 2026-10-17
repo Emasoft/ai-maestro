@@ -59,9 +59,11 @@ describe('TRDD-8J8J174D — creation-helper/response is owner-only', () => {
   it('forged IBCT (eyJ…) bearer -> refused and captureResponse not called', async () => {
     /** Validates a forged unsigned IBCT JWT is refused (fail closed) by the sync authenticator on the owner-only route */
     const res = await get(req({ authorization: 'Bearer eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhaXA6a2V5OmVkMjU1MTk6eCIsImlzcyI6ImFpcDprZXk6ZWQyNTUxOTp4In0.c2ln' }))
-    expect([401, 403]).toContain(res.status)
+    expect(res.status).toBe(401)
+    expect((await res.json()).error).toMatch(/Invalid or expired API key/)
     expect(capture).not.toHaveBeenCalled()
   })
+
   it('POSITIVE CONTROL — the owner passes the gate and gets the captured response', async () => {
     /** Validates the gate can say yes: owner reaches captureResponse once and gets 200 with its data */
     mockAuthenticate.mockReset()

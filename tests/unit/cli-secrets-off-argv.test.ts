@@ -329,6 +329,11 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
     expect(unguardedExpansion('echo ${a[@]:0}')).toBe(false)
     expect(unguardedExpansion('echo "${#a[@]}"')).toBe(false)
     expect(unguardedExpansion('echo ${a[@]:-x}')).toBe(false)
+    // Measured 2026-10-17 under /bin/bash 3.2.57: indices and pattern operations on an empty array do not abort under set -u (TRDD-GC4O5WTR).
+    expect(unguardedExpansion('echo "${!a[@]}"')).toBe(false)
+    expect(unguardedExpansion('echo "${a[@]/x/y}"')).toBe(false)
+    expect(unguardedExpansion('echo "${a[@]#x}"')).toBe(false)
+    expect(unguardedExpansion('echo "${a[@]%x}"')).toBe(false)
   })
 
 })

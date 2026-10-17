@@ -1,10 +1,10 @@
 ---
 trdd-id: JGL8TWEZ
-title: Pin the CLI-success install path and its local write-back in g11, and share the fs fixture
+title: Pin the CLI-success install path and its local write-back in g11
 column: todo
 status: tasked
 created: 2026-10-17T08:21:25+0200
-updated: 2026-10-17T08:21:32+0200
+updated: 2026-10-17T08:22:52+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -19,15 +19,15 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T08:21:25+0200
 ---
 
-# Pin the CLI-success install path and its local write-back in g11, and share the fs fixture
+# Pin the CLI-success install path and its local write-back in g11
 
-Follow-up from TRDD-5B6U24CY (complete). tests/integration/createagent-g11-r17-core.test.ts now pins a successful R17 core install, but only through InstallElement's direct-write FALLBACK (services/element-management-service.ts ~:997-1014): child_process is mocked, so `claude plugin install` fails and the install step writes enabledPlugins with updateJson. The CLI-SUCCESS path is uncovered, including the belt-and-braces write-back for local claude installs (~:1015-1030, the SCEN-012 comment calls it the R17.1/R17.6 guard). Also: the in-memory fs fixture (~70 lines) now exists twice, in g08 (f081750af) and g11 (3e2f3fcda), and will drift.
+Follow-up from TRDD-5B6U24CY (complete). tests/integration/createagent-g11-r17-core.test.ts now pins a successful R17 core install, but only through InstallElement's direct-write FALLBACK (services/element-management-service.ts ~:997-1014): child_process is mocked, so `claude plugin install` fails and the install step writes enabledPlugins with updateJson. The CLI-SUCCESS path is uncovered, including the belt-and-braces write-back for local claude installs (from ~:1015, end not read; the SCEN-012 comment calls it the R17.1/R17.6 guard).
 
 ## Acceptance
 
 - [ ] a g11 case makes the mocked CLI install SUCCEED and asserts the plugin is enabled afterwards
 - [ ] a case where the CLI reports success but leaves the entry absent, asserting the local write-back adds it (neuter: removing the write-back turns it red)
-- [ ] the in-memory fs fixture is shared by g08 and g11 from one helper under tests/, both files still pass
+- (split out 2026-10-17: sharing the in-memory fs fixture between g08 and g11 is its own card, TRDD-KI3CTIF8)
 - [ ] neuters recorded
 
 ## Approval log

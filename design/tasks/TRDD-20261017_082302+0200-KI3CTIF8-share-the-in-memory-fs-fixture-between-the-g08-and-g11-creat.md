@@ -1,0 +1,33 @@
+---
+trdd-id: KI3CTIF8
+title: Share the in-memory fs fixture between the g08 and g11 CreateAgent tests
+column: backburner
+status: tasked
+created: 2026-10-17T08:23:02+0200
+updated: 2026-10-17T08:23:02+0200
+current-owner: main-agent@ai-maestro
+created-by: main-agent@ai-maestro
+task-type: refactor
+min-approval-requirement: none
+scope: project
+project-id: ai-maestro
+assignee: main-agent@ai-maestro
+mandate: true
+mandated-by: none
+approved: true
+approval-judge: main-agent@ai-maestro
+approval-datetime: 2026-10-17T08:23:02+0200
+---
+
+# Share the in-memory fs fixture between the g08 and g11 CreateAgent tests
+
+Split out of TRDD-JGL8TWEZ on review: an in-memory fs fixture (about 70 lines: files/dirs maps, a write recorder, ENOENT for absence, sync and promises variants) now exists twice, in tests/integration/createagent-g08-cross-client.test.ts (f081750af) and tests/integration/createagent-g11-r17-core.test.ts (3e2f3fcda), and the two copies will drift. A drift risk, not a defect.
+
+## Acceptance
+
+- [ ] one helper under tests/ provides the fixture and both files use it
+- [ ] g08 and g11 still pass, and each still shows a neuter going red
+
+## Approval log
+
+- 2026-10-17T08:23:02+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

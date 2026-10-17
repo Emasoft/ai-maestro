@@ -53,23 +53,26 @@ process.on('uncaughtException', (error, origin) => {
   console.error(renderRedacted(error, util.inspect))
 
   // Log to file for debugging
-  const logsDir = path.join(process.cwd(), 'logs')
-  const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
   const logEntry = formatCrashEntry(`[${timestamp}] Uncaught exception (${origin}):`, error)
 
   try {
+    // TRDD-X5MVYUTO: process.cwd() throws ENOENT when the working directory was deleted, so it is resolved inside the try
+    const logsDir = path.join(process.cwd(), 'logs')
+    const crashLogPath = path.join(logsDir, 'crash.log')
     // TRDD-X5MVYUTO: mkdir lives inside the try because a throw inside an uncaughtException listener is fatal (exit 7)
     if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
     fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {
-    // Ignore file write errors
+    // TRDD-X5MVYUTO: fail loud without risking a throw: a fixed string plus the errno code, never the message (the code carries no secret)
+    console.error('[CRASH-GUARD] crash.log write failed:', fsError?.code ?? 'unknown')
   }
 
   // Don't exit - allow the server to continue running
   // Only exit for truly fatal errors
-  if (error.code === 'EADDRINUSE' || error.code === 'EACCES') {
+  // TRDD-X5MVYUTO: `throw null` / `throw undefined` makes `error.code` a TypeError inside the listener, which is fatal (exit 7); optional chaining keeps it non-throwing
+  if (error?.code === 'EADDRINUSE' || error?.code === 'EACCES') {
     console.error('[CRASH-GUARD] Fatal error, exiting...')
     process.exit(1)
   }
@@ -82,18 +85,20 @@ process.on('unhandledRejection', (reason, promise) => {
 
   // Log to file for debugging
   // MF-015: Ensure logs directory exists before writing (same guard as uncaughtException)
-  const logsDir = path.join(process.cwd(), 'logs')
-  const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
   const logEntry = formatCrashEntry(`[${timestamp}] Unhandled rejection:`, reason)
 
   try {
+    // TRDD-X5MVYUTO: process.cwd() throws ENOENT when the working directory was deleted, so it is resolved inside the try
+    const logsDir = path.join(process.cwd(), 'logs')
+    const crashLogPath = path.join(logsDir, 'crash.log')
     // TRDD-X5MVYUTO: mkdir lives inside the try because a throw inside an unhandledRejection listener would be re-raised as an uncaught exception
     if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
     fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {
-    // Ignore file write errors
+    // TRDD-X5MVYUTO: fail loud without risking a throw: a fixed string plus the errno code, never the message (the code carries no secret)
+    console.error('[CRASH-GUARD] crash.log write failed:', fsError?.code ?? 'unknown')
   }
 
   // Don't exit - allow the server to continue running

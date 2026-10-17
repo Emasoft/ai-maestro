@@ -41,6 +41,20 @@ describe('redactSecrets (TRDD-X5MVYUTO)', () => {
     expect(out).toBe('Cookie: aim_session=[redacted]; other=1')
   })
 
+  it('redacts a Claude OAuth access token (sk-ant-oat01-)', () => {
+    // access-token body is dropped
+    const v = 'a'.repeat(40)
+    const out = redactSecrets('tok sk-ant-oat01-' + v + ' end')
+    expect(out).toBe('tok sk-ant-[redacted] end')
+  })
+
+  it('redacts a Claude OAuth refresh token (sk-ant-ort01-)', () => {
+    // refresh-token body is dropped
+    const v = 'b'.repeat(40)
+    const out = redactSecrets('tok sk-ant-ort01-' + v + ' end')
+    expect(out).toBe('tok sk-ant-[redacted] end')
+  })
+
   it('redacts a multi-line PEM private key block', () => {
     // whole block replaced, surrounding text kept
     const body = 'QUJD'.repeat(10)

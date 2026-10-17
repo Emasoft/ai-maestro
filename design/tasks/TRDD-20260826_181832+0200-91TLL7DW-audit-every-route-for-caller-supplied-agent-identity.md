@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-07T06:39:15+0200
+updated: 2026-10-17T02:02:11+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,7 +26,16 @@ labels: [security, impersonation, agent-auth, api]
 external-refs: [TRDD-EVO7T245, TRDD-NWTTU0AQ, TRDD-V2BLADSF, TRDD-RC33OAFQ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:18+0200
+implementation-commits: [a66361588, f594218fb]
 ---
+
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
+
+- DONE: route inventory (2026-08-26), the 3 + 3 unbound handlers bound and tested per the earlier ticked boxes (2026-10-04, 2026-10-07; not re-verified 2026-10-17), and the coverage test now spans both server modes (f594218fb).
+- MEASURED 2026-10-17 by the parent: the headless half selects 72 handlers (the test's own count); 12 are body/query readers. Verified by reading the service: group subscribe/unsubscribe (self or MANAGER) and message GET/PATCH/DELETE (messages-service denyForeignMailbox refuses every non-owner whose own id does not own the mailbox; owner = maestro/maestro-delegate under the user model). Worker-classified, not re-read: POST teams/:id/chief-of-staff (authorize('manage-team')) and POST /api/agents (an over-selection on createResult.agentId). So: no SELECTED mutating handler lacks a binding token, and four of them are verified to bind.
+- OPEN, agent-workable: the per-handler inventory box (id source, caller check, binding, verdict for every handler) — the ledger records only unbound ones and the worker reports are gitignored, so nothing tracked satisfies it yet.
+- OPEN, owner-only: rulings on the 8 NEEDS-OWNER items listed in the last acceptance box.
+- NEXT ACTION: write the per-handler inventory as a tracked artifact, then wait for the owner's rulings.
 
 ## Problem
 
@@ -64,7 +73,8 @@ would have to catch is one an existing CLI flag makes look normal.
 - [ ] Every Next route handler and every headless entry that takes an agent or session id from the request is inventoried with the id source, the caller check, the binding and a verdict
 - [x] Each handler whose fix is unambiguous is bound to the verified caller, in the service when both server modes share it
 - [x] Each fixed handler has a test: agent A acting as agent B is refused with status and reason asserted and no side effect, and A acting as A succeeds
-- [ ] A coverage test fails when a new handler addressed by an agent id binds nothing and is not in the reviewed ledger; only GET may be ledgered; a stale ledger line fails
+- [x] A coverage test fails when a new handler addressed by an agent id binds nothing and is not in the reviewed ledger; only GET may be ledgered; a stale ledger line fails
+      (tests/unit/agent-id-binding-ledger.test.ts, commits a66361588 + f594218fb. Source-text check: 'bound' means a binding token is present, not that it governs the target. Headless now covers path-addressed handlers and body/query readers; not selected: delegating entries, destructuring from query/params/req.json, snake_case, computed keys. Neuters 2026-10-17: Next half by the parent (drop a ledger line, add a stale line, ledger a POST - each red); headless by the worker on the pre-final regex, and by the parent on the final file (drop the email-index line - red).)
 - [ ] Owner rulings on the 8 items the audit left unchanged (worker report reports/workers/20261007_063549-91TLL7DW.md, section NEEDS OWNER): public agent address lists; unauthenticated GET metadata, session and skills/settings; unauthenticated GET v1 governance requests; who may change or delete a meeting; deleting a webhook with no creator and unauthenticated GET webhook; what register-peer and exchange-peers verify; whether the fleet-monitor reads full, prompt, queue and metrics stay open to every agent; and whether a MANAGER should be able to read another agent's chat transcript
 
 ## Investigation — 2026-08-26 (read-only; inventory delegated, findings verified first-hand)
@@ -110,3 +120,4 @@ capability the server will exercise on request.
 ## Approval log
 
 - 2026-09-05T10:21:18+0200 — APPROVED by  manager  (min-approval-requirement: manager). APPROVED:  route-identity audit — own acceptance boxes still open . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.
+- 2026-10-17T02:02:10+0200 — NOTE: commit f594218fb's message says the selection grows 60 to 72 (measured afterwards by the test itself: 72) and 'No mutating handler is unbound' — the measured claim is narrower: no SELECTED mutating handler lacks a binding token; 4 verified by reading the service. See STATE.

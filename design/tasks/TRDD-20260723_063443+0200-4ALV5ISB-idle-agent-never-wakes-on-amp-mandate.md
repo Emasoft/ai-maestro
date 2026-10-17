@@ -2,12 +2,12 @@
 trdd-id: 4ALV5ISB
 status: tasked
 title: An idle agent never wakes to process an inbound AMP mandate — the fleet delegation chain breaks at the worker
-column: planned
+column: blocked
 approved: true
 approval-judge: ai-maestro-hub-session
 approval-datetime: 2026-08-21T21:59:38+0200
 created: 2026-07-23T06:34:43+0200
-updated: 2026-10-17T11:23:12+0200
+updated: 2026-10-17T11:28:01+0200
 current-owner: scenario-runner
 task-type: bugfix
 min-approval-requirement: manager
@@ -23,15 +23,19 @@ external-refs:
   - design/proposals/TRDD-20260722_231837+0200-F898NXLU-manager-must-create-fleet-and-delegate.md
 created-by: scenario-runner
 assignee: ai-maestro-hub-session
+blocked-by: [P2RRLVEX]
+blocker-probe: sh -c 'for id in P2RRLVEX; do f=$(find design -iname "*${id}*.md" 2>/dev/null | head -1); c=$(grep -m1 -h "^column:" "$f" 2>/dev/null); echo "$id $c"; done | grep -qviE "column:[[:space:]](published|complete|live|failed|superseded|cancelled|refused)\$" && echo NOT-ALL-TERMINAL || echo ALL-TERMINAL'
+blocker-holds-if: not-match:^ALL-TERMINAL$
+pre-block-column: planned
 ---
 
 # Idle agent never wakes to process an inbound AMP mandate
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
-- THE FIX EXISTS AND IS LIVE. TRDD-7HRDAD0U (archived, complete; commit 2f5af2e98, 2026-07-23, follow-up b1d779328) built lib/fleet-inbox-nudge.ts: every fleet-liveness watchdog pass (default 300 s) finds an ONLINE agent with unread AMP mail and, when the pane is idle (requireIdle 409s a busy pane) and not on a permission or elicitation prompt, injects ONE inbox-check turn, with a 5 min cooldown. It is ON by default (lib/fleet-liveness-watchdog.ts:149, AIM_FLEET_INBOX_NUDGE !== '0'; the pm2 env does not set it) and the watchdog starts from server.mjs:2057. Live evidence: logs/pm2-error.log carries 47 [FleetInboxNudge] lines, the latest 2026-08-20 08:25 (testbot, 1 unread, injected).
+- BUILT AND RUNNING; END-TO-END EFFECT UNPROVEN. TRDD-7HRDAD0U (archived, complete; commit 2f5af2e98, 2026-07-23, follow-up b1d779328) built lib/fleet-inbox-nudge.ts: every fleet-liveness watchdog pass (default 300 s) finds an ONLINE agent with unread AMP mail and, when the pane is idle (requireIdle 409s a busy pane) and not on a permission or elicitation prompt, injects ONE inbox-check turn, with a 5 min cooldown. It is ON unless AIM_FLEET_INBOX_NUDGE is '0' (lib/fleet-liveness-watchdog.ts:149; not set in pm2's cached env, the process env was not read). The watchdog started in the CURRENT server process: logs/pm2-out.log line 414093, 2026-10-17 04:01:40, matching pm2 pm_uptime. logs/pm2-error.log holds 47 [FleetInboxNudge] lines, all 47 of the 'injected inbox-check' form, the latest 2026-08-20 08:25 (testbot); the tick logs only when it injects, so no line since then means no idle agent with unread mail was found, or a fault, and nothing here tells those apart. UNPROVEN: that a nudged agent then reads its inbox and acts, and that a never-prompted worker (the SCEN-031 case) counts as idle under requireIdle.
 - TRDD-9DYUI97S is superseded-by 7HRDAD0U, not abandoned. The 2026-08-16 correction below (implemented is NOT true) read 9DYUI97S and missed its successor; it is wrong on that point.
-- Proposed-fix bullet 2 (arm the janitor heartbeat in every agent) is NOT done and is NOT needed for this defect: the 5 min server tick is the periodic backstop that bullet asked for, and it runs server-side whether or not an agent loads the janitor. Measured: 12 of 13 agent workdirs under ~/agents do not name the janitor in .claude/settings.local.json (it is installed at user scope, so whether those sessions load it was not checked).
+- Proposed-fix bullet 2 (arm the janitor heartbeat in every agent) is NOT built. For the periodic-wake purpose it is superseded by the server tick above; an agent-side backstop that survives a failing server tick is a separate choice for the owner or the KCRMSNL7 absorption plan. Note the tick depends on the registry marking the agent online (its listAgents filter), the store that WLWHVMKT blocker (2) once got wrong (closed 2026-10-09 by TRDD-963CTSUO). Measured: of the 13 workdirs under ~/agents that have a .claude/settings.local.json, 12 do not name the janitor (it is installed at user scope, so whether those sessions load it was not checked).
 - REMAINING: only the Verification section, a SCEN-031 re-run to S009 showing a worker consume tokens after the MANAGER's mandate with no runner help. A scenario run is a cost decision for the owner (see TRDD-L58QB3FR), so this card waits on that run, not on code.
 - NEXT ACTION: run SCEN-031 when the owner authorizes a scenario run; if the worker wakes, move to complete citing 7HRDAD0U.
 
@@ -118,3 +122,4 @@ Dependencies: KCRMSNL7 (continuity daemon), the core-plugin notification hook.
 ## Approval log
 
 - 2026-08-21T21:59:38+0200 — APPROVED by ai-maestro-hub-session (min-approval-requirement: manager). Re-measured: TRDD-9DYUI97S (the wake event) is archived/superseded with no implementation-commits; its parent TRDD-5CIL7A07 (the automaton) is at column: blocked, 3 of 6 boxes checked (progressed from 0/6 as of the 2026-08-16 correction, still incomplete); upstream ai-maestro#51 is still OPEN. The idle-agent-never-wakes gap remains real and unrepaired.
+- 2026-10-17T11:28:01+0200 — column → blocked. no code work left; the SCEN-031 verification run waits on the owner (P2RRLVEX)

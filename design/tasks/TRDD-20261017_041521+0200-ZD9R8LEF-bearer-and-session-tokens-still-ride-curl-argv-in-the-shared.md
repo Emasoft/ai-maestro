@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: blocked
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T11:20:12+0200
+updated: 2026-10-17T11:27:27+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -20,7 +20,7 @@ approval-datetime: 2026-10-17T04:15:21+0200
 related: [X5MVYUTO, SWJRN12Z]
 implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05, 1e5dd1b0f, e14e88c86, 56eca446f, b4a1844ac, a4ad601bb, f8670217b, 37e98959e, 3d3d7cc4a]
 unblock-when: [trdd:RBIN12ZM]
-review-after: 2026-10-24
+review-after: 
 pre-block-column: dev
 blocked-by: [RBIN12ZM]
 blocker-probe: sh -c 'for id in RBIN12ZM; do f=$(find design -iname "*${id}*.md" 2>/dev/null | head -1); c=$(grep -m1 -h "^column:" "$f" 2>/dev/null); echo "$id $c"; done | grep -qviE "column:[[:space:]](published|complete|live|failed|superseded|cancelled|refused)\$" && echo NOT-ALL-TERMINAL || echo ALL-TERMINAL'

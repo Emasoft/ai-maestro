@@ -31,7 +31,8 @@ Non-blocking items found by review of 7f0fed44a and 894e66a24 (TRDD-T27443EX).
 - [ ] add a prrdgrep placement-refusal test (placement rule is currently tested through trddgrep only).
 - [ ] the "must follow the --replace" error names no edit number; add it.
 - [ ] prrdgrep/specgrep run parseEditFlags for every verb: --allow-empty-replace on a non-edit verb exits 2 with an edit-shaped message, and --replace on a non-edit verb is silently ignored (pre-existing); reject edit flags on non-edit verbs in runPillarCli with a clear message.
-- [ ] report the memgrep defects (false SUPERSEDED BODY tail from --lesson --supersedes on a lesson id; no superseded-by setter; field reorder) to the janitor repo - needs owner OK to post.
+- [ ] memgrep defects (false SUPERSEDED BODY tail from --lesson --supersedes on a lesson id; no superseded-by setter; field reorder): issue text drafted under ## Notes; posting it to the janitor repo is the owner's call (tick when drafted).
+- [ ] Observed on T27443EX (2026-10-17): a one-step todo-to-complete `trddgrep move` wrote the Approval-log line 'COMPLETE ... archived → complete'. Read the move verb's approval-log writer; if the from-token is not the card's previous column, fix it, otherwise document what the token means.
 
 ## Approval log
 

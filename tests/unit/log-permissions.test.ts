@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -11,9 +11,10 @@ describe('lockDownLogsDir (TRDD-X5MVYUTO)', () => {
   const fresh = () => (root = fs.mkdtempSync(path.join(os.tmpdir(), 'logperm-')))
   afterEach(() => {
     fs.rmSync(root, { recursive: true, force: true })
+    vi.restoreAllMocks()
   })
 
-  it('creates a missing directory with mode 0700', () => {
+  it('creates a missing directory (ending at mode 0700)', () => {
     // a missing logs dir is created private
     const dir = path.join(fresh(), 'logs')
     lockDownLogsDir(dir)
@@ -61,5 +62,44 @@ describe('lockDownLogsDir (TRDD-X5MVYUTO)', () => {
     fs.chmodSync(sub, 0o755)
     lockDownLogsDir(dir)
     expect(mode(sub)).toBe(0o755)
+  })
+
+  it('skips an entry that vanishes (ENOENT) and still locks the others', () => {
+    // an entry deleted between readdir and lstat is a legal absence
+    const dir = path.join(fresh(), 'logs')
+    fs.mkdirSync(dir)
+    const gone = path.join(dir, 'gone.log')
+    const other = path.join(dir, 'other.log')
+    for (const f of [gone, other]) {
+      fs.writeFileSync(f, 'x')
+      fs.chmodSync(f, 0o644)
+    }
+    const real = fs.lstatSync
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((p: fs.PathLike, ...rest: unknown[]) => {
+      if (p === gone) throw Object.assign(new Error('gone'), { code: 'ENOENT' })
+      return (real as (...a: unknown[]) => unknown)(p, ...rest)
+    }) as typeof fs.lstatSync)
+    expect(() => lockDownLogsDir(dir)).not.toThrow()
+    expect(mode(other)).toBe(0o600)
+  })
+
+  it('re-throws a non-ENOENT error from an entry', () => {
+    // only ENOENT is a legal absence; EACCES must surface
+    const dir = path.join(fresh(), 'logs')
+    fs.mkdirSync(dir)
+    const bad = path.join(dir, 'bad.log')
+    fs.writeFileSync(bad, 'x')
+    const real = fs.lstatSync
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((p: fs.PathLike, ...rest: unknown[]) => {
+      if (p === bad) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+      return (real as (...a: unknown[]) => unknown)(p, ...rest)
+    }) as typeof fs.lstatSync)
+    let caught: NodeJS.ErrnoException | undefined
+    try {
+      lockDownLogsDir(dir)
+    } catch (e) {
+      caught = e as NodeJS.ErrnoException
+    }
+    expect(caught?.code).toBe('EACCES')
   })
 })

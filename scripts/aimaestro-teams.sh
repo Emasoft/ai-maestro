@@ -58,6 +58,19 @@ check_jq || exit 1
 # its own message + exit 124 (timeout(1) convention) so scripted callers can
 # never conflate it with a refusal.
 # ---------------------------------------------------------------------------
+# _curl_cfg_lines ARGS... — render the secret-bearing `-H "Name: value"` pairs as curl
+# config lines (`header = "Name: value"`) for `curl -K <(...)`.
+# TRDD-X5MVYUTO F2: the bearer / session cookie / sudo token used to be `-H` arguments on
+# curl's command line, readable via `ps` by any local user while the call runs. Read via
+# `-K <(...)` they travel over an anonymous pipe (/dev/fd/N) — never on argv, never on disk.
+_curl_cfg_lines() {
+    local v
+    for v in "$@"; do
+        [ "$v" = "-H" ] && continue
+        printf 'header = "%s"\n' "$(printf '%s' "$v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+    done
+}
+
 _api() {
     local method="$1" path="$2" body="${3:-}"
     local max_time="${4:-${AIMAESTRO_API_MAX_TIME:-30}}"
@@ -70,14 +83,17 @@ _api() {
         sudo_args=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
     fi
 
+    # Body goes on stdin (--data-binary @-), not `-d "$body"`: the create/delete/membership
+    # bodies carry `governancePassword`/`password`, which would otherwise sit on argv.
     local resp code out rc=""
     if [ -n "$body" ]; then
-        resp="$(curl -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
-            "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" \
-            -H "Content-Type: application/json" -d "$body" "${base}${path}")" || rc=$?
+        resp="$(printf '%s' "$body" | curl -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
+            -K <(_curl_cfg_lines "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}") \
+            -H "Content-Type: application/json" --data-binary @- "${base}${path}")" || rc=$?
     else
         resp="$(curl -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
-            "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" "${base}${path}")" || rc=$?
+            -K <(_curl_cfg_lines "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}") \
+            "${base}${path}")" || rc=$?
     fi
     if [ -n "$rc" ]; then
         # curl 28 = --max-time expired. The request REACHED the server, which is

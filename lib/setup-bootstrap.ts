@@ -99,7 +99,11 @@ async function dispatchCode(code: string, opts?: { email?: string; purpose?: str
   // (which wrote the file only when osascript *threw*) left the code
   // undeliverable and made rotation impossible on such hosts.
   await mkdir(path.dirname(SETUP_CODE_FILE), { recursive: true })
-  await writeFile(SETUP_CODE_FILE, `${code}\n`, { encoding: 'utf-8' })
+  // TRDD-X5MVYUTO: create at 0600 in the write itself. Write-then-chmod left a window in which
+  // the live verification code sat at the default umask mode (typically 0644), readable by
+  // other local users. `mode` only applies when the file is CREATED, so the chmod stays for a
+  // file left over from an older run at a wider mode.
+  await writeFile(SETUP_CODE_FILE, `${code}\n`, { encoding: 'utf-8', mode: 0o600 })
   try { await chmod(SETUP_CODE_FILE, 0o600) } catch { /* best-effort */ }
 
   // Remote channel: deliver to the owner's registered email when the mailer is

@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     }
     try {
       const { dirname, join: pathJoin } = await import('path')
-      const { writeFileSync, unlinkSync } = await import('fs')
+      const { writeFileSync, mkdtempSync, rmSync } = await import('fs')
       // MUST derive from realResolved, NOT from `resolved`. The containment check above proves
       // the REAL path is in-tree; `resolved` is the caller's LEXICAL path and can still traverse
       // a symlinked directory pointing into an agent-writable tree. Deriving the root from it
@@ -83,8 +83,12 @@ export async function GET(req: NextRequest) {
       // before passing to the discovery script, since node/python won't expand shell vars in JSON
       let mcpJsonContent = await readFile(resolved, 'utf-8')
       mcpJsonContent = mcpJsonContent.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, pluginRoot)
-      const tmpMcpJson = pathJoin(os.tmpdir(), `mcp-resolved-${Date.now()}.json`)
-      writeFileSync(tmpMcpJson, mcpJsonContent)
+      // TRDD-X5MVYUTO: this copy can hold API keys (.mcp.json env/headers). A fresh mkdtemp dir
+      // is 0700 and the file is written 0600 — it used to be a guessable name at the default
+      // 0644 in the shared tmpdir, readable by every local user. The finally removes the dir.
+      const tmpMcpDir = mkdtempSync(pathJoin(os.tmpdir(), 'mcp-resolved-'))
+      const tmpMcpJson = pathJoin(tmpMcpDir, 'mcp.json')
+      writeFileSync(tmpMcpJson, mcpJsonContent, { mode: 0o600 })
 
       let output: string
       try {
@@ -95,7 +99,7 @@ export async function GET(req: NextRequest) {
           { timeout: 30000, maxBuffer: 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'], env: { ...process.env, CLAUDE_PLUGIN_ROOT: pluginRoot } }
         ).toString()
       } finally {
-        try { unlinkSync(tmpMcpJson) } catch { /* ignore */ }
+        try { rmSync(tmpMcpDir, { recursive: true, force: true }) } catch { /* ignore */ }
       }
       const data = JSON.parse(output)
       return NextResponse.json({ tools: data.tools || [], serverInfo: data.serverInfo || null, capabilities: data.capabilities || null })

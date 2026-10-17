@@ -186,12 +186,51 @@ _build_auth_args() {
     # NO nameref here (TRDD-ARY3NRFC family, same fix as common.sh f244b155): namerefs
     # need bash >= 4.3 and macOS /bin/bash is 3.2 — under it the CLI dies BEFORE any
     # request ("invalid option"), and which bash runs is per-environment PATH luck.
+    #
+    # TRDD-X5MVYUTO F2: the bearer used to ride curl's argv as `-H "Authorization: Bearer
+    # <token>"`, readable by any local user via `ps` for the life of the call. It now goes
+    # into a curl config file (`-K <file>`): argv carries only the file's path. The file is
+    # 0600 inside a private 0700 dir and removed on EXIT, so the token is never on argv.
+    # Callers are unchanged — they still splat the array into curl.
     local _arr_name="$1"
     if [ -n "${AID_AUTH:-}" ]; then
-        eval "${_arr_name}"'=(-H "Authorization: Bearer ${AID_AUTH}")'
+        _aim_auth_cfg_path _AIM_AUTH_CFG_FILE || return 1
+        eval "${_arr_name}"'=(-K "${_AIM_AUTH_CFG_FILE}")'
     else
         eval "${_arr_name}"'=()'
     fi
+}
+
+# Remove the private dir holding the curl auth config (EXIT trap).
+_aim_auth_cleanup() {
+    if [ -n "${_AIM_AUTH_DIR:-}" ] && [ -d "$_AIM_AUTH_DIR" ]; then
+        rm -rf -- "$_AIM_AUTH_DIR"
+    fi
+}
+
+# Write the AID_AUTH bearer into a 0600 curl config under a 0700 dir; set the named
+# variable to the file path. Fail-fast: any failure aborts the call rather than falling
+# back to the argv form (that fallback is exactly the leak being closed).
+_aim_auth_cfg_path() {
+    local _out_name="$1" _tok _prev
+    if [ -z "${_AIM_AUTH_DIR:-}" ] || [ ! -d "$_AIM_AUTH_DIR" ]; then
+        _AIM_AUTH_DIR="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/aim-auth.XXXXXX")" || {
+            echo "Error: cannot create private dir for the auth config" >&2; return 1; }
+        # Chain any EXIT trap the caller already set instead of replacing it.
+        _prev="$(trap -p EXIT)"
+        if [ -z "$_prev" ]; then
+            trap '_aim_auth_cleanup' EXIT
+        else
+            eval "set -- $_prev"
+            # shellcheck disable=SC2064 # expanding $3 NOW is the point: it is the caller's saved trap body
+            trap "_aim_auth_cleanup; $3" EXIT
+        fi
+    fi
+    # Escape for curl's config syntax (backslash and double quote inside "...").
+    _tok="$(printf '%s' "$AID_AUTH" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+    ( umask 077; printf 'header = "Authorization: Bearer %s"\n' "$_tok" > "${_AIM_AUTH_DIR}/curl.cfg" ) || {
+        echo "Error: cannot write the auth config" >&2; return 1; }
+    eval "${_out_name}"'="${_AIM_AUTH_DIR}/curl.cfg"'
 }
 
 # MAESTRO sudo gate for strict routes (TRDD-9MZQ4T7E). FAMILY COPY of

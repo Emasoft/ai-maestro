@@ -25,11 +25,19 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { readFile, realpath } from 'fs/promises'
-import { existsSync, writeFileSync, unlinkSync } from 'fs'
+import { existsSync, writeFileSync, mkdtempSync, rmSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 import os from 'os'
 import { z } from 'zod'
 import { enforceAuth, enforceSystemOwner } from '@/lib/route-auth'
+
+// TRDD-X5MVYUTO: the temp copy of an .mcp.json can hold API keys (env blocks, headers).
+// It used to be `os.tmpdir()/mcp-discover-<Date.now()>.json` at the default 0644 — readable
+// by every local user, at a guessable name. A fresh mkdtemp dir is created 0700 and the file
+// inside is written 0600; callers remove the whole dir, not just the file.
+function makePrivateTmpFile(): string {
+  return join(mkdtempSync(join(os.tmpdir(), 'mcp-discover-')), 'mcp.json')
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -128,8 +136,8 @@ export async function POST(req: NextRequest) {
     pluginRootReal = pluginRoot
     let mcpJsonContent = await readFile(resolved, 'utf-8')
     mcpJsonContent = mcpJsonContent.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, pluginRoot)
-    tmpFile = join(os.tmpdir(), `mcp-discover-${Date.now()}.json`)
-    writeFileSync(tmpFile, mcpJsonContent)
+    tmpFile = makePrivateTmpFile()
+    writeFileSync(tmpFile, mcpJsonContent, { mode: 0o600 })
   } else if (serverConfig && typeof serverConfig === 'object') {
     // ── TRDD-NWTTU0AQ — the inline branch must not reach a spawn unchecked ──
     // `mcp_discovery.py` does `subprocess.Popen(command)` from the config it is handed, so this
@@ -155,8 +163,8 @@ export async function POST(req: NextRequest) {
     }
     const safeName = shellSafe(serverName)
     const mcpJson = { mcpServers: { [safeName]: parsedConfig.data } }
-    tmpFile = join(os.tmpdir(), `mcp-discover-${Date.now()}.json`)
-    writeFileSync(tmpFile, JSON.stringify(mcpJson))
+    tmpFile = makePrivateTmpFile()
+    writeFileSync(tmpFile, JSON.stringify(mcpJson), { mode: 0o600 })
   } else {
     return NextResponse.json({ error: 'Either configPath or serverConfig is required' }, { status: 400 })
   }
@@ -203,8 +211,8 @@ export async function POST(req: NextRequest) {
       env: { ...process.env, ...(pluginRootReal ? { CLAUDE_PLUGIN_ROOT: pluginRootReal } : {}) },
     }).toString()
 
-    // Clean up temp file
-    try { unlinkSync(tmpFile) } catch { /* ignore */ }
+    // Clean up temp file (and its private dir)
+    try { rmSync(dirname(tmpFile), { recursive: true, force: true }) } catch { /* ignore */ }
 
     // Return based on format
     if (fmt === 'json' && !raw) {
@@ -223,7 +231,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ output })
   } catch (err) {
-    try { unlinkSync(tmpFile) } catch { /* ignore */ }
+    try { rmSync(dirname(tmpFile), { recursive: true, force: true }) } catch { /* ignore */ }
     return NextResponse.json({ error: `MCP discovery failed: ${String(err).substring(0, 500)}`, tools: [] }, { status: 500 })
   }
 }

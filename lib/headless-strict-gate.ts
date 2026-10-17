@@ -23,7 +23,7 @@ import {
   STRICT_AGENT_RULES,
   type AidTitleDenial,
 } from '@/lib/sudo-guard'
-import { matchedEntryKey, requiresSudo } from '@/lib/security-registry'
+import { requiresSudo } from '@/lib/security-registry'
 import { buildAuthContext, type AgentAuthResult } from '@/lib/agent-auth'
 
 /**
@@ -63,16 +63,31 @@ export interface HeadlessStrictTables {
 }
 
 /**
- * WHY the literal-sibling exclusion: the registry compiles `[id]` to `[^/]+`, so the literal template
- * `/api/sessions/me/restart` "matches" the strict `POST_/api/sessions/[id]/restart` entry. That route is self-only and
- * deliberately NOT strict (its handler says so); judging it would find no rule for the key and 403 every agent's
- * self-restart. A template with no `[param]` segment counts as strict only when it IS a registry key. A template WITH a
- * param segment that merely matches (param-name drift) stays strict, so decideAidTitle fails it closed (no rule -> 403).
- * Passing the template, not the concrete path, keeps the registry key and the decideAidTitle key identical.
+ * LITERAL routes that the registry's wildcard strict keys happen to match (`[id]` compiles to `[^/]+`) but that must NOT
+ * be judged by the gate. An EXACT list, not a structural rule: the previous rule ("a literal template is strict only if
+ * it is itself a registry key") left EVERY future literal sibling of a wildcard strict key ungated (default-open); now a
+ * literal route that matches a wildcard strict key and is not listed here is judged by decideAidTitle (no rule -> 403,
+ * fail closed). Keys are `METHOD template`. Each entry is safe only while its handler restricts itself by hand:
+ *  - DELETE /api/sessions/restore (matches DELETE_/api/sessions/[id]): owner-only, services/headless-router.ts:880-885
+ *    (`!buildAuthContext(auth).isSystemOwner` -> 403).
+ *  - POST /api/sessions/me/restart (matches POST_/api/sessions/[id]/restart): self-only, the target is derived from
+ *    `auth.agentId` (handler at services/headless-router.ts:1033-1040, no named target to authorize); judging it would
+ *    find no rule for the literal key and 403 every agent's self-restart.
+ *  - DELETE /api/agents/creation-helper/session (matches DELETE_/api/agents/[id]/session): owner-only wizard,
+ *    services/headless-router.ts:1389-1395 (`!isSystemOwner` -> 403).
+ */
+export const LITERAL_STRICT_EXEMPTIONS: ReadonlySet<string> = Object.freeze(new Set([
+  'DELETE /api/sessions/restore',
+  'POST /api/sessions/me/restart',
+  'DELETE /api/agents/creation-helper/session',
+])) as ReadonlySet<string>
+
+/**
+ * Passing the template, not the concrete path, keeps the registry key and the decideAidTitle key identical. A template
+ * WITH a param segment that merely matches (param-name drift) stays strict, so decideAidTitle fails it closed.
  */
 function defaultIsStrict(method: string, template: string): boolean {
-  if (!requiresSudo(method, template)) return false
-  return template.includes('[') || matchedEntryKey(method, template) === `${method}_${template}`
+  return requiresSudo(method, template) && !LITERAL_STRICT_EXEMPTIONS.has(`${method} ${template}`)
 }
 
 export const REAL_HEADLESS_STRICT_TABLES: HeadlessStrictTables = {

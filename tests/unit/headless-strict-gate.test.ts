@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   headlessStrictDecision,
   HEADLESS_DEFER_TO_HANDLER,
+  LITERAL_STRICT_EXEMPTIONS,
   REAL_HEADLESS_STRICT_TABLES,
   type HeadlessStrictTables,
 } from '../../lib/headless-strict-gate'
@@ -56,6 +57,31 @@ describe('headlessStrictDecision — non-strict and drift', () => {
     /** Pairs with the test above: both directions of the exclusion */
     expect(REAL.isStrict('POST', '/api/sessions/[id]/restart')).toBe(true)
     expect(REAL.isStrict('DELETE', '/api/agents/cemetery')).toBe(true)
+  })
+})
+
+describe('headlessStrictDecision — the literal-sibling exemption list', () => {
+  it('pins the exact exemption list (adding a key is a reviewed decision: its handler must restrict itself by hand)', () => {
+    /** An EXACT list, not a structural rule: every literal route not on it that matches a wildcard strict key is judged */
+    expect([...LITERAL_STRICT_EXEMPTIONS].sort()).toEqual([
+      'DELETE /api/agents/creation-helper/session',
+      'DELETE /api/sessions/restore',
+      'POST /api/sessions/me/restart',
+    ])
+  })
+  it('a hypothetical literal sibling NOT on the list is judged and refused for an agent (fail closed, default-closed)', () => {
+    /** /api/sessions/hypothetical/restart matches the strict POST_/api/sessions/[id]/restart wildcard; no rule for the literal key -> 403 */
+    expect(REAL.isStrict('POST', '/api/sessions/hypothetical/restart')).toBe(true)
+    expect(call(MEMBER, 'POST', '/api/sessions/hypothetical/restart')).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden', route: 'POST /api/sessions/hypothetical/restart' } })
+    expect(call(MANAGER, 'POST', '/api/sessions/hypothetical/restart')?.status).toBe(403)
+    expect(call(OWNER, 'POST', '/api/sessions/hypothetical/restart')).toBeNull()
+  })
+  it('each listed exemption is non-strict for the gate even though the registry wildcard matches it', () => {
+    /** The positive side of the list: a member of the set is never judged */
+    for (const key of LITERAL_STRICT_EXEMPTIONS) {
+      const [method, template] = key.split(' ')
+      expect(REAL.isStrict(method, template), key).toBe(false)
+    }
   })
 })
 

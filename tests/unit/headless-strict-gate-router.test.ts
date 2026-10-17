@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'http'
+import { readFileSync } from 'fs'
 
 /**
  * TRDD-HGE9T6VT increment A — the central strict gate inside the REAL createHeadlessRouter().handle().
@@ -16,6 +17,10 @@ const m = vi.hoisted(() => ({
   isManager: vi.fn((_id: string) => false),
   isChiefOfStaff: vi.fn((_id: string, _team: string) => false),
   sessions: new Map<string, { id: string; name: string; program: string }>(),
+  agents: new Map<string, { id: string; name: string; governanceTitle?: string }>(),
+  getAgentCalls: [] as string[],
+  teams: [] as Array<{ id: string; chiefOfStaffId?: string; agentIds: string[] }>,
+  deleteAgent: vi.fn(async (_id: string, _opts: unknown) => ({ success: true, hard: false })),
 }))
 
 vi.mock('../../lib/agent-auth', async (orig) => {
@@ -38,7 +43,12 @@ vi.mock('../../lib/agent-registry', async (orig) => ({
     if (name === 'boom') throw new Error('registry unreadable')
     return m.sessions.get(name)
   },
-  getAgent: () => undefined,
+  getAgent: (id: string) => { m.getAgentCalls.push(id); return m.agents.get(id) },
+}))
+vi.mock('../../lib/team-registry', async (orig) => ({ ...(await orig<object>()), loadTeams: () => m.teams }))
+vi.mock('../../services/element-management-service', async (orig) => ({
+  ...(await orig<object>()),
+  DeleteAgent: (id: string, opts: unknown) => m.deleteAgent(id, opts),
 }))
 vi.mock('../../lib/session-stop', () => ({ runStopSequence: () => m.runStopSequence() }))
 vi.mock('../../lib/session-safe-state', async (orig) => ({
@@ -54,6 +64,7 @@ const AUTONOMOUS = { agentId: '44444444-4444-4444-8444-444444444444', governance
 const COS = { agentId: '33333333-3333-4333-8333-333333333333', governanceTitle: 'chief-of-staff' }
 const MEMBER = { agentId: '22222222-2222-4222-8222-222222222222', governanceTitle: 'member' }
 const OWNER = {}
+const FOREIGN_TEAM_COS = { agentId: '66666666-6666-4666-8666-666666666666', governanceTitle: 'chief-of-staff' }
 const TEAM = '55555555-5555-4555-8555-555555555555'
 
 async function run(method: string, url: string, body?: unknown) {
@@ -84,6 +95,7 @@ beforeEach(() => {
   m.isManager.mockReset(); m.isManager.mockReturnValue(false)
   m.isChiefOfStaff.mockReset(); m.isChiefOfStaff.mockReturnValue(false)
   m.sessions.clear()
+  m.agents.clear(); m.getAgentCalls.length = 0; m.teams.length = 0; m.deleteAgent.mockClear()
   m.sessions.set('alpha', { id: MEMBER.agentId, name: 'alpha', program: 'claude' })
   m.sessions.set('mgr-session', { id: MANAGER.agentId, name: 'mgr-session', program: 'claude' })
 })
@@ -166,11 +178,51 @@ describe('central strict gate — owner, literal siblings, unmatched, credential
     expect(out.status).toBe(404)
     expect(out.json.error).toBe('agent_not_found')
   })
+  it('self-restart takes its target ONLY from the caller\'s own agentId: a foreign target in body and query is never read', async () => {
+    /** Why POST /api/sessions/me/restart may be exempt from the gate: nothing the request carries names another agent */
+    m.who.current = MEMBER
+    m.agents.set(MEMBER.agentId, { id: MEMBER.agentId, name: 'alpha' })
+    m.agents.set(MANAGER.agentId, { id: MANAGER.agentId, name: 'mgr-session' })
+    const out = await run('POST', `/api/sessions/me/restart?id=${MANAGER.agentId}&session=mgr-session&agentId=${MANAGER.agentId}`,
+      { agentId: MANAGER.agentId, id: MANAGER.agentId, session: 'mgr-session', sessionName: 'mgr-session', program: 'claude' })
+    expect(out.status).toBe(409)
+    expect(out.json.error).toBe('no_live_session')
+    expect(out.json.message).not.toMatch(/mgr-session/)
+    expect(m.getAgentCalls.length).toBeGreaterThan(0)
+    expect(m.getAgentCalls.every((id) => id === MEMBER.agentId)).toBe(true)
+    expect(m.runStopSequence).not.toHaveBeenCalled()
+  })
   it('an unmatched path still returns false (unhandled), gate or not', async () => {
     /** The ordering the semantic credential gate documents must survive the new gate */
     m.who.current = MEMBER
     const out = await run('GET', '/api/definitely/not/a/route')
     expect(out.handled).toBe(false)
+  })
+})
+
+describe('central strict gate — DELETE /api/agents/[id] (target-dependent decision through decideAidTitle)', () => {
+  const MEMBER_ID = '77777777-7777-4777-8777-777777777777'
+  const del = (id: string) => run('DELETE', `/api/agents/${id}`)
+  it('an own-team CHIEF-OF-STAFF soft-deleting a member of its own team gets past the gate and the handler runs (200)', async () => {
+    /** The gate must ALLOW what full mode allows (USER ruling 2026-10-05); allowed only because cosSupervision + target title are read from the registries */
+    m.who.current = COS
+    m.teams.push({ id: TEAM, chiefOfStaffId: COS.agentId, agentIds: [MEMBER_ID] })
+    m.agents.set(MEMBER_ID, { id: MEMBER_ID, name: 'victim', governanceTitle: 'member' })
+    const out = await del(MEMBER_ID)
+    expect(out.json?.error).not.toBe('aid_title_forbidden')
+    expect(out.status).toBe(200)
+    expect(m.deleteAgent).toHaveBeenCalledTimes(1)
+  })
+  it('CONTROL — the same COS deleting a member of ANOTHER team is refused by the GATE (aid_title_forbidden) and the handler never runs', async () => {
+    /** Proves the allow test above is target-dependent, not a blanket pass */
+    m.who.current = FOREIGN_TEAM_COS
+    m.teams.push({ id: TEAM, chiefOfStaffId: COS.agentId, agentIds: [MEMBER_ID] })
+    m.teams.push({ id: '88888888-8888-4888-8888-888888888888', chiefOfStaffId: FOREIGN_TEAM_COS.agentId, agentIds: [] })
+    m.agents.set(MEMBER_ID, { id: MEMBER_ID, name: 'victim', governanceTitle: 'member' })
+    const out = await del(MEMBER_ID)
+    expect(out.status).toBe(403)
+    expect(out.json).toMatchObject({ error: 'aid_title_forbidden', route: 'DELETE /api/agents/[id]' })
+    expect(m.deleteAgent).not.toHaveBeenCalled()
   })
 })
 
@@ -202,6 +254,36 @@ describe('central strict gate — pins on what each exemption still relies on', 
     expect(strictTemplated.length).toBeGreaterThanOrEqual(15)
     const drift = strictTemplated.filter((r) => matchedEntryKey(r.method, r.template) !== `${r.method}_${r.template}`)
     expect(drift.map((r) => `${r.method} ${r.template}`)).toEqual([])
+  })
+  it('REAL DATA — the literal routes the registry matches only through a wildcard key are exactly LITERAL_STRICT_EXEMPTIONS', async () => {
+    /** A new literal sibling of a wildcard strict key must be a reviewed decision: either it is judged (default) or it is added to the list with a WHY */
+    const { __listHeadlessRoutesForTest } = await import('../../services/headless-router')
+    const { requiresSudo, matchedEntryKey } = await import('../../lib/security-registry')
+    const { LITERAL_STRICT_EXEMPTIONS } = await import('../../lib/headless-strict-gate')
+    const routes = __listHeadlessRoutesForTest()
+    expect(routes.length).toBeGreaterThan(200)
+    const viaWildcard = routes
+      .filter((r) => !r.template.includes('[') && requiresSudo(r.method, r.template) && matchedEntryKey(r.method, r.template) !== `${r.method}_${r.template}`)
+      .map((r) => `${r.method} ${r.template}`)
+    expect([...new Set(viaWildcard)].sort()).toEqual([...LITERAL_STRICT_EXEMPTIONS].sort())
+  })
+  it('REAL DATA — no strict registry key matches HEADLESS_AUTH_WHITELIST (so no strict template reaches the gate with auth null)', () => {
+    /** The whitelist is read from the router source exactly as handle() evaluates it: rx.test(pathname) over anchored regexes */
+    const src = readFileSync('services/headless-router.ts', 'utf8')
+    const start = src.indexOf('const HEADLESS_AUTH_WHITELIST')
+    const block = src.slice(start, src.indexOf('\n]', start))
+    const rxs = block.split('\n').map((l) => l.trim().match(/^(\/\^.*\/),?(\s*\/\/.*)?$/)).filter(Boolean)
+      .map((mm) => new RegExp((mm as RegExpMatchArray)[1].slice(1, -1)))
+    expect(rxs.length).toBeGreaterThanOrEqual(10)
+    expect(rxs.some((rx) => rx.test('/api/auth/login'))).toBe(true) // positive control: the parser built live predicates
+    const entries = JSON.parse(readFileSync('security-registry.json', 'utf8')).entries as Record<string, string>
+    const strict = Object.entries(entries).filter(([, lvl]) => lvl === 'strict').map(([k]) => k)
+    expect(strict.length).toBeGreaterThan(20)
+    const hits = strict.filter((k) => {
+      const path = k.slice(k.indexOf('_') + 1).replace(/\[[^\]]+\]/g, 'sample')
+      return rxs.some((rx) => rx.test(path))
+    })
+    expect(hits).toEqual([])
   })
   it('every FULLY delegated key is strict in the registry and its handler still forwards (nothing authenticates or decides first; identifiers matched by word because the transform rewrites calls)', async () => {
     /** A key listed here skips the gate, so its handler must really be the twin forward */

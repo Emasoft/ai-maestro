@@ -217,7 +217,7 @@ const OWNER_ONLY: Array<Row & { reason: string; strictGate?: true }> = [
   { name: 'W7 PATCH domains/:id', method: 'PATCH', url: '/api/domains/d1', body: {}, spy: () => m.updateDomainById, reason: OWNER_REASON },
   { name: 'W7 DELETE domains/:id', method: 'DELETE', url: '/api/domains/d1', spy: () => m.deleteDomainById, reason: OWNER_REASON },
   { name: 'W7 POST agents/creation-helper/raw-materials', method: 'POST', url: '/api/agents/creation-helper/raw-materials', body: { materials: [] }, spy: () => m.writeFile, reason: OWNER_REASON },
-  { name: 'W4 POST agents/cemetery (revive)', method: 'POST', url: '/api/agents/cemetery', body: { filename: 'ghost-export-2026-01-01T00-00-00.zip' }, spy: () => m.importAgent, reason: 'Only system owner can revive agents' },
+  { name: 'W4 POST agents/cemetery (revive)', method: 'POST', url: '/api/agents/cemetery', body: { filename: 'ghost-export-2026-01-01T00-00-00.zip' }, spy: () => m.importAgent, reason: 'Only the system owner can revive agents' },
 ]
 
 const CEMETERY_FILE = 'ghost-export-2026-01-01T00-00-00.zip'

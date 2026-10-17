@@ -2137,7 +2137,7 @@ const routes: Route[] = [
     if (auth.error) { sendJson(res, auth.status || 401, { error: auth.error }); return }
     // TRDD-BZW1QAZ5: isSystemOwner, not `auth.agentId` — a bare agentId test lets a signed-in non-owner user through when
     // the user-authority model is on (stricter than the twin's `if (auth.agentId)`).
-    if (!buildAuthContext(auth).isSystemOwner) { sendJson(res, 403, { error: 'Only system owner can revive agents' }); return }
+    if (!buildAuthContext(auth).isSystemOwner) { sendJson(res, 403, { error: 'Only the system owner can revive agents' }); return }
     const body = await readJsonBody(req)
     if (!body?.filename) { sendJson(res, 400, { error: 'filename required' }); return }
     const fs = await import('fs')

@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T06:17:09+0200
+updated: 2026-10-17T09:30:16+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -24,10 +24,10 @@ implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f]
 # Bearer and session tokens still ride curl argv in the shared shell helpers
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
-- DONE: increment 1 (956b10c34): common.sh's 7 curl calls go through _aim_curl. Increment 2 (944da2a7c, 3e1dc1a3f): _aim_curl --sudo (opt-in), and 16 scripts (10 aimaestro-*.sh, 6 amp-kanban-*.sh) send credential, sudo token and request body off CURL's argv (config pipe / stdin).
+- DONE: increment 1 (956b10c34): common.sh's 7 curl calls go through _aim_curl. Increment 2 (944da2a7c, 3e1dc1a3f): _aim_curl --sudo (opt-in), and 16 scripts (10 aimaestro-*.sh, 6 amp-kanban-*.sh) send credential, sudo token and request body off CURL's argv (config pipe / stdin). Increment 3 (this commit's SHA is recorded in implementation-commits): probe in agent-commands.sh sends the sudo token over -K <(...) via common.sh's _curl_cfg_lines, refusing CR/LF and an empty render; tests (y)-(z3), old-code neuter re-run by the orchestrator (y red on the argv assertion).
 - STILL ON ARGV: the governance password on aimaestro-governance.sh's own argv (--password; owner decision, as for teams) and on jq's argv (--arg password, box below); the 12 amp/aid scripts that do not source common.sh (count carried over from a worker, not re-measured).
-- NOT LEAKING (measured 2026-10-17): the 33 agent-*.sh lines (array filled by _build_auth_args = -K <file path>) and teams _api (-K <(_curl_cfg_lines ...)). These are the 35 lines left under the ratchet ceiling. Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash; the full script suite has not. Box 4 met for in-repo callers only (get_auth_header deletion scope is in Progress).
-- NEXT ACTION: propose increment 3: the amp/aid scripts outside common.sh (re-measure first), then teams _api onto _aim_curl (box: failing renderer refused in teams), then agent-helper.sh (box: temp dir and trap; box: unescaped token in its config); agent-helper does source common.sh (agent-helper.sh:52-70), so _aim_curl is available to it despite the comment at :245-249.
+- NOT LEAKING (measured 2026-10-17): the 33 agent-*.sh lines (array filled by _build_auth_args = -K <file path>) and teams _api (-K <(_curl_cfg_lines ...)). These are the 35 lines left under the ratchet ceiling. Correction: until increment 3, one of the 33, agent-commands.sh:317 (probe), DID leak, because it also splatted sudo_args (the sudo token) onto argv; the earlier claim that all 33 were non-leaking was false. Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash; the full script suite has not. Box 4 met for in-repo callers only (get_auth_header deletion scope is in Progress).
+- NEXT ACTION: propose increment 4: teams _api onto _aim_curl (box: failing renderer refused in teams); then agent-helper.sh onto _aim_curl (box: temp dir and trap; box: unescaped token in its config), which would also START sending a human Cookie header (today the agent family sends no human credential, measured 2026-10-17): a behaviour change to state in that proposal. The comment at agent-helper.sh:245-249 cites TRDD-39OPYXQ9 as ruling the family does not source common.sh; that card never mentions the family, and the family does source it (measured: _aim_curl runs inside aimaestro-agent.sh probe). The amp/aid scripts outside common.sh wait on the owner canonical-copy decision.
 - Installed CLIs keep the old behaviour until reinstalled via install-agent-cli.sh (yarn scripts:drift reports it); verify by the bare command name. The pre-existing api_query set -u hazard is TRDD-SWJRN12Z.
 
 ## Approval log

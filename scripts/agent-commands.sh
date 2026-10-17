@@ -309,12 +309,32 @@ cmd_probe() {
     # GET /api/agents/[id]/probe is strict (TRDD-9MZQ4T7E): a human caller must
     # sudo; an agent (AID_AUTH) passes through maestro_sudo_ensure untouched.
     maestro_sudo_ensure || return 1
-    local -a sudo_args=()
+    # WHY (TRDD-ZD9R8LEF): the sudo token used to ride curl's argv as `-H "X-Sudo-Token: ..."`, readable by
+    # any local user via `ps`, so the one-shot token could be raced and spent. It now travels in a curl
+    # config over `-K <(...)` (an anonymous pipe). The renderer is common.sh's `_curl_cfg_lines` (one
+    # escaping implementation), and a CR/LF in the token would inject extra config lines, so that aborts.
+    # Stopgap: the agent family should move wholesale onto `_aim_curl`, which would also attach a human
+    # Cookie header - a separate behaviour change, deliberately not made here. Fail closed: an empty
+    # render would send the request without the token, silently.
+    local sudo_cfg=""
     if [ -n "${AIMAESTRO_SUDO_TOKEN:-}" ]; then
-        sudo_args=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
+        case "${AIMAESTRO_SUDO_TOKEN}" in
+            *$'\n'*|*$'\r'*)
+                print_error "AIMAESTRO_SUDO_TOKEN contains a newline; refusing to build a curl config"
+                return 1 ;;
+        esac
+        declare -F _curl_cfg_lines >/dev/null || {
+            print_error "could not build the curl sudo config (_curl_cfg_lines missing; reinstall AI Maestro)"
+            return 1
+        }
+        sudo_cfg="$(_curl_cfg_lines -H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")" || {
+            print_error "could not build the curl sudo config"
+            return 1
+        }
+        [ -n "$sudo_cfg" ] || { print_error "could not build the curl sudo config"; return 1; }
     fi
     local response
-    response=$(curl -s --max-time 30 "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}" "${api_base}/api/agents/${agent_id}/probe" 2>/dev/null) || true
+    response=$(curl -s --max-time 30 "${auth_args[@]+"${auth_args[@]}"}" -K <(printf '%s\n' "$sudo_cfg") "${api_base}/api/agents/${agent_id}/probe" 2>/dev/null) || true
     if [[ -z "$response" ]]; then
         print_error "Failed to fetch agent probe"
         return 1

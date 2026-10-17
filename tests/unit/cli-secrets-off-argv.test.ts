@@ -99,7 +99,9 @@ const nonComment = (file: string) =>
 // (r) also matches sudo arrays: a sudo header array splatted onto curl would leak the same way.
 const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
 // Measured 2026-10-17 over scripts/*.sh (common.sh excluded) after TRDD-ZD9R8LEF increment 2 (was 67).
-// All 35 remaining lines are NON-leaking: 33 in the agent-*.sh family expand an array filled by _build_auth_args,
+// Re-counted 2026-10-17 after TRDD-ZD9R8LEF increment 3: still 35. Before increment 3, agent-commands.sh:317 (`probe`) was
+// counted here but WAS leaking: it also splatted `sudo_args`, i.e. the sudo token, onto curl's argv. It now matches only through
+// `auth_args`. All 35 lines are non-leaking: 33 in the agent-*.sh family expand an array filled by _build_auth_args,
 // which holds only `-K <file>` (a path, not the credential), and 2 in aimaestro-teams.sh pass it to
 // `-K <(_curl_cfg_lines ...)`. Do not migrate them to shrink this number; the ratchet only stops new splats.
 const OTHER_SCRIPTS_CEILING = 35
@@ -453,6 +455,140 @@ describe('migrated CLIs keep credentials and bodies off curl argv (TRDD-ZD9R8LEF
     ]
     expect(pre.filter(l => AUTH_SPLAT.test(l))).toHaveLength(3)
     expect(['# curl "${auth_args[@]}"'].filter(l => !/^\s*#/.test(l) && AUTH_SPLAT.test(l))).toEqual([])
+  })
+})
+// TRDD-ZD9R8LEF increment 3 — `aimaestro-agent.sh probe` attached the one-shot sudo token as `-H` on curl's argv.
+// Its own fake curl: unlike the shared one it keeps EVERY call (probe makes four: resolve_agent, identity, probe)
+// and the contents of EVERY -K config (regular file or /dev/fd pipe) per call, and honours `-o FILE`.
+describe('aimaestro-agent.sh probe keeps the sudo token off curl argv (TRDD-ZD9R8LEF increment 3)', () => {
+  const PROBE_SUDO = 'SUDO"zd9r8lef\\probe'
+  const PROBE_SUDO_ESCAPED = 'SUDO\\"zd9r8lef\\\\probe'
+  let pwork: string
+  let pbin: string
+
+  beforeAll(() => {
+    pwork = mkdtempSync(path.join(tmpdir(), 'zd9-probe-'))
+    pbin = path.join(pwork, 'bin')
+    spawnSync('mkdir', ['-p', pbin])
+    const fake = path.join(pbin, 'curl')
+    writeFileSync(fake, `#!/bin/bash
+out="${pwork}/calls"
+mkdir -p "$out"
+n=$(( $(ls "$out" | wc -l) / 2 ))
+printf '%s\\n' "$@" > "$out/$n.argv"
+: > "$out/$n.cfg"
+prev=""
+ofile=""
+for a in "$@"; do
+  if [ "$prev" = "-K" ]; then cat "$a" >> "$out/$n.cfg"; fi
+  if [ "$prev" = "-o" ]; then ofile="$a"; fi
+  prev="$a"
+done
+if [ -n "$ofile" ]; then
+  printf '%s' '{"agents":[{"id":"a1","name":"agt","alias":"agt"}]}' > "$ofile"
+  printf '200'
+else
+  printf '{"status":"ok"}'
+fi
+exit 0
+`)
+    chmodSync(fake, 0o755)
+  })
+  afterAll(() => { rmSync(pwork, { recursive: true, force: true }) })
+
+  function runProbe(shell: string, env: Record<string, string>) {
+    rmSync(path.join(pwork, 'calls'), { recursive: true, force: true })
+    const home = mkdtempSync(path.join(pwork, 'home-'))
+    const base: NodeJS.ProcessEnv = { ...process.env }
+    for (const k of ['AID_AUTH', 'AIMAESTRO_SESSION', 'AIMAESTRO_SESSION_FILE', 'AIMAESTRO_SUDO_TOKEN']) delete base[k]
+    const r = spawnSync(shell, [path.join(SCRIPTS_DIR, 'aimaestro-agent.sh'), 'probe', 'agt'], {
+      encoding: 'utf8',
+      timeout: 20_000,
+      env: { ...base, PATH: `${pbin}:${process.env.PATH}`, TMPDIR: pwork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', ...env },
+      input: '',
+    })
+    const dir = path.join(pwork, 'calls')
+    const names = existsSync(dir) ? readdirSync(dir) : []
+    const calls = names.filter(n => n.endsWith('.argv')).sort().map(n => ({
+      argv: readFileSync(path.join(dir, n), 'utf8'),
+      cfg: readFileSync(path.join(dir, n.replace(/\.argv$/, '.cfg')), 'utf8'),
+    }))
+    return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls }
+  }
+  const probeCall = (calls: { argv: string; cfg: string }[]) => calls.find(c => c.argv.includes('/api/agents/a1/probe'))
+
+  it('(y) human and agent: sudo token absent from every argv, present in the probe call config (escaped)', () => {
+    for (const shell of SHELLS) {
+      for (const agent of [false, true]) {
+        const label = `${shell} ${agent ? 'agent' : 'human'}`
+        const r = runProbe(shell, { AIMAESTRO_SUDO_TOKEN: PROBE_SUDO, ...(agent ? { AID_AUTH: BEARER_S } : {}) })
+        expect(r.status, `${label}: ${r.stderr}`).toBe(0)
+        // Positive control: the probe call itself was reached, so the absences below are not vacuous.
+        const pc = probeCall(r.calls)
+        expect(pc, label).toBeDefined()
+        expect(r.calls.length, label).toBeGreaterThanOrEqual(2)
+        for (const c of r.calls) {
+          expect(c.argv, label).not.toContain('zd9r8lef')
+          expect(c.argv, label).not.toContain('X-Sudo-Token')
+        }
+        expect(pc!.cfg, label).toContain(`header = "X-Sudo-Token: ${PROBE_SUDO_ESCAPED}"`)
+      }
+    }
+  })
+
+  it('(y2) no sudo token: curl still runs and no X-Sudo-Token appears in any argv or config', () => {
+    for (const shell of SHELLS) {
+      // Human + no token is refused by the sudo gate; the agent path (AID_AUTH) passes through untouched.
+      const r = runProbe(shell, { AID_AUTH: BEARER_S })
+      expect(r.status, `${shell}: ${r.stderr}`).toBe(0)
+      expect(probeCall(r.calls), shell).toBeDefined()
+      for (const c of r.calls) {
+        expect(c.argv, shell).not.toContain('X-Sudo-Token')
+        expect(c.cfg, shell).not.toContain('X-Sudo-Token')
+      }
+    }
+  })
+
+  it('(z) LF in the sudo token: probe aborts with the specific message and never calls /probe', () => {
+    for (const shell of SHELLS) {
+      const r = runProbe(shell, { AIMAESTRO_SUDO_TOKEN: 'sud\nheader = "X-Evil: 1"' })
+      expect(r.status, shell).not.toBe(0)
+      expect(r.stderr, shell).toContain('AIMAESTRO_SUDO_TOKEN contains a newline; refusing to build a curl config')
+      expect(r.calls.some(c => c.argv.includes('/probe')), shell).toBe(false)
+    }
+  })
+
+  it('(z2) CR-only sudo token: same refusal, /probe never called', () => {
+    for (const shell of SHELLS) {
+      const r = runProbe(shell, { AIMAESTRO_SUDO_TOKEN: 'sud\rX' })
+      expect(r.status, shell).not.toBe(0)
+      expect(r.stderr, shell).toContain('AIMAESTRO_SUDO_TOKEN contains a newline; refusing to build a curl config')
+      expect(r.calls.some(c => c.argv.includes('/probe')), shell).toBe(false)
+    }
+  })
+
+  it('(z3) fail-closed: a renderer that comes out empty is refused and /probe is never called', () => {
+    // Drives probe through a wrapper that sources the CLI then redefines the renderer as a no-op.
+    for (const shell of SHELLS) {
+      rmSync(path.join(pwork, 'calls'), { recursive: true, force: true })
+      const home = mkdtempSync(path.join(pwork, 'home-'))
+      const base: NodeJS.ProcessEnv = { ...process.env }
+      for (const k of ['AID_AUTH', 'AIMAESTRO_SESSION', 'AIMAESTRO_SESSION_FILE']) delete base[k]
+      const r = spawnSync(shell, ['-c', `source "${path.join(SCRIPTS_DIR, 'agent-helper.sh')}" >/dev/null 2>&1
+source "${path.join(SCRIPTS_DIR, 'agent-commands.sh')}" >/dev/null 2>&1
+_curl_cfg_lines() { :; }
+cmd_probe agt; echo "rc=$?"`], {
+        encoding: 'utf8',
+        timeout: 20_000,
+        env: { ...base, PATH: `${pbin}:${process.env.PATH}`, TMPDIR: pwork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SUDO_TOKEN: PROBE_SUDO },
+        input: '',
+      })
+      expect(r.stdout ?? '', shell).toMatch(/rc=[1-9]/)
+      expect(r.stderr ?? '', shell).toContain('could not build the curl sudo config')
+      const dir = path.join(pwork, 'calls')
+      const argvs = existsSync(dir) ? readdirSync(dir).filter(n => n.endsWith('.argv')).map(n => readFileSync(path.join(dir, n), 'utf8')) : []
+      expect(argvs.some(a => a.includes('/probe')), shell).toBe(false)
+    }
   })
 })
 describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {

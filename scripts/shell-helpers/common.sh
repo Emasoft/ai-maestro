@@ -25,7 +25,8 @@ _init_self_host() {
     # and so 401'd every HUMAN (#55); it now shares the one resolution order in
     # get_auth_args — agent → bearer, human → aim_session cookie.
     local identity
-    identity=$(_aim_curl -s --max-time 5 "http://127.0.0.1:23000/api/hosts/identity" 2>/dev/null)
+    # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
+    identity=$(_aim_curl -s --max-time 5 "http://127.0.0.1:23000/api/hosts/identity")
     if [ -n "$identity" ]; then
         _SELF_HOST_ID=$(echo "$identity" | jq -r '.host.id // empty' 2>/dev/null)
         _SELF_HOST_URL=$(echo "$identity" | jq -r '.host.url // empty' 2>/dev/null)
@@ -227,7 +228,8 @@ lookup_agent_by_session() {
     api_url=$(get_api_base)
 
     local response
-    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents" 2>/dev/null)
+    # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
+    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents")
 
     if [ -z "$response" ]; then
         return 1
@@ -271,7 +273,8 @@ lookup_agent_by_directory() {
 
     # Query the agents API and find agent with matching workingDirectory
     local response
-    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents" 2>/dev/null)
+    # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
+    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents")
 
     if [ -z "$response" ]; then
         return 1
@@ -649,7 +652,8 @@ api_query() {
     local response
 
     # TRDD-SWJRN12Z: bash 3.2 (macOS /bin/bash) aborts on an empty "${a[@]}" under set -u; the [@]+ form expands to nothing instead.
-    response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]+"${extra_args[@]}"}" "$url" 2>/dev/null)
+    # TRDD-ZD9R8LEF: no 2>/dev/null — it hid _aim_curl's CR/LF credential refusal; curl -s prints nothing on a refused connection.
+    response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]+"${extra_args[@]}"}" "$url")
 
     if [ -z "$response" ]; then
         echo "Error: API request failed" >&2

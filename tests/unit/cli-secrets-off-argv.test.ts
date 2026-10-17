@@ -286,6 +286,49 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
       expect(exists('argv.txt'), shell).toBe(false)
     }
   })
+
+
+  // TRDD-ZD9R8LEF box 5: four callers used to redirect _aim_curl's stderr to /dev/null, so a CR/LF
+  // credential refusal vanished and only a generic failure was printed. Each site must now surface it.
+  const REFUSAL = 'auth credential contains a newline; refusing to build a curl config'
+  const SITES: Array<[string, string, RegExp | null]> = [
+    ['_init_self_host', '_SELF_HOST_ID=""; _init_self_host; echo "rc=$?"', null],
+    ['lookup_agent_by_session', 'lookup_agent_by_session x; echo "rc=$?"', null],
+    ['lookup_agent_by_directory', 'lookup_agent_by_directory /x; echo "rc=$?"', null],
+    ['api_query', 'api_query GET /api/agents; echo "rc=$?"', /API request failed/],
+  ]
+  for (const [site, body, generic] of SITES) {
+    it(`(box5) ${site} surfaces the CR/LF refusal on stderr, curl never runs, the caller still fails`, () => {
+      for (const shell of SHELLS) {
+        const r = runCase(shell, body, { AID_AUTH: 'tok\r\nX: y', AIMAESTRO_SESSION: '' })
+        expect(r.stderr, shell).toContain(REFUSAL)
+        expect(r.stderr.split(REFUSAL).length - 1, shell).toBe(1)
+        expect(exists('argv.txt'), shell).toBe(false)
+        if (site === '_init_self_host') {
+          // Falls back to hosts.json / hostname by design: still succeeds, the refusal is the only signal.
+          expect(r.stdout, shell).toContain('rc=0')
+        } else {
+          expect(r.stdout, shell).toMatch(/rc=1/)
+        }
+        if (generic) expect(r.stderr, shell).toMatch(generic)
+      }
+    })
+  }
+
+  it('(box5) a refused connection prints no new stderr at any of the four sites', () => {
+    for (const shell of SHELLS) {
+      // Real curl (the fake bin dir is dropped from PATH) against a closed port: curl -s is silent.
+      const realPath = process.env.PATH ?? ''
+      for (const [site, body] of SITES.slice(1)) {
+        const r = runCase(shell, body, { AID_AUTH: 'tok', AIMAESTRO_SESSION: '', PATH: realPath })
+        expect(r.stderr.replace(/Error: API request failed\n?/, ''), `${shell} ${site}`).toBe('')
+      }
+      // _init_self_host's URL is hardcoded, so keep it hermetic with the fake curl failing like a refusal (exit 7).
+      const i = runCase(shell, SITES[0][1], { AID_AUTH: 'tok', AIMAESTRO_SESSION: '', FAKE_CURL_RC: '7', FAKE_CURL_OUT: ' ' })
+      expect(i.stderr, shell).toBe('')
+    }
+  })
+
   it('(k) aimaestro-teams.sh refuses to run against a common.sh without _aim_curl', () => {
     const lines = nonComment(TEAMS)
     const src = lines.findIndex(l => /source "\$\{SCRIPT_DIR\}\/shell-helpers\/common\.sh"/.test(l))

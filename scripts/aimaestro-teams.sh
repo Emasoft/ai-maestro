@@ -44,10 +44,10 @@ else
     exit 1
 fi
 
-# WHY (TRDD-ZD9R8LEF): _api builds its curl auth config through _curl_cfg_lines (common.sh). A stale
-# deployed common.sh lacking it would make that config empty and _api would send requests with NO auth,
-# silently. Refuse to run instead.
-declare -F _curl_cfg_lines >/dev/null || { echo "Error: shell-helpers/common.sh is older than aimaestro-teams.sh — reinstall the scripts" >&2; exit 2; }
+# WHY (TRDD-ZD9R8LEF): _api calls _aim_curl (common.sh), which renders the credential config BEFORE curl runs and
+# refuses on a failing renderer, so a failing renderer can no longer send an unauthenticated request. A stale
+# deployed common.sh lacking _aim_curl would fail at call time; refuse to run instead.
+declare -F _aim_curl >/dev/null || { echo "Error: shell-helpers/common.sh is older than aimaestro-teams.sh — reinstall the scripts" >&2; exit 2; }
 check_jq || exit 1
 
 # ---------------------------------------------------------------------------
@@ -67,23 +67,18 @@ _api() {
     local max_time="${4:-${AIMAESTRO_API_MAX_TIME:-30}}"
     local base
     base="$(get_api_base)"
-    local -a auth_args=()
-    get_auth_args auth_args
-    local -a sudo_args=()
-    if [ -n "${AIMAESTRO_SUDO_TOKEN:-}" ]; then
-        sudo_args=(-H "X-Sudo-Token: ${AIMAESTRO_SUDO_TOKEN}")
-    fi
 
     # Body goes on stdin (--data-binary @-), not `-d "$body"`: the create/delete/membership
     # bodies carry `governancePassword`/`password`, which would otherwise sit on argv.
+    # WHY _aim_curl (TRDD-ZD9R8LEF): it renders the credential config BEFORE curl runs and refuses (prints its own
+    # `Error:` line, returns 1) when rendering fails or a credential holds CR/LF, so a failing renderer can no longer
+    # send an unauthenticated request. --sudo attaches X-Sudo-Token exactly when AIMAESTRO_SUDO_TOKEN is set.
     local resp code out rc=""
     if [ -n "$body" ]; then
-        resp="$(printf '%s' "$body" | curl -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
-            -K <(_curl_cfg_lines "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}") \
+        resp="$(printf '%s' "$body" | _aim_curl --sudo -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
             -H "Content-Type: application/json" --data-binary @- "${base}${path}")" || rc=$?
     else
-        resp="$(curl -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
-            -K <(_curl_cfg_lines "${auth_args[@]+"${auth_args[@]}"}" "${sudo_args[@]+"${sudo_args[@]}"}") \
+        resp="$(_aim_curl --sudo -s -w $'\n%{http_code}' --max-time "$max_time" -X "$method" \
             "${base}${path}")" || rc=$?
     fi
     if [ -n "$rc" ]; then
@@ -94,7 +89,7 @@ _api() {
             echo "Error: request to ${path} timed out after ${max_time}s — the operation may still be completing server-side; verify with 'show'/'list' BEFORE retrying" >&2
             return 124
         fi
-        echo "Error: request to ${path} failed (network, curl exit ${rc})" >&2
+        echo "Error: request to ${path} failed (curl error or auth-config refusal, exit ${rc})" >&2
         return 1
     fi
 

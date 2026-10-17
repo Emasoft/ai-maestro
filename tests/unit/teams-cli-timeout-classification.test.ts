@@ -95,10 +95,10 @@ describe('_api curl-failure classification (TRDD-ARY3NRFC)', () => {
     expect(r.out).not.toContain('(network')
   })
 
-  it('control: a refused connection (curl 7) is still a network failure, exit 1', () => {
+  it('control: a refused connection (curl 7) is still a curl failure, not a timeout, exit 1', () => {
     const r = runApi(refusedPort)
     expect(r.out).toContain('EXIT=1')
-    expect(r.out).toContain('(network, curl exit 7)')
+    expect(r.out).toContain('(curl error or auth-config refusal, exit 7)')
     expect(r.out).not.toMatch(/timed out/)
   })
 })

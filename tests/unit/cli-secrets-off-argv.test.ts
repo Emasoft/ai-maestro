@@ -98,13 +98,13 @@ const nonComment = (file: string) =>
   readFileSync(file, 'utf8').split('\n').filter(l => !/^\s*#/.test(l))
 // (r) also matches sudo arrays: a sudo header array splatted onto curl would leak the same way.
 const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
-// Measured 2026-10-17 over scripts/*.sh (common.sh excluded) after TRDD-ZD9R8LEF increment 2 (was 67).
-// Re-counted 2026-10-17 after TRDD-ZD9R8LEF increment 3: still 35. Before increment 3, agent-commands.sh:317 (`probe`) was
-// counted here but WAS leaking: it also splatted `sudo_args`, i.e. the sudo token, onto curl's argv. It now matches only through
-// `auth_args`. All 35 lines are non-leaking: 33 in the agent-*.sh family expand an array filled by _build_auth_args,
-// which holds only `-K <file>` (a path, not the credential), and 2 in aimaestro-teams.sh pass it to
-// `-K <(_curl_cfg_lines ...)`. Do not migrate them to shrink this number; the ratchet only stops new splats.
-const OTHER_SCRIPTS_CEILING = 35
+// Measured 2026-10-17 over scripts/*.sh (common.sh excluded) after TRDD-ZD9R8LEF increment 2 (was 67); 35 after increment 3.
+// Re-counted 2026-10-17 after increment 4A: 33. Before increment 3, agent-commands.sh:317 (`probe`) was counted here but WAS
+// leaking: it also splatted `sudo_args`, i.e. the sudo token, onto curl's argv. The 2 aimaestro-teams.sh lines moved onto
+// _aim_curl for box 6 (a failing renderer is refused), not to shrink the number. The remaining 33 are the agent-*.sh family:
+// each expands an array filled by _build_auth_args, which holds only `-K <file>` (a path, not the credential).
+// Do not migrate them to shrink this number; the ratchet only stops new splats.
+const OTHER_SCRIPTS_CEILING = 33
 
 
 // TRDD-SWJRN12Z, widened by TRDD-GC4O5WTR — bash 3.2 aborts under `set -u` on an empty array expanded as
@@ -277,10 +277,10 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
       expect(exists('argv.txt'), shell).toBe(false)
     }
   })
-  it('(k) aimaestro-teams.sh refuses to run against a common.sh without _curl_cfg_lines', () => {
+  it('(k) aimaestro-teams.sh refuses to run against a common.sh without _aim_curl', () => {
     const lines = nonComment(TEAMS)
     const src = lines.findIndex(l => /source "\$\{SCRIPT_DIR\}\/shell-helpers\/common\.sh"/.test(l))
-    const guard = lines.findIndex(l => /declare -F _curl_cfg_lines >\/dev\/null \|\|/.test(l))
+    const guard = lines.findIndex(l => /declare -F _aim_curl >\/dev\/null \|\|/.test(l))
     expect(src).toBeGreaterThanOrEqual(0)
     expect(guard).toBeGreaterThan(src)
   })
@@ -631,6 +631,60 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
     expect(rd('stdin.txt')).toContain(PASSWORD)
   })
 
+  // TRDD-ZD9R8LEF increment 4A (aa, ab, ac): aimaestro-teams.sh _api goes through _aim_curl, so a failing config renderer
+  // or a CR/LF credential is refused BEFORE curl runs. `_api` is called directly (not a verb) so no earlier common.sh call
+  // can refuse first and make the zero-calls assertions pass vacuously. Its own counting curl logs one line per call.
+  const teamsTree = (renderer: string) => {
+    const tree = mkdtempSync(path.join(work, 'teams-tree-'))
+    spawnSync('cp', ['-R', path.join(REPO, 'scripts', 'shell-helpers'), path.join(tree, 'shell-helpers')])
+    spawnSync('cp', [TEAMS, path.join(tree, 'aimaestro-teams.sh')])
+    if (renderer) writeFileSync(path.join(tree, 'shell-helpers', 'common.sh'), `\n${renderer}\n`, { flag: 'a' })
+    return path.join(tree, 'aimaestro-teams.sh')
+  }
+  const teamsApi = (teams: string, shell: string, env: Record<string, string>) => {
+    const cbin = mkdtempSync(path.join(work, 'cbin-'))
+    const calls = path.join(cbin, 'calls.txt')
+    // 'CALL ' prefix: $* holds the embedded newline of -w, which would otherwise split one call into two lines.
+    writeFileSync(path.join(cbin, 'curl'), `#!/bin/bash\nargs="$*"\nprintf 'CALL %s\\n' "\${args//$'\\n'/ }" >> "${calls}"\nprintf '{}\\n200'\n`)
+    chmodSync(path.join(cbin, 'curl'), 0o755)
+    const base: NodeJS.ProcessEnv = { ...process.env }
+    delete base.AIMAESTRO_SESSION_FILE
+    const r = spawnSync(shell, ['-c', `source "${teams}" >/dev/null\n_api GET /api/teams >/dev/null || echo "rc=$?"`], {
+      encoding: 'utf8',
+      timeout: 20_000,
+      env: { ...base, PATH: `${cbin}:${process.env.PATH}`, TMPDIR: work, HOME: mkdtempSync(path.join(work, 'home-')),
+        AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SESSION: '', ...env },
+    })
+    const recorded = existsSync(calls) ? readFileSync(calls, 'utf8').split('\n').filter(l => l.startsWith('CALL ')) : []
+    return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: recorded }
+  }
+  it('(ac) positive control: a clean credential makes exactly one curl call, to /api/teams', () => {
+    for (const shell of SHELLS) {
+      const r = teamsApi(teamsTree(''), shell, { AID_AUTH: TOKEN })
+      expect(r.stderr, shell).toBe('')
+      expect(r.calls, shell).toHaveLength(1)
+      expect(r.calls[0], shell).toContain('/api/teams')
+    }
+  })
+  it('(aa) aimaestro-teams.sh _api: a failing config renderer is refused before curl runs', () => {
+    for (const shell of SHELLS) {
+      const r = teamsApi(teamsTree('_curl_cfg_lines() { return 1; }'), shell, { AID_AUTH: TOKEN })
+      // Calls first: under a neuter a recorded call must show up as the /api/teams request, not just a nonzero count.
+      expect(r.calls, shell).toEqual([])
+      expect(r.stdout, shell).toMatch(/rc=[1-9]/)
+      expect(r.stderr, shell).toContain('could not build the curl auth config')
+    }
+  })
+  it('(ab) aimaestro-teams.sh _api: LF or bare CR in the bearer is refused before curl runs', () => {
+    for (const shell of SHELLS) {
+      for (const bad of ['tok\nurl = "http://evil.example/"', 'tok\rurl = "http://evil.example/"']) {
+        const r = teamsApi(teamsTree(''), shell, { AID_AUTH: bad })
+        expect(r.calls, `${shell} ${JSON.stringify(bad)}`).toEqual([])
+        expect(r.stdout, shell).toMatch(/rc=[1-9]/)
+        expect(r.stderr, shell).toContain('auth credential contains a newline')
+      }
+    }
+  })
   it('agent-helper.sh _build_auth_args: bearer is in a config file, not argv, and the file is gone after exit', () => {
     const r = run(
       `source "${HELPER}" >/dev/null 2>&1 || true

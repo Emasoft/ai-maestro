@@ -887,6 +887,21 @@ describe('trdd-store lifecycle transitions', () => {
     expect(fs.readFileSync(t.filePath, 'utf-8')).toContain('SUPERSEDED by manager')
   })
 
+  // TRDD-CFNN5M55: the default Approval-log reason must name the card's PREVIOUS column,
+  // not read as a transition from 'archived'.
+  it('archive default reason names the previous column (todo → complete)', async () => {
+    // The checklist gate needs a ticked box before a card may be archived as complete.
+    const file = writeTask('REAS0001', 'reason-default', 'todo', designDir, '')
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf-8').replace('## Approval log', '## Acceptance\n\n- [x] done\n\n## Approval log'))
+    const r = await archiveTrdd(designDir, 'REAS0001', { approver: 'manager', state: 'complete', iso: ISO })
+    expect(r.ok).toBe(true)
+    const body = fs.readFileSync(findTrdd(designDir, 'REAS0001')!.filePath, 'utf-8')
+    const line = body.split('\n').find((l) => l.includes('COMPLETE by manager'))!
+    expect(line).toBeDefined()
+    expect(line.startsWith(`- ${ISO} — COMPLETE by manager. `)).toBe(true)
+    expect(line).toContain('archived as complete (from column todo)')
+  })
+
   // ARCHIVE AS-IS (TRDD-MQE5D28T D2): no `state` → the card keeps the column it had,
   // "photographed forever in the state it was when it was archived".
   it('archive as-is keeps column: dev, writes status: archived + updated, moves to archived/', async () => {

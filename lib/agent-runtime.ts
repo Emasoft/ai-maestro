@@ -16,6 +16,24 @@ import { assertAuthorizedAgentWorkdir } from '@/lib/agent-workdir-policy'
 // Shell-free command execution — prevents shell injection by passing args as array
 const execFileAsync = promisify(execFile)
 
+// WHY (TRDD-X5MVYUTO F1, mirrors cbf064408): Node's execFile error message, `.cmd` and stack are
+// "Command failed: tmux <every argv>", and argv holds secrets (`-e AID_AUTH=<secret>`, or the
+// value of `set-environment`). Callers console.error / trace / crash.log that error, so the
+// secret would leak. Rethrow only the exit code and tmux's own stderr; never chain the original
+// as `cause` (it carries argv) and never copy its message/cmd/stack. Redaction of stderr is
+// defence in depth: tmux does not echo values today.
+function tmuxFailure(verb: string, err: unknown, secrets: string[]): Error {
+  const e = err as { code?: string | number; status?: number | null; signal?: string | null; stderr?: unknown }
+  let stderr = String(e.stderr ?? '').trim().slice(0, 300)
+  for (const secret of secrets) {
+    if (secret.length >= 8) stderr = stderr.split(secret).join('[redacted]')
+  }
+  // WHY: async execFile sets code=null and signal on a kill, so "exit unknown" was printed for a
+  // signal-terminated tmux; name the signal when there is one.
+  const status = e.code ?? (e.signal ? `signal ${e.signal}` : `exit ${e.status ?? 'unknown'}`)
+  return new Error(`[agent-runtime] tmux ${verb} failed (${status}): ${stderr}`)
+}
+
 // Keychain-preflight sentinels + default install path (TRDD-CNF1X3J7). The
 // probe script and its sentinels live in agent-keychain-probe.ts so the command
 // typed into the pane is only ever `sh "<path>"` — no nested quoting.
@@ -332,7 +350,14 @@ export class TmuxRuntime implements AgentRuntime {
       }
       args.push('-e', `${key}=${value}`)
     }
-    await execFileAsync('tmux', args)
+    try {
+      await execFileAsync('tmux', args)
+    } catch (e) {
+      // WHY: the error text carries every argv, including `-e AID_AUTH=<secret>`; see tmuxFailure.
+      // The verb comes from args[0] so the 'new-session' literal stays unique:
+      // tests/security/agent-spawn-site-census.test.ts counts it as the one spawn site.
+      throw tmuxFailure(args[0], e, Object.values(finalEnv))
+    }
   }
 
   async killSession(name: string): Promise<void> {
@@ -421,7 +446,10 @@ export class TmuxRuntime implements AgentRuntime {
 
   async setEnvironment(name: string, key: string, value: string): Promise<void> {
     // Use execFileAsync (array args, no shell) to prevent shell injection (CC-P1-502)
-    await execFileAsync('tmux', ['set-environment', '-t', name, key, value])
+    await execFileAsync('tmux', ['set-environment', '-t', name, key, value]).catch((e: unknown) => {
+      // WHY: the error text carries every argv, including the secret `value` (AID_AUTH); see tmuxFailure.
+      throw tmuxFailure('set-environment', e, [value])
+    })
   }
 
   async unsetEnvironment(name: string, key: string): Promise<void> {

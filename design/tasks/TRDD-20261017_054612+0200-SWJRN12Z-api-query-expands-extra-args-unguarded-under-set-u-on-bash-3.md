@@ -4,7 +4,7 @@ title: api_query expands extra_args unguarded under set -u on bash 3.2
 column: todo
 status: tasked
 created: 2026-10-17T05:46:12+0200
-updated: 2026-10-17T05:46:23+0200
+updated: 2026-10-17T06:16:25+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T05:46:12+0200
+related: [ZD9R8LEF]
 ---
 
 # api_query expands extra_args unguarded under set -u on bash 3.2

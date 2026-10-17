@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T05:47:08+0200
+updated: 2026-10-17T06:17:09+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -17,18 +17,18 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T04:15:21+0200
-related: [X5MVYUTO]
-implementation-commits: [956b10c34]
+related: [X5MVYUTO, SWJRN12Z]
+implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f]
 ---
 
 # Bearer and session tokens still ride curl argv in the shared shell helpers
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
-- DONE: increment 1 (956b10c34): every curl call in scripts/shell-helpers/common.sh goes through _aim_curl.
-- NEXT ACTION: increment 2: move the direct auth-array splat sites in the other 16 scripts under scripts/ onto _aim_curl, propose first; then agent-helper.sh temp dir and trap (box 2), then teams _api onto _aim_curl (box 6), then the 12 amp/aid scripts that do not source common.sh.
-- Box 1 open: the other 16 scripts, agent-helper.sh, teams _api, and the amp/aid scripts still put credentials on argv. Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash; the full script suite has not. Box 4 met for in-repo callers only (get_auth_header deletion scope is in Progress).
-- Installed CLIs keep the old behaviour until reinstalled via install-agent-cli.sh.
-- Split out: the pre-existing set -u hazard in api_query is TRDD-SWJRN12Z.
+- DONE: increment 1 (956b10c34): common.sh's 7 curl calls go through _aim_curl. Increment 2 (944da2a7c, 3e1dc1a3f): _aim_curl --sudo (opt-in), and 16 scripts (10 aimaestro-*.sh, 6 amp-kanban-*.sh) send credential, sudo token and request body off CURL's argv (config pipe / stdin).
+- STILL ON ARGV: the governance password on aimaestro-governance.sh's own argv (--password; owner decision, as for teams) and on jq's argv (--arg password, box below); the 12 amp/aid scripts that do not source common.sh (count carried over from a worker, not re-measured).
+- NOT LEAKING (measured 2026-10-17): the 33 agent-*.sh lines (array filled by _build_auth_args = -K <file path>) and teams _api (-K <(_curl_cfg_lines ...)). These are the 35 lines left under the ratchet ceiling. Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash; the full script suite has not. Box 4 met for in-repo callers only (get_auth_header deletion scope is in Progress).
+- NEXT ACTION: propose increment 3: the amp/aid scripts outside common.sh (re-measure first), then teams _api onto _aim_curl (box: failing renderer refused in teams), then agent-helper.sh (box: temp dir and trap; box: unescaped token in its config); agent-helper does source common.sh (agent-helper.sh:52-70), so _aim_curl is available to it despite the comment at :245-249.
+- Installed CLIs keep the old behaviour until reinstalled via install-agent-cli.sh (yarn scripts:drift reports it); verify by the bare command name. The pre-existing api_query set -u hazard is TRDD-SWJRN12Z.
 
 ## Approval log
 
@@ -57,9 +57,13 @@ Out of scope: the --password CLI argument of aimaestro-teams.sh (owner decision,
 - [ ] The sourced function API keeps working for in-repo callers during the migration, and every scripts/*.sh CLI keeps its arguments and output.
 - [ ] The 4 call sites that redirect 2>/dev/null surface a CR/LF refusal (follow-up 1).
 - [ ] teams _api goes through _aim_curl, so a failing renderer is refused there too (follow-up 2).
-- [ ] The ratchet ceiling is neutered: one added splat in a non-common.sh script turns test (i) red (follow-up 3).
+- [x] The ratchet ceiling is neutered: one added splat in a non-common.sh script turns test (i) red (follow-up 3). Done 2026-10-17 (neuter B4, worker report).
 - [ ] Test (k) checks the teams guard runs before the first _api call, not only that the line exists (follow-up 4).
 - [ ] One-line WHY pointers restored at the edited lookup_agent_by_* and api_query sites (follow-up 6).
+- [ ] aimaestro-governance.sh passes the governance password to jq without --arg (env or stdin), so it is not on jq's argv.
+- [ ] agent-helper.sh:240 escapes or refuses \, " and CR/LF in the token it writes into its curl config (config-line injection).
+- [ ] Sudo token sent only on calls that need it, not on reads (today every _api call in the 7 sudo scripts attaches it; test (s) pins that as current behaviour and must be changed with the fix).
+- [ ] A sudo token containing a bare CR (no LF) is refused by _aim_curl, with a test and a neuter (today (q) covers LF only; the bearer case (e) covers both).
 
 ## Progress
 
@@ -69,3 +73,8 @@ Out of scope: the --password CLI argument of aimaestro-teams.sh (owner decision,
 - Installed CLIs keep the old behaviour until reinstalled via install-agent-cli.sh; verify afterwards by the bare command name.
 - Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash, but the full existing script test suite has not been run under /bin/bash 3.2.
 - Follow-ups: (1) at the 4 sites that redirect 2>/dev/null (_init_self_host, lookup_agent_by_session, lookup_agent_by_directory, api_query) a CR/LF refusal message and any stderr from get_session_token's file read are lost and the caller prints its generic failure; (2) teams _api still renders its config inside <(...), so a FAILING renderer there is not guarded (a missing one is); (3) neuter the ratchet ceiling; (4) test (k) is static only: it checks the teams guard line exists, not that it runs before the first _api call; (5) split out as TRDD-SWJRN12Z; (6) restore one-line WHY pointers at the lookup_agent_by_* sites (SCEN-022 BUG-001 / #55) and the api_query site (its one-resolution-order note) whose comments the commit removed.
+- 2026-10-17 increment 2: 944da2a7c adds _aim_curl --sudo (tests (n)-(r); neuters S1-S5 red per worker; P and Q re-run 2026-10-17 and verified by the orchestrator from the run output: P reddened only (p), Q only (q); restore verified (git diff 0, cmp identical)). 3e1dc1a3f migrates 16 scripts (tests (s),(s2),(t),(u),(u2), amp-kanban-cli-auth rewritten with fixed per-script site counts; neuters B1-B5 red per worker report, not re-run). Ceiling 67 -> 35.
+- Coverage: 7 sudo CLIs are driven against a fake curl ((s), (t) for 3 body sites); 9 scripts are covered only statically (aimaestro-message, -portfolio, -statusline, the 2 hook GETs, and all 6 amp-kanban scripts, which refuse to run without an AMP identity).
+- || true sites that turn a refusal into empty output: hook cmd_check_messages prints 0 unread on a failed fetch (pre-existing); amp-kanban main calls branch on HTTP_CODE string equality, so empty output takes the failure branch (checked); amp-kanban team-id lookups fall through to the existing no-team path.
+- tests/shell/aimaestro-resolve-agent-id.test.sh is not run by yarn test; run by hand 2026-10-17 under /bin/bash and PATH bash, 9/9.
+- trdd-doctor.test.ts fails on a live-corpus finding (MANDATE-FORGED on 41M8XTVK); inferred unrelated (it lints design/, no script involved), not shown failing on the pre-change commit.

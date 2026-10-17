@@ -656,8 +656,25 @@ describe('secrets stay off curl argv (TRDD-X5MVYUTO F2)', () => {
         AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SESSION: '', ...env },
     })
     const recorded = existsSync(calls) ? readFileSync(calls, 'utf8').split('\n').filter(l => l.startsWith('CALL ')) : []
-    return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: recorded }
+    return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', calls: recorded }
   }
+
+  // TRDD-ZD9R8LEF box 8: the static (k) only proves the guard line exists. This runs the stale tree and measures that
+  // the guard fires before the first _api call: exit status 2, the reinstall message, and zero curl calls. The (ac)
+  // control uses the same harness unmodified and records one call, so an exit of 2 here cannot be an earlier failure.
+  it('(k2) a common.sh without _aim_curl makes aimaestro-teams.sh exit 2 before any curl call', () => {
+    for (const shell of SHELLS) {
+      const r = teamsApi(teamsTree('unset -f _aim_curl'), shell, { AID_AUTH: TOKEN })
+      expect(r.status, shell).toBe(2)
+      expect(r.stderr, shell).toContain('older than aimaestro-teams.sh — reinstall the scripts')
+      expect(r.calls, shell).toEqual([])
+      const ok = teamsApi(teamsTree(''), shell, { AID_AUTH: TOKEN })
+      expect(ok.status, shell).toBe(0)
+      expect(ok.calls, shell).toHaveLength(1)
+      expect(ok.calls[0], shell).toContain('/api/teams')
+    }
+  })
+
   it('(ac) positive control: a clean credential makes exactly one curl call, to /api/teams', () => {
     for (const shell of SHELLS) {
       const r = teamsApi(teamsTree(''), shell, { AID_AUTH: TOKEN })

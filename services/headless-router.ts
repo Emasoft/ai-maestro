@@ -4833,6 +4833,12 @@ export function __listHeadlessRoutesForTest(): Array<{ method: string; template:
   return routes.map((r) => ({ method: r.method, template: templateOf(r), handlerSource: r.handler.toString() }))
 }
 
+
+/** Test seam (TRDD-HGE9T6VT): the exact whitelist handle() evaluates, so a test reads the live array instead of parsing source. */
+export function __headlessAuthWhitelistForTest(): ReadonlyArray<RegExp> {
+  return HEADLESS_AUTH_WHITELIST
+}
+
 function matchRoute(method: string, pathname: string): { handler: RouteHandler; params: Record<string, string>; template: string; delegated: boolean } | null {
   const delegated = DELEGATED_STRICT_ROUTES[`${method} ${pathname}`]
   // The table key's path IS the template (no params); the table holds only fully delegated routes.

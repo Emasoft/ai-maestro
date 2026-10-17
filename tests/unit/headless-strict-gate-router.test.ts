@@ -2,14 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'http'
 import { readFileSync } from 'fs'
 
-/**
- * TRDD-HGE9T6VT increment A — the central strict gate inside the REAL createHeadlessRouter().handle().
- *
- * Real authorize(), real buildAuthContext(), real security-registry.json, real sudo-guard tables. Replaced at their module
- * boundary: the identity seam (authenticateFromRequestAsync, which the gate reads, and authenticateAgent, which the handlers
- * read — one `who` feeds both), the session/team registry lookups, the tmux stop sequence and the team-orchestrator service.
- * Every refusal also asserts the effect (stop sequence / orchestrator service) did NOT run.
- */
 const m = vi.hoisted(() => ({
   who: { current: {} as Record<string, unknown> },
   runStopSequence: vi.fn(async () => ({ status: 'ok' })),
@@ -21,8 +13,29 @@ const m = vi.hoisted(() => ({
   getAgentCalls: [] as string[],
   teams: [] as Array<{ id: string; chiefOfStaffId?: string; agentIds: string[] }>,
   deleteAgent: vi.fn(async (_id: string, _opts: unknown) => ({ success: true, hard: false })),
+  liveTmux: new Set<string>(),
+  tmuxChecks: [] as string[],
+  runRestartSequence: vi.fn(async (_session: string, _command: string) => ({ status: 'ok', command: 'x' })),
 }))
 
+
+vi.mock('../../lib/agent-runtime', async (orig) => ({
+  ...(await orig<object>()),
+  sessionExistsSync: (name: string) => { m.tmuxChecks.push(name); return m.liveTmux.has(name) },
+}))
+vi.mock('../../lib/session-restart', async (orig) => ({
+  ...(await orig<object>()),
+  runRestartSequence: (session: string, command: string) => m.runRestartSequence(session, command),
+}))
+
+/**
+ * TRDD-HGE9T6VT increment A — the central strict gate inside the REAL createHeadlessRouter().handle().
+ *
+ * Real authorize(), real buildAuthContext(), real security-registry.json, real sudo-guard tables. Replaced at their module
+ * boundary: the identity seam (authenticateFromRequestAsync, which the gate reads, and authenticateAgent, which the handlers
+ * read — one `who` feeds both), the session/team registry lookups, the tmux stop sequence and the team-orchestrator service.
+ * Every refusal also asserts the effect (stop sequence / orchestrator service) did NOT run.
+ */
 vi.mock('../../lib/agent-auth', async (orig) => {
   const actual = await orig<typeof import('../../lib/agent-auth')>()
   return {
@@ -178,20 +191,38 @@ describe('central strict gate — owner, literal siblings, unmatched, credential
     expect(out.status).toBe(404)
     expect(out.json.error).toBe('agent_not_found')
   })
+
   it('self-restart takes its target ONLY from the caller\'s own agentId: a foreign target in body and query is never read', async () => {
-    /** Why POST /api/sessions/me/restart may be exempt from the gate: nothing the request carries names another agent */
+    /** Why POST /api/sessions/me/restart may be exempt from the gate: nothing the request carries names another agent. The FOREIGN session is live and the caller's is not, so a handler that read the target from the request would pass the live check and reach the restart */
+    m.liveTmux.clear(); m.tmuxChecks.length = 0; m.runRestartSequence.mockClear()
     m.who.current = MEMBER
     m.agents.set(MEMBER.agentId, { id: MEMBER.agentId, name: 'alpha' })
     m.agents.set(MANAGER.agentId, { id: MANAGER.agentId, name: 'mgr-session' })
+    m.liveTmux.add('mgr-session')
     const out = await run('POST', `/api/sessions/me/restart?id=${MANAGER.agentId}&session=mgr-session&agentId=${MANAGER.agentId}`,
       { agentId: MANAGER.agentId, id: MANAGER.agentId, session: 'mgr-session', sessionName: 'mgr-session', program: 'claude' })
     expect(out.status).toBe(409)
     expect(out.json.error).toBe('no_live_session')
-    expect(out.json.message).not.toMatch(/mgr-session/)
-    expect(m.getAgentCalls.length).toBeGreaterThan(0)
-    expect(m.getAgentCalls.every((id) => id === MEMBER.agentId)).toBe(true)
+    expect(m.tmuxChecks).toEqual(['alpha']) // positive control: the live check ran, on the caller's own session only
+    expect(m.runRestartSequence).not.toHaveBeenCalled()
     expect(m.runStopSequence).not.toHaveBeenCalled()
+    expect(m.getAgentCalls.every((id) => id === MEMBER.agentId)).toBe(true)
   })
+  it('self-restart with BOTH sessions live: every tmux probe and any restart is on the caller\'s own session, never the foreign one', async () => {
+    /** The branch the refusal test cannot reach: past the live check, the target still comes from the caller's record */
+    m.liveTmux.clear(); m.tmuxChecks.length = 0; m.runRestartSequence.mockClear()
+    m.who.current = MEMBER
+    m.agents.set(MEMBER.agentId, { id: MEMBER.agentId, name: 'alpha' })
+    m.agents.set(MANAGER.agentId, { id: MANAGER.agentId, name: 'mgr-session' })
+    m.liveTmux.add('alpha'); m.liveTmux.add('mgr-session')
+    await run('POST', `/api/sessions/me/restart?session=mgr-session&agentId=${MANAGER.agentId}`,
+      { agentId: MANAGER.agentId, session: 'mgr-session', sessionName: 'mgr-session', program: 'claude' })
+    expect(m.tmuxChecks).toContain('alpha') // positive control: the probe ran
+    expect(m.tmuxChecks.every((s) => s === 'alpha')).toBe(true)
+    for (const call of m.runRestartSequence.mock.calls) expect(call[0]).toBe('alpha')
+    expect(m.getAgentCalls.every((id) => id === MEMBER.agentId)).toBe(true)
+  })
+
   it('an unmatched path still returns false (unhandled), gate or not', async () => {
     /** The ordering the semantic credential gate documents must survive the new gate */
     m.who.current = MEMBER
@@ -267,15 +298,13 @@ describe('central strict gate — pins on what each exemption still relies on', 
       .map((r) => `${r.method} ${r.template}`)
     expect([...new Set(viaWildcard)].sort()).toEqual([...LITERAL_STRICT_EXEMPTIONS].sort())
   })
-  it('REAL DATA — no strict registry key matches HEADLESS_AUTH_WHITELIST (so no strict template reaches the gate with auth null)', () => {
-    /** The whitelist is read from the router source exactly as handle() evaluates it: rx.test(pathname) over anchored regexes */
-    const src = readFileSync('services/headless-router.ts', 'utf8')
-    const start = src.indexOf('const HEADLESS_AUTH_WHITELIST')
-    const block = src.slice(start, src.indexOf('\n]', start))
-    const rxs = block.split('\n').map((l) => l.trim().match(/^(\/\^.*\/),?(\s*\/\/.*)?$/)).filter(Boolean)
-      .map((mm) => new RegExp((mm as RegExpMatchArray)[1].slice(1, -1)))
-    expect(rxs.length).toBeGreaterThanOrEqual(10)
-    expect(rxs.some((rx) => rx.test('/api/auth/login'))).toBe(true) // positive control: the parser built live predicates
+
+  it('REAL DATA — no strict registry key matches HEADLESS_AUTH_WHITELIST (so no strict template reaches the gate with auth null)', async () => {
+    /** The whitelist is the live array handle() evaluates (rx.test(pathname) over anchored regexes), not a parse of the source */
+    const { __headlessAuthWhitelistForTest } = await import('../../services/headless-router')
+    const rxs = __headlessAuthWhitelistForTest()
+    expect(rxs.length).toBe(11) // measured 2026-10-17: an empty or truncated list must redden here, not pass vacuously
+    expect(rxs.some((rx) => rx.test('/api/auth/login'))).toBe(true) // positive control: the live predicates match a known whitelisted path
     const entries = JSON.parse(readFileSync('security-registry.json', 'utf8')).entries as Record<string, string>
     const strict = Object.entries(entries).filter(([, lvl]) => lvl === 'strict').map(([k]) => k)
     expect(strict.length).toBeGreaterThan(20)
@@ -285,6 +314,7 @@ describe('central strict gate — pins on what each exemption still relies on', 
     })
     expect(hits).toEqual([])
   })
+
   it('every FULLY delegated key is strict in the registry and its handler still forwards (nothing authenticates or decides first; identifiers matched by word because the transform rewrites calls)', async () => {
     /** A key listed here skips the gate, so its handler must really be the twin forward */
     const { __listHeadlessRoutesForTest, FULLY_DELEGATED_STRICT_KEYS, DELEGATED_STRICT_ROUTES } = await import('../../services/headless-router')

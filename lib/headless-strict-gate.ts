@@ -76,18 +76,22 @@ export interface HeadlessStrictTables {
  *  - DELETE /api/agents/creation-helper/session (matches DELETE_/api/agents/[id]/session): owner-only wizard,
  *    services/headless-router.ts:1389-1395 (`!isSystemOwner` -> 403).
  */
-export const LITERAL_STRICT_EXEMPTIONS: ReadonlySet<string> = Object.freeze(new Set([
+export const LITERAL_STRICT_EXEMPTIONS: readonly string[] = Object.freeze([
   'DELETE /api/sessions/restore',
   'POST /api/sessions/me/restart',
   'DELETE /api/agents/creation-helper/session',
-])) as ReadonlySet<string>
+] as const)
+
+export function isLiteralStrictExemption(key: string): boolean {
+  return LITERAL_STRICT_EXEMPTIONS.includes(key)
+}
 
 /**
  * Passing the template, not the concrete path, keeps the registry key and the decideAidTitle key identical. A template
  * WITH a param segment that merely matches (param-name drift) stays strict, so decideAidTitle fails it closed.
  */
 function defaultIsStrict(method: string, template: string): boolean {
-  return requiresSudo(method, template) && !LITERAL_STRICT_EXEMPTIONS.has(`${method} ${template}`)
+  return requiresSudo(method, template) && !isLiteralStrictExemption(`${method} ${template}`)
 }
 
 export const REAL_HEADLESS_STRICT_TABLES: HeadlessStrictTables = {

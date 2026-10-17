@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T09:36:52+0200
+updated: 2026-10-17T09:48:51+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -18,16 +18,16 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T04:15:21+0200
 related: [X5MVYUTO, SWJRN12Z]
-implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e]
+implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05]
 ---
 
 # Bearer and session tokens still ride curl argv in the shared shell helpers
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
-- DONE: increment 1 (956b10c34): common.sh's 7 curl calls go through _aim_curl. Increment 2 (944da2a7c, 3e1dc1a3f): _aim_curl --sudo (opt-in), and 16 scripts (10 aimaestro-*.sh, 6 amp-kanban-*.sh) send credential, sudo token and request body off CURL's argv (config pipe / stdin). Increment 3 (706256ac1, 82bcbea9e): probe in agent-commands.sh sends the sudo token over -K <(...) via common.sh's _curl_cfg_lines, refusing CR/LF, a missing renderer and an empty render; tests (y)-(z4), old-code neuter re-run by the orchestrator (y red on the argv assertion). Untested: the render-failure || branch in cmd_probe (reachable when the renderer exits non-zero; no case drives it alone).
+- DONE: increment 1 (956b10c34): common.sh's 7 curl calls go through _aim_curl. Increment 2 (944da2a7c, 3e1dc1a3f): _aim_curl --sudo (opt-in), and 16 scripts (10 aimaestro-*.sh, 6 amp-kanban-*.sh) send credential, sudo token and request body off CURL's argv (config pipe / stdin). Increment 3 (706256ac1, 82bcbea9e): probe in agent-commands.sh sends the sudo token over -K <(...) via common.sh's _curl_cfg_lines, refusing CR/LF, a missing renderer and an empty render; tests (y)-(z4), old-code neuter re-run by the orchestrator (y red on the argv assertion). Untested: the render-failure || branch in cmd_probe (reachable when the renderer exits non-zero; no case drives it alone). Increment 4A (e29b08f05): teams _api goes through _aim_curl --sudo, so a failing renderer or a CR/LF credential is refused before curl runs (box 6); tests (aa), (ab) LF and bare CR, (ac) positive control; ceiling 35 -> 33; (k) renamed to the new guard (static only). Bare-CR evidence on the old _api is a manual run, not a vitest neuter.
 - STILL ON ARGV: the governance password on aimaestro-governance.sh's own argv (--password; owner decision, as for teams) and on jq's argv (--arg password, box below); the 12 amp/aid scripts that do not source common.sh (count carried over from a worker, not re-measured).
 - NOT LEAKING (measured 2026-10-17): the 33 agent-*.sh lines (array filled by _build_auth_args = -K <file path>) and teams _api (-K <(_curl_cfg_lines ...)). These are the 35 lines left under the ratchet ceiling. Correction: until increment 3, one of the 33, agent-commands.sh:317 (probe), DID leak, because it also splatted sudo_args (the sudo token) onto argv; the earlier claim that all 33 were non-leaking was false. Box 3 partial: the new cases run under /bin/bash 3.2 and PATH bash; the full script suite has not. Box 4 met for in-repo callers only (get_auth_header deletion scope is in Progress).
-- NEXT ACTION: propose increment 4: teams _api onto _aim_curl (box: failing renderer refused in teams); then agent-helper.sh onto _aim_curl (box: temp dir and trap; box: unescaped token in its config), which would also START sending a human Cookie header (today the family's own _build_auth_args calls send no human credential, measured 2026-10-17 with no session; its identity call goes through _aim_curl (inferred, see below), which does attach the cookie when a session exists): a behaviour change to state in that proposal. The comment at agent-helper.sh:245-249 cites TRDD-39OPYXQ9 as ruling the family does not source common.sh; that card never mentions the family, and the family does source it (inferred from the argv shape of probe's identity call, -K /dev/fd/N with no --sudo, which matches _aim_curl). The amp/aid scripts outside common.sh wait on the owner canonical-copy decision.
+- NEXT ACTION: increment 4B: make test (k) a runtime check (box 8): teams run against a common.sh without _aim_curl must exit exactly 2 with the reinstall message and make no curl call (a deleted guard still makes no call, so only status 2 + message pin it). Then agent-helper.sh onto _aim_curl (box: temp dir and trap; box: unescaped token in its config), which would also START sending a human Cookie header (today the family's own _build_auth_args calls send no human credential, measured 2026-10-17 with no session; its identity call goes through _aim_curl (inferred, see below), which does attach the cookie when a session exists): a behaviour change to state in that proposal. The comment at agent-helper.sh:245-249 cites TRDD-39OPYXQ9 as ruling the family does not source common.sh; that card never mentions the family, and the family does source it (inferred from the argv shape of probe's identity call, -K /dev/fd/N with no --sudo, which matches _aim_curl). Unmeasured: the private _api copies in aimaestro-groups.sh and aimaestro-session.sh. The amp/aid scripts outside common.sh wait on the owner canonical-copy decision.
 - Installed CLIs keep the old behaviour until reinstalled via install-agent-cli.sh (yarn scripts:drift reports it); verify by the bare command name. The pre-existing api_query set -u hazard is TRDD-SWJRN12Z.
 
 ## Approval log
@@ -56,7 +56,7 @@ Out of scope: the --password CLI argument of aimaestro-teams.sh (owner decision,
 - [ ] Existing script tests pass under /bin/bash 3.2 and the bash on PATH.
 - [ ] The sourced function API keeps working for in-repo callers during the migration, and every scripts/*.sh CLI keeps its arguments and output.
 - [ ] The 4 call sites that redirect 2>/dev/null surface a CR/LF refusal (follow-up 1).
-- [ ] teams _api goes through _aim_curl, so a failing renderer is refused there too (follow-up 2).
+- [x] teams _api goes through _aim_curl, so a failing renderer is refused there too (follow-up 2).
 - [x] The ratchet ceiling is neutered: one added splat in a non-common.sh script turns test (i) red (follow-up 3). Done 2026-10-17 (neuter B4, worker report).
 - [ ] Test (k) checks the teams guard runs before the first _api call, not only that the line exists (follow-up 4).
 - [ ] One-line WHY pointers restored at the edited lookup_agent_by_* and api_query sites (follow-up 6).

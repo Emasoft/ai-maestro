@@ -6,7 +6,7 @@ column: todo
 scope: project
 project-id: ai-maestro
 created: 2026-07-31T17:41:08+0200
-updated: 2026-10-09T05:11:29+0200
+updated: 2026-10-17T11:21:14+0200
 implementation-commits: [994be6d6, 041a87f8, fde71e17, 511de445, d45e050b, dfa2cf06]
 created-by: ai-maestro
 current-owner: ai-maestro
@@ -503,7 +503,7 @@ trust the rendered identity, not the extraction count, when checking which accou
         2026-09-10: guard→`'ok'` reds 2; alarm-on-null reds 4 (case 3 falls only to it); deleting
         the `!response.ok` guard reds EXACTLY case 4, which is what proves that case's fixture is
         load-bearing rather than decorative. `tsc --noEmit` exit 0 / 0 lines.
-- [ ] **RESIDUE, named with its mechanism so it is actionable rather than a worry:** the banner is
+- [x] **RESIDUE, named with its mechanism so it is actionable rather than a worry:** the banner is
       SILENT on a `null` verdict, and to the owner that silence is indistinguishable from health.
       This is FORCED, not chosen — `readTickStatus` returns null when the beat is absent OR stale,
       the tick is behind `OAUTH_TICK_FLAG` and defaults OFF, so armed-but-dead and never-armed both

@@ -9,7 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { addBlock, removeBlock, getBlocklist } from '@/lib/vpn-chat-log'
-import { enforceAuth } from '@/lib/route-auth'
+import { enforceAuth, enforceSystemOwner } from '@/lib/route-auth'
 import { internalError } from '@/lib/error-response'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +20,8 @@ const BlockSchema = z.object({
 }).strict()
 
 // GET /api/vpn-chat/block — List all blocked users
+// Any authenticated caller may READ the list (agents may need to see whether a user is blocked):
+// a decision, not an oversight (TRDD-F0NJBQ51).
 export async function GET(request: NextRequest) {
   const authErr = enforceAuth(request)
   if (authErr) return authErr
@@ -34,7 +36,8 @@ export async function GET(request: NextRequest) {
 
 // POST /api/vpn-chat/block — Block a user
 export async function POST(request: NextRequest) {
-  const authErr = enforceAuth(request)
+  // Owner-only: blocking is a human moderation act and removing a block is not fail-safe (TRDD-F0NJBQ51).
+  const authErr = enforceSystemOwner(request)
   if (authErr) return authErr
 
   try {
@@ -66,7 +69,8 @@ export async function POST(request: NextRequest) {
 
 // DELETE /api/vpn-chat/block — Unblock a user
 export async function DELETE(request: NextRequest) {
-  const authErr = enforceAuth(request)
+  // Owner-only: blocking is a human moderation act and removing a block is not fail-safe (TRDD-F0NJBQ51).
+  const authErr = enforceSystemOwner(request)
   if (authErr) return authErr
 
   try {

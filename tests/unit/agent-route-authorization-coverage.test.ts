@@ -464,7 +464,7 @@ const NON_AGENTS_AUTHN_ONLY: string[] = [
   // is every "REMOVED" line in this list — none is rewritten as a comment when the FILE still
   // needs no entry.
   'v1/mesh/chat/route.ts',
-  'vpn-chat/block/route.ts',
+  // REMOVED 2026-10-17: 'vpn-chat/block/route.ts' — POST/DELETE now enforceSystemOwner (TRDD-F0NJBQ51); GET stays authentication-only.
 ]
 
 /** Forwards a caller context out of the route without authorizing IN it. Same meaning, same

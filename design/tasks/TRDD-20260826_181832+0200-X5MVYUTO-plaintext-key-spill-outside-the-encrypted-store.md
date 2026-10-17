@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T03:27:53+0200
+updated: 2026-10-17T04:02:13+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,16 +26,16 @@ labels: [security, encryption-at-rest]
 external-refs: [TRDD-NFHFN8AJ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:35+0200
-implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80, 9f0fd47f7, fabd95a32]
+implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80, 9f0fd47f7, fabd95a32, e2e58f8bc, a03480e4b, c18fd6ab2, 320069b52, 9afba8824, fb02d5b07]
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
 - DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths; 74985b333 + 49428e898 (logs/ 0700, its files 0600, at every start; live-verified); box 1 census closed; crash-handler scrub 5d99f7ecb f2d8dfce1 e8513788e 09a6e3b80; login and token malformed-body fixes 9f0fd47f7 fabd95a32.
-- OPEN, agent-workable: imported agent zip written to os.tmpdir() at default mode and not unlinked on the Zip Slip reject path (services/agents-transfer-service.ts:229-253); terminal transcript logging captures secrets when ENABLE_LOGGING=true (server.mjs:1420-1461).
+- OPEN, agent-workable: none left on this card. Done 2026-10-17: the import archive (e2e58f8bc, a03480e4b, 320069b52) and the importAgent extraction dir (c18fd6ab2, 9afba8824) are private 0700 temp dirs removed on every exit; ENABLE_LOGGING transcripts are created 0600 (e2e58f8bc) inside the 0700 logs dir.
 - OPEN, owner-gated: a global log-redaction layer (box 2); AID_AUTH on tmux argv visible to ps (F2, TRDD-EVO7T245).
 - NOTE: f6041c287's message names the console.error sinks agents-core-service.ts:2399, sessions/create route ~123 and sessions-service.ts:1129; those line numbers come from the worker census, not a parent read.
-- NEXT ACTION: agent-workable now - the two items on the OPEN, agent-workable line (imported zip in os.tmpdir() not unlinked on the Zip Slip reject path; ENABLE_LOGGING terminal transcripts). Owner-gated - box 2 (a global log-redaction layer; the other console.error sinks, census F1 printing sites, still print raw errors to pm2-error.log) and F2, AID_AUTH on tmux argv (TRDD-EVO7T245).
+- NEXT ACTION: owner decisions only. (a) box 2, a global log-redaction layer; the other console.error sinks (census F1 printing sites) still print raw errors to pm2-error.log. (b) ENABLE_LOGGING transcripts: access is owner-only now, but whether raw PTY transcripts should exist (keep as opt-in debug, redact, or drop) is the owner content question. (c) F2, AID_AUTH on tmux argv (TRDD-EVO7T245).
 
 ## Problem
 
@@ -62,7 +62,7 @@ established habit in this codebase's tooling.
 - [ ] A test that logs an object containing a token and asserts the token does not appear.
   (needs a global log-redaction layer, flagged NEEDS OWNER in cbf064408's message.)
 - [x] Crash-dump behaviour recorded and, if it can carry keys, disabled or scrubbed.
-  (recorded 2026-10-17: yes, via error text only - the server.mjs crash handlers write error.stack to logs/crash.log and the error to pm2-error.log. Scrubbed: 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80 run both sinks through redactSecrets (lib/redact-secrets.mjs), which replaces AID_AUTH in env, inspect and JSON forms, aim_tk_, amp_live_sk_, Bearer, aim_session, sk-ant keys and PEM private keys; by code read, the handlers can no longer throw out of the listener (not tested). Access: 74985b333 + 49428e898 make logs/ 0700 and its files 0600 at every start, observed live. Scope: a scrub of KNOWN shapes only; not covered are the governance password, SMTP -w argv, sudo tokens, raw-hex host keys, generic password=/token= pairs, X-Sudo-Token values, other cookies, double-encoded JSON. Only the lib functions are tested; the server.mjs handler wiring is not. Only new writes are scrubbed: the existing crash.log and pm2-error.log were not rewritten (a grep for the known shapes found 0 in them).)
+  (recorded 2026-10-17: yes, via error text only - the server.mjs crash handlers write error.stack to logs/crash.log and the error to pm2-error.log. Scrubbed: 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80 run both sinks through redactSecrets (lib/redact-secrets.mjs), which replaces AID_AUTH in env, inspect and JSON forms, aim_tk_, amp_live_sk_, Bearer, aim_session, sk-ant keys and PEM private keys; by code read, the handlers can no longer throw out of the listener (not tested). Access: 74985b333 + 49428e898 make logs/ 0700 and its files 0600 at every start, observed live. Scope: a scrub of KNOWN shapes only; not covered are the governance password, SMTP -w argv, sudo tokens, raw-hex host keys, generic password=/token= pairs, X-Sudo-Token values, other cookies, double-encoded JSON. Only the lib functions are tested; the server.mjs handler wiring is not. Only new writes are scrubbed: the existing crash.log and pm2-error.log were not rewritten (the first census grep, run by the worker with its own needles - aim_tk_, amp_live_sk_, AID_AUTH=, Bearer, aim_session=, PEM, quoted password, X-Sudo-Token - found 0; the sk-ant, inspect, backtick and JSON forms were not searched).)
 
 ## Approval log
 
@@ -88,3 +88,6 @@ established habit in this codebase's tooling.
 - Past exposure (measured 2026-10-17): 0 login and 0 token-exchange error lines in every retained log - logs/pm2-error.log, logs/crash.log, logs/logs.bak/*, ~/.pm2/logs/* - each with a non-zero control count where it holds server errors; retained history starts 2026-07-11. Says nothing about older or deleted logs.
 - Correction: commit f2d8dfce1 message says redact-secrets.test.ts had 17 tests; it had 19.
 - Lockdown residual (74985b333 + 49428e898): lstat then chmod is not atomic, so swapping an entry for a symlink between the two would chmod the target; only the owner can write logs/, so this is owner-only.
+- F5 import archive (FIXED e2e58f8bc, a03480e4b, 320069b52; live after yarn build + restart): extractZip wrote the uploaded archive to os.tmpdir()/temp-zip-<ms>.zip at default mode and did not remove it on the in-loop reject paths (a ../ entry name is rejected by yauzl at open, where the old code did unlink). Now import.zip 0600 in a 0700 mkdtemp dir removed in one finally; every failure closes the zipfile and stops extraction; a write error also destroys the entry read stream. The fd-release effect of that last step is inferred from reading yauzl 3.2.0 (RefUnrefFilter refs the reader per entry stream, unrefs on finish or destroy) and no test pins it; the pipe() unpipe-leaves-source-unconsumed step in its code comment is equally inferred.
+- F5 importAgent extraction dir (FIXED c18fd6ab2, 9afba8824): extracted the agent, keys/private.pem included, into os.tmpdir()/aimaestro-import-<ms> at default mode and left it on 7 early-return paths (per the worker read). Now a 0700 mkdtemp aimaestro-extract- dir removed in one finally; a failed removal logs the errno code and keeps the real result, leaving an owner-only dir behind by design. Only the 400 no-manifest path is tested for the failed removal.
+- F5 foreign-approval copy (checked, no change): the archive staged for MAESTRO approval is ~/.aimaestro/tmp/foreign-import-<uuid>.zip at 0600 (agents-transfer-service.ts ~738), unlinked by the approve or reject flow (foreign-approval-service.ts ~365).

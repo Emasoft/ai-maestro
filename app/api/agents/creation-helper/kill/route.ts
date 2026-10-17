@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { enforceAuth } from '@/lib/route-auth'
+import { enforceSystemOwner } from '@/lib/route-auth'
 import { deleteCreationHelper } from '@/services/creation-helper-service'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
@@ -19,8 +19,10 @@ export const dynamic = 'force-dynamic'
 const SESSION_NAME = '_aim-creation-helper'
 
 export async function POST(request: NextRequest) {
-  // #114: Authenticate before any side effect.
-  const authErr = enforceAuth(request)
+  // Owner-only like its sibling creation-helper routes: its only callers are the dashboard's own
+  // unload beacon and switch-away fetch (app/page.tsx:146, :455), which carry the owner's session
+  // cookie; an agent must not kill the owner's wizard (TRDD-CAVCTULL).
+  const authErr = enforceSystemOwner(request)
   if (authErr) return authErr
 
   try {

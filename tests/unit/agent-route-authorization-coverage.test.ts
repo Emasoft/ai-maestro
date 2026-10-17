@@ -257,16 +257,15 @@ const COLLECTION_UNREVIEWED: string[] = [
   // validation/copy logic in-process (`services/haephestos-publish-service.ts`). Pinned by
   // tests/unit/creation-helper-wizard-system-owner.test.ts, whose last case now asserts the
   // OPPOSITE of what it used to — that both siblings DO carry the owner gate.
-  'creation-helper/kill/route.ts',
+  // ── 3 → 2, TRDD-CAVCTULL (2026-10-17) ── 'creation-helper/kill' now calls enforceSystemOwner(; its only callers are the owner dashboard (app/page.tsx:146 beacon, :455 fetch).
   // ── 15 → 11, TRDD-CAVCTULL (2026-08-28) ───────────────────────────────────────────────
   // `directory/sync`, `normalize-hosts`, `role-plugins/sync-defaults` and `startup` are gone
   // because they call `enforceSystemOwner(`, which the regex could not see (see AUTHORIZES).
   // They were never holes — owner-gated all along, carried as debt by a needle that did not
   // know the spelling. `health` STAYS: it takes only `enforceAuth(` (authenticated, not
   // authorized); it mutates nothing (an SSRF-guarded outbound probe), so it is low-risk, but
-  // the invariant this test pins is "authorizes the CALLER", and it does not. The remaining
-  // two `creation-helper/*` entries (`kill`, `session`) are undecided still — not part of
-  // either the DQVPODKW or 1LFRP6GJ scope, which were each bounded by their own caller census.
+  // the invariant this test pins is "authorizes the CALLER", and it does not. `health` is decided
+  // authenticated-only and kept in this list by design, because the invariant pins caller authorization.
   'health/route.ts',
 ]
 

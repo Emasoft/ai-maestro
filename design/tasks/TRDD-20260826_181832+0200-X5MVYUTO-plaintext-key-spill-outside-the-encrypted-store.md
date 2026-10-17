@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T02:44:14+0200
+updated: 2026-10-17T02:48:20+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -31,11 +31,11 @@ implementation-commits: [cbf064408, f6041c287]
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
-- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of every spill path (box 1).
+- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths (box 1 stays open, see its note).
 - OPEN, agent-workable: crash.log and pm2 logs at 0644 (chmod 0600 / dir 0700 at server start); imported agent zip written to os.tmpdir() at default mode and not unlinked on the Zip Slip reject path (services/agents-transfer-service.ts:229-253); terminal transcript logging captures secrets when ENABLE_LOGGING=true (server.mjs:1420-1461).
 - OPEN, owner-gated: a global log-redaction layer (box 2); AID_AUTH on tmux argv visible to ps (F2, TRDD-EVO7T245).
 - NOTE: f6041c287's message names the console.error sinks agents-core-service.ts:2399, sessions/create route ~123 and sessions-service.ts:1129; those line numbers come from the worker census, not a parent read.
-- NEXT ACTION: chmod the crash and pm2 logs, then box 3 can close.
+- NEXT ACTION: chmod the crash and pm2 logs (box 3); then the two reads box 1 still needs: every multi-line console.* call, and what Next.js logs for a route error.
 
 ## Problem
 
@@ -57,12 +57,12 @@ established habit in this codebase's tooling.
 
 ## Acceptance
 
-- [x] Every serialization path for decrypted material enumerated.
-  (census above, 2026-10-17; 14 paths, 12 VERIFIED, 2 INFERRED; open gaps: multi-line console.* calls not exhaustively read, Next's own route-error logger not inspected, pm2 daemon core-dump limit unknown.)
+- [ ] Every serialization path for decrypted material enumerated.
+  (census below, 2026-10-17; its counts are the worker labels, not re-checked by the parent. Stays open until two reads are done: every multi-line console.* call, and what Next.js logs for a route error. The pm2 daemon core-dump limit is also unknown.)
 - [ ] A test that logs an object containing a token and asserts the token does not appear.
   (needs a global log-redaction layer, flagged NEEDS OWNER in cbf064408's message.)
 - [ ] Crash-dump behaviour recorded and, if it can carry keys, disabled or scrubbed.
-  (recorded 2026-10-17: yes, via error text only - server.mjs:46-90 writes error.stack to logs/crash.log, 0644, unrotated; the one live source, AID_AUTH on tmux argv, is closed by f6041c287; crash.log is not yet scrubbed or chmod 0600, so this box stays open.)
+  (recorded 2026-10-17: yes, via error text only - server.mjs:46-90 writes error.stack to logs/crash.log, 0644, unrotated; the live source the census found, AID_AUTH echoed in tmux error text, is closed by f6041c287 (AID_AUTH on tmux argv, F2, stays open); crash.log is not yet scrubbed or chmod 0600, so this box stays open.)
 
 ## Approval log
 
@@ -80,6 +80,6 @@ established habit in this codebase's tooling.
 - F7 (INFO/by design, VERIFIED): services/agents-transfer-service.ts:486-499 archive.directory(keysDir,'keys') puts keys/private.pem in the exported zip (:512) and POSTs it to a peer (:1223).
 - F8 (VERIFIED by-design items, 1 INFERRED): one-time returns app/api/v1/auth/token, AMP register, login, sudo-password; app/api/governance/email/route.ts:16-22 and configure/route.ts:93 return status only; app/api/settings/element-content/route.ts:~104 returns String(err).substring(0,500); headless-router createSession error handling (services/headless-router.ts:849) not traced (INFERRED); 0 routes serialize process.env/headers/body; 0 single-line console.* calls print secret values (30 read).
 - Sources held in clear (VERIFIED): lib/security-config.ts _cachedPassword (module memory only); lib/host-keys.ts private.hex plaintext 0600; lib/amp-keys.ts:171-180 private.pem 0600; lib/amp-inbox-writer.ts:295-343 copies machine private key into each agent dir; lib/key-rotation.ts:189-211 previous private key hex 0600; lib/smtp-credential.ts non-macOS plaintext JSON 0600; aim_tk_, amp_live_sk_ and AID_AUTH stored hashed only.
-- Totals: 14 distinct spill paths (F1 x4 sinks, F2 x3 argv classes, F5 x6 files, F6, F7); 12 VERIFIED, 2 INFERRED (element-management ops-trace exposure, headless-router createSession error echo).
+- Totals (corrected 2026-10-17 by a parent recount of the lines above): the original line said 14 paths, 12 VERIFIED, 2 INFERRED, and does not add up. Its breakdown (F1 x4, F2 x3, F5 x6, F6, F7) sums to 15, F5 itself says 8 rows, and at least 4 items are INFERRED (F1 ops-trace HTTP exposure, F5 MCP secret content, F8 headless-router error echo, Box 3 pm2 daemon core-dump limit). Every VERIFIED label in this section is the worker classification, not re-checked by the parent.
 - Open gaps: multi-line console.* calls not exhaustively read; Next.js's own route-error logger output not inspected beyond the log files; pm2 daemon core-dump limit unknown.
 - Box 3 answer: YES, indirectly via error text; no process-dump mechanism exists. (1) server.mjs:46-68 uncaughtException does console.error(error) at :48 and appends error.stack to process.cwd()/logs/crash.log (:56-58). (2) server.mjs:71-90 unhandledRejection logs reason at :74 and appends reason?.stack || reason at :85. (3) execFile message/stack already contain "Command failed: <file> <all argv>", so argv secrets reach crash.log; neither handler redacts. (4) logs/ mkdir 755, crash.log 644, 681 MB, 12.86 M lines, 989,594 "Unhandled rejection" entries, no rotation; pm2-error.log 644, 622 MB (ecosystem.config.js:71-72). (5) AID_AUTH (F1) is the only live server-side secret argv; SMTP -w patched in cbf064408; OAuth keychain calls use spawnSync (safe-storage.ts:333, slots.ts:280) so no Error is built. (6) No process.report/--report-*/--heapsnapshot*/--inspect flags and no core-dump config in repo (grep = 0); `ulimit -c` in the census shell = 0, pm2 daemon limit not checked (INFERRED). (7) crash.log, pm2-error.log, pm2-out.log: 0 matches each for aim_tk_, amp_live_sk_, AID_AUTH=, Bearer <20+ chars>, aim_session=, BEGIN .*PRIVATE KEY, quoted password, X-Sudo-Token. (8) Other crash handlers (scripts/trdd-doctor.mjs:28, pillars-lint.mjs:43, trddgrep.mjs:77, trdd-watchdog.mjs:25) are CLI-only and handle no secrets.

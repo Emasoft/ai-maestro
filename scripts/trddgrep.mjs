@@ -1693,8 +1693,9 @@ ${C.b('trddgrep')} — query, CREATE, MOVE AND validate the TRDD corpus (offline
   ${C.d('  card changed since you read it and the edit is BLOCKED (exit 2, stderr starts STALE).')}
   ${C.d('  --at-line is REQUIRED: a TRDD record spans the whole document, so there is no line')}
   ${C.d('  to default to. Repeat the triple for a batch; a batch is ALL-OR-NOTHING.')}
-  ${C.d('  An empty --replace is refused (a failed $(...) yields one); add --allow-empty-replace to THAT')}
-  ${C.d('  edit to delete the matched text on purpose. It takes no value.')}
+  ${C.d('  An empty --replace is refused (a failed $(...) yields one); to delete the matched text')}
+  ${C.d("  on purpose, put --allow-empty-replace after THAT edit's --replace (before the next edit")}
+  ${C.d('  opens). It takes no value.')}
   ${C.d('  --no-bump   accepted for consistency with set/append/check-box, but a no-op: `edit`')}
   ${C.d('  never touches `updated:` on its own — pass an explicit triple to change it.')}
 

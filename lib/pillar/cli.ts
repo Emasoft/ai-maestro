@@ -73,14 +73,20 @@ export function parseEditFlags(argv: string[]): { edits: ParsedEdit[]; rest: str
     flag === '--at-line' ? 'line' : flag === '--expect' ? 'expect' : flag === '--replace' ? 'replace' : null
 
   for (let i = 0; i < argv.length; i++) {
-    // `--allow-empty-replace` is VALUELESS and binds to the CURRENT edit only (TRDD-T27443EX):
-    // a batch where edit 1 opts in must not let edit 2 write an empty replacement too.
-    // It opens a new edit only when the current one already carries it, mirroring the
-    // other non-line fields; it never consumes the next token.
+    // `--allow-empty-replace` is VALUELESS and binds to the edit whose `--replace` it follows
+    // (TRDD-T27443EX): a batch where edit 1 opts in must not let edit 2 write an empty
+    // replacement too. It is legal ONLY after that edit's `--replace`; it never opens an edit
+    // and never consumes the next token. Why strict: binding by bare position let a misplaced
+    // flag (before `--at-line`, or at the start of a later edit) open a phantom edit or opt the
+    // WRONG edit in, so a failed `$(...)` in edit 1 could still write empty.
     if (argv[i] === '--allow-empty-replace') {
-      if (!current || current.allowEmptyReplace) {
-        current = {}
-        edits.push(current)
+      if (!current || current.replace === undefined) {
+        throw new UsageError(
+          '--allow-empty-replace must follow the --replace of the edit it applies to (it opts in only that edit)',
+        )
+      }
+      if (current.allowEmptyReplace) {
+        throw new UsageError(`--allow-empty-replace given twice for edit #${edits.length}`)
       }
       current.allowEmptyReplace = true
       continue
@@ -603,8 +609,9 @@ ${C.b(t)} — query and EDIT the ${kind.label} corpus (offline; no server)
       line N the document changed since you read it and the edit is BLOCKED.
       Omit --at-line to target the record's own declaration line.
       Repeat the triple for a batch; a batch is ALL-OR-NOTHING.
-      An empty --replace is refused (a failed $(...) yields one); add --allow-empty-replace
-      to THAT edit to delete the matched text on purpose. It takes no value.
+      An empty --replace is refused (a failed $(...) yields one); to delete the matched text
+      on purpose, put --allow-empty-replace after THAT edit's --replace (before the next edit
+      opens). It takes no value.
 
   ${C.c(`${t} lint`)}                 grammar + uniqueness over the whole corpus
       (alias: validate) — the same predicates the edit gate enforces pre-write.

@@ -27,6 +27,75 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+import { dirname, join, resolve } from 'path'
+import { homedir } from 'os'
+
+// In-memory filesystem. The previous fixture answered every readFile with '' (it reads as an
+// existing-but-unparseable settings.local.json, so the R17 install FAILED while the test stayed
+// green) and discarded every write. Model absence (ENOENT) and the writes, so the install can
+// succeed and be asserted on its installed output.
+const fixture = vi.hoisted(() => ({ files: new Map<string, string>(), dirs: new Set<string>(), writes: [] as string[] }))
+function missing(file: string): NodeJS.ErrnoException {
+  return Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' })
+}
+function fixtureRead(file: string): string {
+  const value = fixture.files.get(String(file))
+  if (value === undefined) throw missing(String(file))
+  return value
+}
+function fixtureWrite(file: string, data: string | Uint8Array): void {
+  fixture.writes.push(String(file))
+  if (!fixture.dirs.has(dirname(String(file)))) throw missing(dirname(String(file)))
+  fixture.files.set(String(file), typeof data === 'string' ? data : Buffer.from(data).toString())
+}
+function fixtureMkdir(file: string, options?: { recursive?: boolean }): string | undefined {
+  const target = resolve(String(file))
+  fixture.dirs.add(target)
+  if (options?.recursive && dirname(target) !== target) fixtureMkdir(dirname(target), options)
+  return undefined
+}
+function fixtureStat(file: string) {
+  if (!fixture.files.has(String(file)) && !fixture.dirs.has(String(file))) throw missing(String(file))
+  return { isFile: () => fixture.files.has(String(file)), isDirectory: () => fixture.dirs.has(String(file)), mtimeMs: Date.now(), mode: 0o644 }
+}
+function fixturePromises() {
+  return {
+    mkdir: vi.fn(async (file: string, options?: { recursive?: boolean }) => fixtureMkdir(file, options)),
+    stat: vi.fn(async (file: string) => fixtureStat(file)),
+    readFile: vi.fn(async (file: string) => fixtureRead(file)),
+    writeFile: vi.fn(async (file: string, data: string | Uint8Array) => fixtureWrite(file, data)),
+    rename: vi.fn(async (src: string, dest: string) => { fixtureWrite(dest, fixtureRead(src)); fixture.files.delete(src) }),
+    copyFile: vi.fn(async (src: string, dest: string) => fixtureWrite(dest, fixtureRead(src))),
+    unlink: vi.fn(async (file: string) => { fixtureRead(file); fixture.files.delete(file) }),
+    rm: vi.fn(async (file: string) => { fixture.files.delete(String(file)) }),
+    readdir: vi.fn(async () => []),
+    chmod: vi.fn(async (file: string) => { fixtureStat(file) }),
+    open: vi.fn(async (file: string, flags: string) => {
+      if (flags !== 'w') throw new Error(`Unsupported fixture open mode: ${flags}`)
+      fixtureWrite(file, '')
+      return { writeFile: async (data: string | Uint8Array) => fixtureWrite(file, data), sync: async () => undefined, close: async () => undefined }
+    }),
+  }
+}
+function fixtureSync() {
+  return {
+    existsSync: vi.fn((file: string) => fixture.files.has(String(file)) || fixture.dirs.has(String(file))),
+    statSync: vi.fn(fixtureStat),
+    // ChangeTitle Gate 14/22 re-read registry.json synchronously; serve the in-memory registry.
+    readFileSync: vi.fn((file: string) => String(file).endsWith('registry.json') ? JSON.stringify(Array.from(registryStore.values())) : fixtureRead(file)),
+    writeFileSync: vi.fn(fixtureWrite),
+    mkdirSync: vi.fn(fixtureMkdir),
+    promises: fixturePromises(),
+  }
+}
+// The installed output of a successful R17 core install: a `claude plugin install` run in the
+// agent workDir enables the plugin in <workDir>/.claude/settings.local.json.
+function installedCorePlugin(name: string): boolean {
+  const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
+  const settings = JSON.parse(fixtureRead(settingsFile)) as { enabledPlugins?: Record<string, boolean> }
+  return Object.entries(settings.enabledPlugins ?? {}).some(([key, enabled]) => key.startsWith('ai-maestro-plugin@') && enabled === true)
+}
+
 const {
   mockGetAgentByName,
   mockLoadAgents,
@@ -173,43 +242,17 @@ vi.mock('child_process', () => ({
   }),
 }))
 
-vi.mock('fs/promises', () => ({
-  mkdir: vi.fn(async () => undefined),
-  stat: vi.fn(async () => {
-    const err = new Error('ENOENT') as Error & { code?: string }
-    err.code = 'ENOENT'
-    throw err
-  }),
-  readFile: vi.fn(async () => ''),
-  writeFile: vi.fn(async () => undefined),
-}))
-
-// fs mock — ChangeTitle's Gate 14 and Gate 22 do a synchronous
-// re-read of ~/.aimaestro/agents/registry.json via `readFileSync`
-// to verify that the in-memory write was flushed to disk. Since the
-// real registry never gets touched in this unit test, we serve a
-// synthetic JSON document derived from the in-memory `registryStore`
-// so the disk re-read sees exactly what `mockUpdateAgent` just wrote.
-// Without this, Gate 14/22 would throw on JSON.parse and the
-// pipeline would abort BEFORE reaching G11.
-vi.mock('fs', () => ({
-  existsSync: vi.fn(() => false),
-  readFileSync: vi.fn((p: string) => {
-    if (typeof p === 'string' && p.endsWith('registry.json')) {
-      return JSON.stringify(Array.from(registryStore.values()))
-    }
-    return ''
-  }),
-  promises: {
-    readFile: vi.fn(async () => ''),
-    writeFile: vi.fn(async () => undefined),
-  },
-}))
-
+vi.mock('fs/promises', () => fixturePromises())
+vi.mock('node:fs/promises', () => fixturePromises())
+vi.mock('fs', () => fixtureSync())
+vi.mock('node:fs', () => fixtureSync())
 describe('CreateAgent G11 — R17 core plugin install', () => {
   beforeEach(() => {
     vi.resetModules()
     registryStore.clear()
+    fixture.files.clear()
+    fixture.dirs.clear()
+    fixture.writes.length = 0
     mockCreateAgent.mockReset().mockImplementation(async (input: { name: string; program?: string; workingDirectory?: string }) => {
       const agent = {
         id: `agent-${input.name}-uuid`,
@@ -280,6 +323,35 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     const g11Line = result.operations.find(o => o.startsWith('G11:'))
     expect(g11Line).toBeDefined()
     expect(g11Line).toMatch(/no plugin support/i)
+  })
+
+  /**
+   * Install success (R17): starting with NO core-plugin entry anywhere in the modelled settings,
+   * G11 itself must write <workDir>/.claude/settings.local.json with the ai-maestro-plugin entry.
+   * Checks the write recorder, not mere presence, so a G11 that writes nothing cannot pass.
+   */
+  it('plugin-capable client → G11 install succeeds (writes the core plugin entry)', async () => {
+    mockDetectClientType.mockReturnValue('claude')
+    mockGetClientCapabilities.mockReturnValue({
+      plugins: true, skills: true, agents: true, hooks: true,
+    })
+    const settingsFile = join(homedir(), 'agents', 'caps-install', '.claude', 'settings.local.json')
+    expect(fixture.files.has(settingsFile)).toBe(false)
+    expect(fixture.writes).toEqual([])
+
+    const { CreateAgent } = await import('@/services/element-management-service')
+    const result = await CreateAgent({
+      name: 'caps-install',
+      client: 'claude',
+      governanceTitle: 'autonomous',
+      authContext: { isSystemOwner: true as const },
+    })
+
+    const g11Line = result.operations.find(o => o.startsWith('G11:'))
+    expect(g11Line).toBeDefined()
+    expect(g11Line).not.toMatch(/WARN/)
+    expect(fixture.writes).toContain(settingsFile)
+    expect(installedCorePlugin('caps-install')).toBe(true)
   })
 
   /**

@@ -4,7 +4,7 @@ title: The kill switch counts expired sessions and idle pollers as attacks
 column: todo
 status: tasked
 created: 2026-10-16T21:38:53+0200
-updated: 2026-10-16T21:56:10+0200
+updated: 2026-10-17T07:40:56+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -42,9 +42,9 @@ Do not count a session cookie that once was valid but expired; count per source 
 - [x] The three open questions above answered with file:line
 - [ ] A decided counting rule, tested: an expired session polling does not reach lockdown; a brute-force of the password still does
 - [ ] Neuter recorded
-- [ ] Measured, not assumed: a bogus cookie-shaped header against an owner-gated route from a non-owner — does it reach a handler and increment the counter? (the remote-lever question)
+- [x] Measured, not assumed: a bogus cookie-shaped header against an owner-gated route from a non-owner — does it reach a handler and increment the counter? (the remote-lever question)
 - [x] Lockdown status code read; decided whether a lockdown 403 may permanently stop the four pollers 70297fe44 changed, or they must resume
-- [ ] Sweep: every dashboard poller of an owner-gated route listed with file:line
+- [x] Sweep: every dashboard poller of an owner-gated route listed with file:line
 - [x] The expired-cookie path read end to end: which branch of authenticateFromRequest it takes and which recordAuthFailure line it reaches (route-auth.ts:167 assumed, not read)
 
 ## Approval log
@@ -62,3 +62,5 @@ Do not count a session cookie that once was valid but expired; count per source 
 - EXPIRED COOKIE: session-auth.ts validateSession deletes the expired record and returns false; authenticateAgent Case 1 returns 401; the helper counts it. A server restart empties the session map, so every open tab's next helper poll counts at once.
 - POLLERS still counting and not stopping on 401/403 (30 s unless noted): AgentSubconsciousIndicator (per indicator), SubconsciousStatus, RotatorTickNotBeatingBanner, RotatorReauthBanner, TmuxKeychainAlarmBanner, SecuritySection, useAgentLocalConfig (4 s), AgentCreationHelper session (1 s, up to 30 s). LoginGate polls /api/auth/session every 30 s and swaps to the login screen on failure, which bounds a single tab. Sweep not exhaustive (useGovernance, useRestartQueue, TerminalContext, lib client code unchecked).
 - RESETS: recordAuthSuccess is called only by the five route-auth helpers and four auth routes; agent AMP traffic mostly uses authenticateFromRequest directly, so running agents do not keep the counter at zero.
+- 2026-10-17T07:40:50+0200 — REMOTE LEVER MEASURED in-process (scratch test scripts_dev/41m8xtvk/bogus-cookie.test.ts, gitignored; temp HOME, real ~/.aimaestro untouched, nothing sent to the live server; rerun by main-agent, same output). MEASURED: middleware passes Cookie aim_session=bogus123 (no cookie: 401); the owner-gated GET /api/agents/creation-helper/response answers 401 and adds 1 to the global counter per request; lockdown at the 20th failure under the DEFAULT threshold; each further failure during lockdown re-arms it (activatedCount 1 to 7 over calls 20-26), so one request at a time keeps the system locked indefinitely; duration about 30 min (lockdownUntil minus lastFailureAt = 1,800,016 ms); during lockdown GET answers 401 and a non-GET through enforceSystemOwner answers 503 kill_switch_active; the lockdown is persisted to the state dir. INFERRED, not exercised: who can reach it (server.mjs isAllowedSource was bypassed; code says local processes and tailnet), the live host's configured threshold (encrypted security config not read), and that server.mjs and the Next routes share one counter in production (one process). The scratch test's own pass asserts only the HOME redirect, so it is not evidence; its logged lines are.
+- 2026-10-17T07:40:50+0200 — POLLER SWEEP (worker report reports/41m8xtvk/20261017_073948+0200-owner-gated-poller-sweep.md, gitignored; 3 rows spot-checked by main-agent). Counting helpers: requireAuth, requireAuthAsync, enforceAuth, enforceSystemOwner (enforceMaestro alias), requireUser. 15 counting pollers; 9 do NOT stop on 401/403: AgentSubconsciousIndicator.tsx:69 (30 s), SubconsciousStatus.tsx:51 (30 s), RotatorTickNotBeatingBanner.tsx:45 (30 s), RotatorReauthBanner.tsx:62 (30 s), TmuxKeychainAlarmBanner.tsx:37 (30 s), settings/SecuritySection.tsx:406 (30 s), hooks/useAgentLocalConfig.ts:56 (4 s), AgentCreationHelper.tsx:221 (1 s, bounded 30 s, component currently unused), plugin-builder/BuildAction.tsx:194 (3 s, stops after 5 failures). The 6 others stop. CORRECTION to the 2026-10-16 list: LoginGate's /api/auth/session uses no counting helper, so it cannot trip the switch; useGovernance, useRestartQueue and TerminalContext are not counting pollers (useRestartQueue retries a non-counting restart route every 1 s, worth watching if that route gains enforceAuth).

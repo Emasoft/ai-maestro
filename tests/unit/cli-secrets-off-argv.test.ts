@@ -458,7 +458,8 @@ describe('migrated CLIs keep credentials and bodies off curl argv (TRDD-ZD9R8LEF
   })
 })
 // TRDD-ZD9R8LEF increment 3 — `aimaestro-agent.sh probe` attached the one-shot sudo token as `-H` on curl's argv.
-// Its own fake curl: unlike the shared one it keeps EVERY call (probe makes four: resolve_agent, identity, probe)
+// Its own fake curl: unlike the shared one it keeps EVERY call (probe makes four, observed 2026-10-17: resolve_agent's
+// two calls, /api/sessions then /api/agents?q=agt; then the /api/hosts/identity call; then the /api/agents/a1/probe call)
 // and the contents of EVERY -K config (regular file or /dev/fd pipe) per call, and honours `-o FILE`.
 describe('aimaestro-agent.sh probe keeps the sudo token off curl argv (TRDD-ZD9R8LEF increment 3)', () => {
   const PROBE_SUDO = 'SUDO"zd9r8lef\\probe'
@@ -585,6 +586,30 @@ cmd_probe agt; echo "rc=$?"`], {
       })
       expect(r.stdout ?? '', shell).toMatch(/rc=[1-9]/)
       expect(r.stderr ?? '', shell).toContain('could not build the curl sudo config')
+      const dir = path.join(pwork, 'calls')
+      const argvs = existsSync(dir) ? readdirSync(dir).filter(n => n.endsWith('.argv')).map(n => readFileSync(path.join(dir, n), 'utf8')) : []
+      expect(argvs.some(a => a.includes('/probe')), shell).toBe(false)
+    }
+  })
+
+  it('(z4) fail-closed: a missing renderer is refused with the specific message and /probe is never called', () => {
+    // Same wrapper as (z3) but the renderer is UNDEFINED, so the `declare -F _curl_cfg_lines` guard is what must refuse.
+    for (const shell of SHELLS) {
+      rmSync(path.join(pwork, 'calls'), { recursive: true, force: true })
+      const home = mkdtempSync(path.join(pwork, 'home-'))
+      const base: NodeJS.ProcessEnv = { ...process.env }
+      for (const k of ['AID_AUTH', 'AIMAESTRO_SESSION', 'AIMAESTRO_SESSION_FILE']) delete base[k]
+      const r = spawnSync(shell, ['-c', `source "${path.join(SCRIPTS_DIR, 'agent-helper.sh')}" >/dev/null 2>&1
+source "${path.join(SCRIPTS_DIR, 'agent-commands.sh')}" >/dev/null 2>&1
+unset -f _curl_cfg_lines
+cmd_probe agt; echo "rc=$?"`], {
+        encoding: 'utf8',
+        timeout: 20_000,
+        env: { ...base, PATH: `${pbin}:${process.env.PATH}`, TMPDIR: pwork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SUDO_TOKEN: PROBE_SUDO },
+        input: '',
+      })
+      expect(r.stdout ?? '', shell).toMatch(/rc=[1-9]/)
+      expect(r.stderr ?? '', shell).toContain('_curl_cfg_lines missing')
       const dir = path.join(pwork, 'calls')
       const argvs = existsSync(dir) ? readdirSync(dir).filter(n => n.endsWith('.argv')).map(n => readFileSync(path.join(dir, n), 'utf8')) : []
       expect(argvs.some(a => a.includes('/probe')), shell).toBe(false)

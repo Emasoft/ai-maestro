@@ -648,9 +648,11 @@ export async function importAgent(
   let tempDir: string | null = null
 
   try {
-    tempDir = path.join(os.tmpdir(), `aimaestro-import-${Date.now()}`)
-    ensureDir(tempDir)
-
+    // TRDD-X5MVYUTO: mkdtemp gives an unpredictable 0700 dir; a Date.now() name under a 0755
+    // mkdir let other local users read the extracted keys/private.pem. The `aimaestro-extract-`
+    // prefix keeps it distinct from extractZip's `aimaestro-import-` staging dir.
+    tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'aimaestro-extract-'))
+    await fs.promises.chmod(tempDir, 0o700)
     await extractZip(zipBuffer, tempDir)
 
     // Read manifest
@@ -748,12 +750,6 @@ export async function importAgent(
           requestedAt: new Date().toISOString(),
           importPayloadPath: stagedPath,
         })
-
-        // Clean up the extraction temp dir (we keep only the staged ZIP).
-        if (tempDir && fs.existsSync(tempDir)) {
-          try { fs.rmSync(tempDir, { recursive: true, force: true }) } catch { /* best-effort */ }
-          tempDir = null
-        }
 
         warnings.push(`Foreign agent from host "${exportedFromHost}" requires MAESTRO approval (R35). Queued as ${approvalId}.`)
         return {
@@ -1128,10 +1124,6 @@ export async function importAgent(
       }
     }
 
-    // Clean up
-    fs.rmSync(tempDir, { recursive: true, force: true })
-    tempDir = null
-
     // TRDD-DE9757LJ: seed the DEP governance-rule overlay into the imported
     // agent's workdir. The registry copy may carry a workingDirectory set
     // later in this flow (repo restore), so read the freshest value. Seeding
@@ -1158,14 +1150,6 @@ export async function importAgent(
     return { data: result, status: 200 }
 
   } catch (error) {
-    if (tempDir && fs.existsSync(tempDir)) {
-      try {
-        fs.rmSync(tempDir, { recursive: true, force: true })
-      } catch {
-        // Ignore cleanup errors
-      }
-    }
-
     console.error('Failed to import agent:', error)
     errors.push(error instanceof Error ? error.message : 'Unknown error')
 
@@ -1177,6 +1161,11 @@ export async function importAgent(
     }
 
     return { data: result, status: 500 }
+  } finally {
+    // TRDD-X5MVYUTO: the extraction dir holds the archive's keys/private.pem, so it must be
+    // removed on EVERY exit (early 400 returns, 202 foreign-approval, success, throw).
+    // Scattered per-path removals missed the early returns and left the key on disk.
+    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true })
   }
 }
 

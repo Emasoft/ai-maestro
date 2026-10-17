@@ -140,12 +140,13 @@ describe('importAgent temp zip staging (TRDD-X5MVYUTO)', () => {
     expect(result.status).toBe(500)
     expect((result.data as { success: boolean }).success).toBe(false)
     // positive control: the staging dir was really created under the redirected temp root...
-    expect(created).toHaveLength(1)
-    expect(path.dirname(created[0])).toBe(fakeTmp)
-    expect(path.basename(created[0]).startsWith('aimaestro-import-')).toBe(true)
+    // created[0] is importAgent's extraction dir, created[1] extractZip's staging dir
+    expect(created).toHaveLength(2)
+    expect(path.dirname(created[1])).toBe(fakeTmp)
+    expect(path.basename(created[1]).startsWith('aimaestro-import-')).toBe(true)
     // ...and (b) it is gone, as is everything else the import staged
-    expect(fs.existsSync(created[0])).toBe(false)
-    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-import-'))).toEqual([])
+    expect(fs.existsSync(created[1])).toBe(false)
+    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-import-') || n.startsWith('aimaestro-extract-'))).toEqual([])
   })
 
   it('extracts a valid archive fully and removes the private staging directory', async () => {
@@ -160,11 +161,28 @@ describe('importAgent temp zip staging (TRDD-X5MVYUTO)', () => {
 
     expect(result.status).toBe(400)
     expect(result.error).toContain('missing registry.json')
-    expect(created).toHaveLength(1)
+    expect(created).toHaveLength(2)
     expect(path.dirname(created[0])).toBe(fakeTmp)
-    // Only the zip staging dir is asserted: importAgent's own extraction dir (aimaestro-import-<ms>)
-    // is left behind by its early `return { error, 400 }` paths, a separate pre-existing leak.
+    expect(path.basename(created[0]).startsWith('aimaestro-extract-')).toBe(true)
+    // Both the extraction dir (early 400 return path) and the zip staging dir are gone.
     expect(fs.existsSync(created[0])).toBe(false)
+    expect(fs.existsSync(created[1])).toBe(false)
+    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-extract-'))).toEqual([])
+  })
+
+  it('removes the extraction directory on the missing-manifest early 400 return', async () => {
+    const created = trackMkdtemp()
+    const { importAgent } = await import('@/services/agents-transfer-service')
+    const result = await importAgent(buildZip('other.txt', Buffer.from('y')))
+
+    expect(result.status).toBe(400)
+    expect(result.error).toContain('missing manifest.json')
+    // positive control: the extraction dir really was created under the fake temp root
+    const extractDirs = created.filter(d => path.basename(d).startsWith('aimaestro-extract-'))
+    expect(extractDirs).toHaveLength(1)
+    expect(path.dirname(extractDirs[0])).toBe(fakeTmp)
+    expect(fs.existsSync(extractDirs[0])).toBe(false)
+    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-extract-'))).toEqual([])
   })
 
   it('stops extracting after an in-loop write error and leaves no aimaestro-import- entry', async () => {
@@ -189,10 +207,10 @@ describe('importAgent temp zip staging (TRDD-X5MVYUTO)', () => {
 
     expect(result.status).toBe(500)
     expect((result.data as { success: boolean }).success).toBe(false)
-    expect(created).toHaveLength(1)
-    expect(path.dirname(created[0])).toBe(fakeTmp)
+    expect(created).toHaveLength(2)
+    expect(path.dirname(created[1])).toBe(fakeTmp)
     // The second entry was never opened for writing after the failure.
     expect(spy).toHaveBeenCalledTimes(1)
-    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-import-'))).toEqual([])
+    expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-import-') || n.startsWith('aimaestro-extract-'))).toEqual([])
   })
 })

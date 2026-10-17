@@ -205,6 +205,17 @@ export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoo
     const userAuthority = withUser.includes('--user')
     const positional = withUser.filter((t) => t !== '--user')
     const cmd = positional[0] ?? 'list'
+    // WHY (TRDD-CFNN5M55): silently ignoring a consumed write flag on a read verb hid typos such as
+    // `prrdgrep show S7 --replace x` (exit 0, nothing written, nothing said). The parser has already
+    // swallowed the flags, so refuse here, naming the ones actually present.
+    if (cmd !== 'edit' && rawEdits.length > 0) {
+      const present = [
+        rawEdits.some((e) => e.line !== undefined) ? '--at-line' : null,
+        rawEdits.some((e) => e.expect !== undefined) ? '--expect' : null,
+        rawEdits.some((e) => e.replace !== undefined) ? '--replace' : null,
+      ].filter((f) => f !== null)
+      throw new UsageError(`${present.join('/')} apply only to \`edit\` (got them on \`${cmd}\`)`)
+    }
     const arg = positional[1]
 
     // ai-maestro#161 phase a — the corpus write gate. Run ONCE, right after `cmd` is

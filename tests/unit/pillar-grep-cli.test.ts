@@ -652,8 +652,11 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     expect(lines[11 - 1]).toBe('# alpha-X card') // line 11: the next edit was parsed, not swallowed
   })
 
-  // CONTROL (the three placement refusals below): the byte-identical assertion holds by construction, because the
-  // throw precedes any write; byte-identity is pinned by the original refusal tests under a post-write neuter (TRDD-T27443EX).
+  // CONTROL (the placement-refusal tests below): for the trddgrep refusals the byte-identical assertion holds by
+  // construction, because the throw precedes any write; byte-identity there is pinned by the original refusal tests
+  // under a post-write neuter (TRDD-T27443EX). The prrdgrep refusal's byte-identity assertion is a real pin that was
+  // never observed failing: the status assertion stops the run first, so it only bites under a neuter that keeps
+  // exit 2 but lets the write happen.
   it('a flag placed BEFORE --at-line is refused (it would open a phantom edit), and the card is byte-identical', () => {
     seedCard()
     const before = fs.readFileSync(trddFile(), 'utf-8')
@@ -668,7 +671,7 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
   })
 
-  // (placement refusal, edit still unfinished)
+  // A flag after --expect but before --replace is a placement refusal while the edit is still unfinished.
   it('a flag after --expect but BEFORE --replace is refused, and the card is byte-identical', () => {
     seedCard()
     const before = fs.readFileSync(trddFile(), 'utf-8')
@@ -744,6 +747,25 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     expect(r.status).toBe(2)
     expect(r.stderr).toContain('must follow the --replace')
   })
+
+  // TRDD-CFNN5M55: a write flag on a read verb used to be consumed by the shared parser and silently dropped.
+  it('prrdgrep: --replace on a non-edit verb (show) exits 2 saying the flags apply only to edit', () => {
+    const r = runCli('prrdgrep.mjs', ['show', 'S7.4', '--replace', 'x', '--design-dir', designDir()])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('apply only to `edit`')
+    expect(r.stderr).toContain('--replace')
+  })
+  it('specgrep: --expect on a non-edit verb (show) exits 2 saying the flags apply only to edit', () => {
+    const r = runCli('specgrep.mjs', ['show', '3P-AAA-02', '--expect', 'x', '--design-dir', designDir()])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('apply only to `edit`')
+    expect(r.stderr).toContain('--expect')
+  })
+  it('NEGATIVE CONTROL: the bare word replace (no leading --) next to a show still exits 0', () => {
+    const r = runCli('prrdgrep.mjs', ['show', 'S7.4', 'replace', '--design-dir', designDir()])
+    expect(r.status).toBe(0)
+  })
+
   it('CONTROL: a non-edit verb treats the flag exactly like --replace: trddgrep refuses both as unknown options', () => {
     const withFlag = runCli('trddgrep.mjs', ['board', '--allow-empty-replace', '--design-dir', designDir()])
     const withReplace = runCli('trddgrep.mjs', ['board', '--replace', 'x', '--design-dir', designDir()])

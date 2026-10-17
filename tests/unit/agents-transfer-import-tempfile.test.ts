@@ -185,6 +185,26 @@ describe('importAgent temp zip staging (TRDD-X5MVYUTO)', () => {
     expect(fs.readdirSync(fakeTmp).filter(n => n.startsWith('aimaestro-extract-'))).toEqual([])
   })
 
+  it('keeps the early 400 result when the extraction dir cannot be removed (EPERM is logged, not thrown)', async () => {
+    const realRmSync = fs.rmSync.bind(fs)
+    const rmSpy = vi.spyOn(fs, 'rmSync').mockImplementation(((p: fs.PathLike, ...rest: unknown[]) => {
+      if (String(p).includes('aimaestro-extract-')) {
+        throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' })
+      }
+      return (realRmSync as (p: fs.PathLike, ...r: unknown[]) => void)(p, ...rest)
+    }) as typeof fs.rmSync)
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { importAgent } = await import('@/services/agents-transfer-service')
+    const result = await importAgent(buildZip('other.txt', Buffer.from('y')))
+
+    expect(result.status).toBe(400)
+    expect(result.error).toContain('missing manifest.json')
+    // positive control: the removal really was attempted on the extraction dir and really threw
+    expect(rmSpy.mock.calls.some(([p]) => String(p).includes('aimaestro-extract-'))).toBe(true)
+    expect(errSpy).toHaveBeenCalledWith('[import] could not remove extraction dir:', 'EPERM')
+  })
+
   it('stops extracting after an in-loop write error and leaves no aimaestro-import- entry', async () => {
     const created = trackMkdtemp()
     const realCreateWriteStream = fs.createWriteStream.bind(fs)

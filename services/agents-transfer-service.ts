@@ -1172,7 +1172,16 @@ export async function importAgent(
     // TRDD-X5MVYUTO: the extraction dir holds the archive's keys/private.pem, so it must be
     // removed on EVERY exit (early 400 returns, 202 foreign-approval, success, throw).
     // Scattered per-path removals missed the early returns and left the key on disk.
-    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true })
+    // A throw here would REPLACE the function's return value (a real 200, a 202 queued approval,
+    // or a specific 400/409) with an error. The dir is owner-only (0700), so a failed removal does
+    // not reopen the leak: log the errno code only (never the message or path) and keep the result.
+    if (tempDir) {
+      try {
+        fs.rmSync(tempDir, { recursive: true, force: true })
+      } catch (e) {
+        console.error('[import] could not remove extraction dir:', (e as NodeJS.ErrnoException)?.code ?? 'unknown')
+      }
+    }
   }
 }
 

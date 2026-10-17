@@ -63,6 +63,10 @@ describe('POST /api/auth/login — malformed JSON body', () => {
 
     await POST(makeRawReq(`{"password":${FAKE_SECRET}`))
 
+    // Primary check: the malformed path returns before any logging, so nothing is written at all.
+    // The fragment checks below are secondary because V8's quoted window can change across Node versions.
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+
     const logged = spies.flatMap((s) => s.mock.calls.map((c) => c.map(String).join(' ')))
     expect(logged.some((line) => line.includes(LEAKED_FRAGMENT))).toBe(false)
     expect(logged.some((line) => line.includes(FAKE_SECRET))).toBe(false)

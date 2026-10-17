@@ -34,7 +34,16 @@ export async function POST(request: Request) {
       )
     }
 
-    const body = await request.json()
+    // TRDD-X5MVYUTO: parse outside the outer catch — a SyntaxError message quotes the body and that catch logs err.message.
+    let body: { grant_type?: string; agent_identity?: string; proof?: string; scope?: unknown }
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json(
+        { error: 'invalid_request', message: 'Request body must be valid JSON' },
+        { status: 400 }
+      )
+    }
 
     // 1. Validate grant_type
     if (body.grant_type !== 'urn:aid:agent-identity') {

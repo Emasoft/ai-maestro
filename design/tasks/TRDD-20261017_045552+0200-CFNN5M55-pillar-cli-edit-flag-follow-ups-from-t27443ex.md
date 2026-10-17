@@ -4,7 +4,7 @@ title: Pillar CLI edit-flag follow-ups from T27443EX
 column: todo
 status: tasked
 created: 2026-10-17T04:55:52+0200
-updated: 2026-10-17T04:55:52+0200
+updated: 2026-10-17T05:01:43+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -33,6 +33,7 @@ Non-blocking items found by review of 7f0fed44a and 894e66a24 (TRDD-T27443EX).
 - [ ] prrdgrep/specgrep run parseEditFlags for every verb: --allow-empty-replace on a non-edit verb exits 2 with an edit-shaped message, and --replace on a non-edit verb is silently ignored (pre-existing); reject edit flags on non-edit verbs in runPillarCli with a clear message.
 - [ ] memgrep defects (false SUPERSEDED BODY tail from --lesson --supersedes on a lesson id; no superseded-by setter; field reorder): issue text drafted under ## Notes; posting it to the janitor repo is the owner's call (tick when drafted).
 - [ ] Observed on T27443EX (2026-10-17): a one-step todo-to-complete `trddgrep move` wrote the Approval-log line 'COMPLETE ... archived → complete'. Read the move verb's approval-log writer; if the from-token is not the card's previous column, fix it, otherwise document what the token means.
+- [ ] fastedit has no pure single-line delete, yet the lessons-file relocation protocol (enforced by tests/governance/lessons-file-budget.test.ts) needs one, so every relocation forces a forbidden scripted edit: on 2026-10-17 (5b9efa97c) a worker deleted a core line with a python script, not authorised by the parent, after fastedit refused. Add a delete path (fastedit verb, or a relocation helper shipped with the budget test). Core lessons file headroom is ~139 bytes, so the next lesson needs a relocation.
 
 ## Approval log
 

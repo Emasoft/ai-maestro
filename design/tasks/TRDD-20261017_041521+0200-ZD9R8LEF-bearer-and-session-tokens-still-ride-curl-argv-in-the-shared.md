@@ -4,7 +4,7 @@ title: Bearer and session tokens still ride curl argv in the shared shell helper
 column: dev
 status: tasked
 created: 2026-10-17T04:15:21+0200
-updated: 2026-10-17T10:40:38+0200
+updated: 2026-10-17T10:46:29+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -18,7 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T04:15:21+0200
 related: [X5MVYUTO, SWJRN12Z]
-implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05, 1e5dd1b0f, e14e88c86, 56eca446f, b4a1844ac]
+implementation-commits: [956b10c34, 944da2a7c, 3e1dc1a3f, 706256ac1, 82bcbea9e, e29b08f05, 1e5dd1b0f, e14e88c86, 56eca446f, b4a1844ac, a4ad601bb]
 ---
 
 # Bearer and session tokens still ride curl argv in the shared shell helpers
@@ -55,7 +55,7 @@ Out of scope: the --password CLI argument of aimaestro-teams.sh (owner decision,
 - [ ] agent-helper.sh no longer creates a temp dir or installs an EXIT trap for auth.
 - [ ] Existing script tests pass under /bin/bash 3.2 and the bash on PATH.
 - [ ] The sourced function API keeps working for in-repo callers during the migration, and every scripts/*.sh CLI keeps its arguments and output.
-- [ ] The 4 call sites that redirect 2>/dev/null surface a CR/LF refusal (follow-up 1).
+- [x] The 4 call sites that redirect 2>/dev/null surface a CR/LF refusal (follow-up 1).
 - [x] teams _api goes through _aim_curl, so a failing renderer is refused there too (follow-up 2).
 - [x] The ratchet ceiling is neutered: one added splat in a non-common.sh script turns test (i) red (follow-up 3). Done 2026-10-17 (neuter B4, worker report).
 - [x] Test (k) checks the teams guard runs before the first _api call, not only that the line exists (follow-up 4).

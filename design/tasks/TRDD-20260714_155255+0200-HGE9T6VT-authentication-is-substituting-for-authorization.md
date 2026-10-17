@@ -4,7 +4,7 @@ status: tasked
 title: Authentication is substituting for authorization — the headless router must be driven by the same table as the guard and fail closed
 column: dev
 created: 2026-07-14T15:52:55+0200
-updated: 2026-10-17T15:27:04+0200
+updated: 2026-10-17T15:28:47+0200
 current-owner: claude-opus-session
 created-by: claude-opus-session
 task-type: security
@@ -202,6 +202,7 @@ The card is from 2026-07-14. Its premises were re-measured before building on th
 **Full mode already fails closed; headless is the gap.** Several full-mode route files carry comments stating the dual-path "fails CLOSED (403) for any strict route that has no `STRICT_AGENT_RULES` entry" — e.g. `app/api/agents/foreign-approvals/[id]/approve/route.ts` and `app/api/system/aid-recover/route.ts`. That is the behaviour box 3 asks headless to match, so the target semantics already exist and can be mirrored rather than designed.
 
 **An instrument note, because it nearly became a finding.** A first attempt to establish the "never imported" fact ran `grep -rn ... --include=*.ts` under zsh, which glob-expanded the flag and made the command FAIL — printing `no matches found` beneath a label reading "(empty = confined)". Empty output from a failed command is indistinguishable from a genuine negative result. The fact above was re-established with a quoted glob plus a positive control (23 total hits) proving the search reached the tree.
+- SUPERSEDED 2026-10-17: STRICT_AGENT_RULES is now exported (lib/sudo-guard.ts) and the systemic fix landed; do not redo the export.
 
 ## Acceptance
 
@@ -222,6 +223,7 @@ The card is from 2026-07-14. Its premises were re-measured before building on th
 ## Increment A spec
 
 INCREMENT A SPEC (revised after MEASURE reports/trdd-hge9t6vt/20261017_133850+0200-measure-proposal-A.md and REVIEW, 2026-10-17; measurements: reports/trdd-hge9t6vt/20261017_114714+0200-measure-headless-strict.md, 20261017_133054+0200-measure-delta-table.md). (1) lib/headless-strict-gate.ts, pure: headlessStrictDecision(auth, method, template, rawPathname): null if !requiresSudo(method, template) [template, not concrete path]; ensureStrictRoutesChecked() throw -> 500 whose body names the drift; null if buildAuthContext(auth).isSystemOwner (owner sudo in headless stays its own box); null for DELEGATED routes and delegated branches (the full-mode handler is the authority there, avoids double decideAidTitle/portfolio-token use, see F1SL03CK); null for HEADLESS_DEFER_TO_HANDLER = exactly the two orchestrator routes (full mode never consults the table for agents there; cite the full-mode lines), and a key may only be deferred if it has a STRICT_AGENT_RULES entry; else decideAidTitle(auth, method, template, rawPathname) (full mode passes the raw pathname). (2) PATCH /api/agents/[id] is NOT deferred wholesale: headless today delegates only program/programArgs/workingDirectory bodies, so governanceTitle/name/avatar/githubRepo skip the table (MANAGER self-rename: refused in full mode, allowed headless). Fix: extend the headless delegation predicate to the same changeable-field set full mode guards, and exclude PATCH [id] from the central gate (the delegated handler decides). (3) headless-router.ts: matchRoute returns {handler, params, template, delegated}; _headlessCredentialIsValid returns the AgentAuthResult (one caller each, measured); gate runs in handle() after the credential check, before the handler, in its own try/catch failing closed; unmatched paths still return false. (4) Tests, each with a neuter: own-session stop 403 with gate / 200 without; MANAGER stopping another agent 200; own-team COS PUT orchestrator 200 plus other-team refused; injected registry/table seam for no-rule -> 403 and drift -> 500, plus a NON-strict route still served during drift; encoded-slash session path fails closed; owner cookie on a strict route -> 200; pin every strict served route template equals a registry key; pin the defer set and that each deferred handler still contains its own auth call; AUTONOMOUS-stops-manager 403 labelled a regression pin (its neuter does not redden). Before writing, count existing tests expecting 400/404 from strict headless routes for agent callers. (5) Separate commit: coverage detector learns the central gate and DELEGATED_STRICT_ROUTES (the cemetery pin moves). Live server is full mode: changes reach headless deployments only.
+- 2026-10-17 note: item (2) (PATCH delegation widening) was moved OUT of increment A by the round-2 review and is increment B; see Increment A landed and STATE.
 
 ## Increment A landed
 

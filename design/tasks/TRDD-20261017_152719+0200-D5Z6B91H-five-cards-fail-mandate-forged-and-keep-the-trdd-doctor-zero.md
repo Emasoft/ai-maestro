@@ -4,11 +4,11 @@ title: Five cards fail MANDATE-FORGED and keep the trdd-doctor zero-ERROR test r
 column: todo
 status: tasked
 created: 2026-10-17T15:27:19+0200
-updated: 2026-10-17T15:27:19+0200
+updated: 2026-10-17T15:28:43+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
-min-approval-requirement: none
+min-approval-requirement: manager
 scope: project
 project-id: ai-maestro
 assignee: main-agent@ai-maestro
@@ -26,3 +26,7 @@ trddgrep validate on 2026-10-17 reports exactly 5 ERROR findings, all MANDATE-FO
 ## Approval log
 
 - 2026-10-17T15:27:19+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Problem
+
+- 2026-10-17 correction (review of b4cbad47f): revoking a mandate is the watchdog's or an approver's act, not an author's, and no tool here has a revoke verb, so do NOT set mandate false or move a card yourself. Per card, record the finding and ask the MANAGER (or the owner: 41M8XTVK already carries open owner questions) which way to settle it; act only on that answer, through trddgrep/aimaestro-trdd.sh. min-approval-requirement raised to manager for that reason.

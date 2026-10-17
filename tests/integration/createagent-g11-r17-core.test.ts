@@ -44,8 +44,8 @@ function fixtureRead(file: string): string {
   return value
 }
 function fixtureWrite(file: string, data: string | Uint8Array): void {
-  fixture.writes.push(String(file))
   if (!fixture.dirs.has(dirname(String(file)))) throw missing(dirname(String(file)))
+  fixture.writes.push(String(file))
   fixture.files.set(String(file), typeof data === 'string' ? data : Buffer.from(data).toString())
 }
 function fixtureMkdir(file: string, options?: { recursive?: boolean }): string | undefined {
@@ -88,8 +88,11 @@ function fixtureSync() {
     promises: fixturePromises(),
   }
 }
-// The installed output of a successful R17 core install: a `claude plugin install` run in the
-// agent workDir enables the plugin in <workDir>/.claude/settings.local.json.
+// The installed output of a successful R17 core install. In-process writer: InstallElement's EXE
+// 'install' case, which falls back to a direct settings write (updateJson at
+// services/element-management-service.ts:1007-1014, via lib/json-io.ts updateJson) because the
+// mocked child_process makes the `claude plugin install` CLI fail. It enables the plugin in
+// <workDir>/.claude/settings.local.json.
 function installedCorePlugin(name: string): boolean {
   const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
   const settings = JSON.parse(fixtureRead(settingsFile)) as { enabledPlugins?: Record<string, boolean> }
@@ -328,7 +331,8 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
   /**
    * Install success (R17): starting with NO core-plugin entry anywhere in the modelled settings,
    * G11 itself must write <workDir>/.claude/settings.local.json with the ai-maestro-plugin entry.
-   * Checks the write recorder, not mere presence, so a G11 that writes nothing cannot pass.
+   * The fixture is cleared per test, so the entry's presence afterwards discriminates (nothing
+   * pre-seeded it); the write recorder confirms the write to settings.local.json landed.
    */
   it('plugin-capable client → G11 install succeeds (writes the core plugin entry)', async () => {
     mockDetectClientType.mockReturnValue('claude')

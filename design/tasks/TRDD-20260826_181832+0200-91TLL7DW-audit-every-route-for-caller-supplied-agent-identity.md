@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T02:02:11+0200
+updated: 2026-10-17T02:04:40+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,13 +26,13 @@ labels: [security, impersonation, agent-auth, api]
 external-refs: [TRDD-EVO7T245, TRDD-NWTTU0AQ, TRDD-V2BLADSF, TRDD-RC33OAFQ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:18+0200
-implementation-commits: [a66361588, f594218fb]
+implementation-commits: [3bd2cdd1c, 647a10443, 4a9feaa0f, 8ee421341, 6af8adda1, a66361588, f594218fb]
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
 - DONE: route inventory (2026-08-26), the 3 + 3 unbound handlers bound and tested per the earlier ticked boxes (2026-10-04, 2026-10-07; not re-verified 2026-10-17), and the coverage test now spans both server modes (f594218fb).
-- MEASURED 2026-10-17 by the parent: the headless half selects 72 handlers (the test's own count); 12 are body/query readers. Verified by reading the service: group subscribe/unsubscribe (self or MANAGER) and message GET/PATCH/DELETE (messages-service denyForeignMailbox refuses every non-owner whose own id does not own the mailbox; owner = maestro/maestro-delegate under the user model). Worker-classified, not re-read: POST teams/:id/chief-of-staff (authorize('manage-team')) and POST /api/agents (an over-selection on createResult.agentId). So: no SELECTED mutating handler lacks a binding token, and four of them are verified to bind.
+- MEASURED 2026-10-17 by the parent: the headless half selects 72 handlers (the test's own count); 12 are body/query readers. Verified by reading the service: group subscribe/unsubscribe (self or MANAGER) and message GET/PATCH/DELETE (messages-service denyForeignMailbox refuses every non-owner whose own id does not own the mailbox; owner = maestro/maestro-delegate under the user model). Worker-classified, not re-read: POST teams/:id/chief-of-staff (authorize('manage-team')) and POST /api/agents (an over-selection on createResult.agentId). So: no SELECTED mutating handler lacks a binding token, and five of them are verified to bind (group subscribe, unsubscribe, message GET, PATCH, DELETE).
 - OPEN, agent-workable: the per-handler inventory box (id source, caller check, binding, verdict for every handler) — the ledger records only unbound ones and the worker reports are gitignored, so nothing tracked satisfies it yet.
 - OPEN, owner-only: rulings on the 8 NEEDS-OWNER items listed in the last acceptance box.
 - NEXT ACTION: write the per-handler inventory as a tracked artifact, then wait for the owner's rulings.

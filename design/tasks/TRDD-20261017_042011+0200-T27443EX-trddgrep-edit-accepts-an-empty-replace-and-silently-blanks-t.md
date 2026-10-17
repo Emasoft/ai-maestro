@@ -4,7 +4,7 @@ title: trddgrep edit accepts an empty --replace and silently blanks the line
 column: todo
 status: tasked
 created: 2026-10-17T04:20:11+0200
-updated: 2026-10-17T04:20:31+0200
+updated: 2026-10-17T04:21:27+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -32,8 +32,10 @@ trddgrep edit (scripts/trddgrep.mjs, through lib/pillar/edit.ts replaceAtLines) 
 ## Proposed fix
 
 Refuse an empty --replace with a could-not-run exit (2) and a message, unless an explicit deletion flag (e.g. --delete-line) is given; check prrdgrep and specgrep, which share the edit verb, for the same gap.
+Prefer the guard at the CLI boundary (scripts/trddgrep.mjs, prrdgrep, specgrep) over lib/pillar/edit.ts, so library callers that delete a line on purpose keep working. trddgrep is installed globally, so turning an exit-0 call into exit 2 changes behaviour for every session that uses it; say so in the release note.
 
 ## Acceptance
 
 - [ ] trddgrep, prrdgrep and specgrep edit exit 2 on an empty --replace without the deletion flag (test).
 - [ ] An explicit deletion still works and is tested.
+- [ ] Before the change, every caller of replaceAtLines and every scripted edit with an empty replacement (scripts/, docs, skills, plugin repos that ship trddgrep calls) is listed, and each is migrated to the deletion flag or left working because the guard sits at the CLI boundary only.

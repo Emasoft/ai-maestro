@@ -44,6 +44,10 @@ else
     exit 1
 fi
 
+# WHY (TRDD-ZD9R8LEF): _api builds its curl auth config through _curl_cfg_lines (common.sh). A stale
+# deployed common.sh lacking it would make that config empty and _api would send requests with NO auth,
+# silently. Refuse to run instead.
+declare -F _curl_cfg_lines >/dev/null || { echo "Error: shell-helpers/common.sh is older than aimaestro-teams.sh — reinstall the scripts" >&2; exit 2; }
 check_jq || exit 1
 
 # ---------------------------------------------------------------------------
@@ -58,19 +62,6 @@ check_jq || exit 1
 # its own message + exit 124 (timeout(1) convention) so scripted callers can
 # never conflate it with a refusal.
 # ---------------------------------------------------------------------------
-# _curl_cfg_lines ARGS... — render the secret-bearing `-H "Name: value"` pairs as curl
-# config lines (`header = "Name: value"`) for `curl -K <(...)`.
-# TRDD-X5MVYUTO F2: the bearer / session cookie / sudo token used to be `-H` arguments on
-# curl's command line, readable via `ps` by any local user while the call runs. Read via
-# `-K <(...)` they travel over an anonymous pipe (/dev/fd/N) — never on argv, never on disk.
-_curl_cfg_lines() {
-    local v
-    for v in "$@"; do
-        [ "$v" = "-H" ] && continue
-        printf 'header = "%s"\n' "$(printf '%s' "$v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
-    done
-}
-
 _api() {
     local method="$1" path="$2" body="${3:-}"
     local max_time="${4:-${AIMAESTRO_API_MAX_TIME:-30}}"

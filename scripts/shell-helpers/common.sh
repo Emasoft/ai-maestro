@@ -24,10 +24,8 @@ _init_self_host() {
     # SCEN-022 BUG-001 fix (P0): authenticate the caller. This inlined the AID bearer
     # and so 401'd every HUMAN (#55); it now shares the one resolution order in
     # get_auth_args — agent → bearer, human → aim_session cookie.
-    local -a _id_auth_args=()
-    get_auth_args _id_auth_args
     local identity
-    identity=$(curl -s --max-time 5 "${_id_auth_args[@]+"${_id_auth_args[@]}"}" "http://127.0.0.1:23000/api/hosts/identity" 2>/dev/null)
+    identity=$(_aim_curl -s --max-time 5 "http://127.0.0.1:23000/api/hosts/identity" 2>/dev/null)
     if [ -n "$identity" ]; then
         _SELF_HOST_ID=$(echo "$identity" | jq -r '.host.id // empty' 2>/dev/null)
         _SELF_HOST_URL=$(echo "$identity" | jq -r '.host.url // empty' 2>/dev/null)
@@ -228,12 +226,8 @@ lookup_agent_by_session() {
     local api_url
     api_url=$(get_api_base)
 
-    # SCEN-022 BUG-001 fix (P0), extended for #55: agent → bearer, human → cookie.
-    local -a _lookup_auth_args=()
-    get_auth_args _lookup_auth_args
-
     local response
-    response=$(curl -s --max-time 5 "${_lookup_auth_args[@]+"${_lookup_auth_args[@]}"}" "${api_url}/api/agents" 2>/dev/null)
+    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents" 2>/dev/null)
 
     if [ -z "$response" ]; then
         return 1
@@ -275,13 +269,9 @@ lookup_agent_by_directory() {
     local api_url
     api_url=$(get_api_base)
 
-    # SCEN-022 BUG-001 fix (P0), extended for #55: agent → bearer, human → cookie.
-    local -a _lookup_auth_args=()
-    get_auth_args _lookup_auth_args
-
     # Query the agents API and find agent with matching workingDirectory
     local response
-    response=$(curl -s --max-time 5 "${_lookup_auth_args[@]+"${_lookup_auth_args[@]}"}" "${api_url}/api/agents" 2>/dev/null)
+    response=$(_aim_curl -s --max-time 5 "${api_url}/api/agents" 2>/dev/null)
 
     if [ -z "$response" ]; then
         return 1
@@ -337,9 +327,7 @@ _resolve_agent_id() {
     if [ "$ref" = "self" ] || [ "$ref" = "<self>" ]; then
         local base resp
         base="$(get_api_base)"
-        local -a auth_args=()
-        get_auth_args auth_args
-        resp="$(curl -s --max-time 30 "${auth_args[@]+"${auth_args[@]}"}" "${base}/api/agents/me")" || {
+        resp="$(_aim_curl -s --max-time 30 "${base}/api/agents/me")" || {
             echo "Error: request to /api/agents/me failed (network)" >&2
             return 1
         }
@@ -374,11 +362,9 @@ _resolve_agent_id() {
     local base encoded
     base="$(get_api_base)"
     encoded="$(printf '%s' "$ref" | jq -sRr @uri)"
-    local -a auth_args=()
-    get_auth_args auth_args
 
     local resp
-    resp="$(curl -s --max-time 30 "${auth_args[@]+"${auth_args[@]}"}" "${base}/api/agents?q=${encoded}")" || {
+    resp="$(_aim_curl -s --max-time 30 "${base}/api/agents?q=${encoded}")" || {
         echo "Error: request to /api/agents failed (network)" >&2
         return 1
     }
@@ -568,23 +554,23 @@ get_session_token() {
     fi
 }
 
-# Get the auth header for API calls, as a quoted string.
-# DEPRECATED for new code — the quoting is unsafe to re-split. Use get_auth_args.
-# Returns: -H "Authorization: Bearer <aid>" | -H "Cookie: aim_session=<tok>" | empty
-get_auth_header() {
-    if [ -n "${AID_AUTH:-}" ]; then
-        echo "-H \"Authorization: Bearer $AID_AUTH\""
-        return 0
-    fi
-    local _tok
-    _tok="$(get_session_token)"
-    if [ -n "$_tok" ]; then
-        echo "-H \"Cookie: aim_session=$_tok\""
-    fi
+# _curl_cfg_lines ARGS... — render the secret-bearing `-H "Name: value"` pairs as curl
+# config lines (`header = "Name: value"`) for `curl -K <(...)`.
+# TRDD-X5MVYUTO F2: the bearer / session cookie / sudo token used to be `-H` arguments on
+# curl's command line, readable via `ps` by any local user while the call runs. Read via
+# `-K <(...)` they travel over an anonymous pipe (/dev/fd/N) — never on argv, never on disk.
+_curl_cfg_lines() {
+    local v
+    for v in "$@"; do
+        [ "$v" = "-H" ] && continue
+        printf 'header = "%s"\n' "$(printf '%s' "$v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+    done
 }
 
-# Build auth args array for curl calls
-# Usage: local -a auth_args; get_auth_args auth_args; curl "${auth_args[@]}" ...
+# Build auth args array for curl calls (-H pairs).
+# Usage: local -a auth_args; get_auth_args auth_args
+# New code should call `_aim_curl` instead of splatting this array onto curl: the array ends up
+# on curl's argv, where any local user can read the credential via `ps` (TRDD-ZD9R8LEF).
 get_auth_args() {
     # NO `local -n` here (TRDD-ARY3NRFC): namerefs need bash >= 4.3, and macOS ships
     # /bin/bash 3.2 — with the system bash first on PATH every CLI died at this line
@@ -606,6 +592,41 @@ get_auth_args() {
     fi
 }
 
+# _aim_curl CURL_ARGS... — `curl` with the caller's credential attached.
+# WHY (TRDD-ZD9R8LEF): the bearer / session cookie used to be `-H` arguments splatted onto
+# curl's argv, readable by any local user via `ps` while the call runs. Here the credential
+# is rendered into a curl config and handed over `-K <(...)` (an anonymous /dev/fd pipe),
+# so it is never on any argv and never on disk. No X-Sudo-Token is added here: sudo tokens
+# are one-shot, and an implicit header would spend one on the wrong request.
+# FAIL-OPEN GUARD: if the renderer were missing or failed INSIDE `<(...)`, curl would read an
+# empty config and send the request with NO auth, silently. So the config is rendered into a
+# variable first and the call is refused when that fails or comes out empty for a non-empty
+# credential. printf is a builtin, so the value reaches curl's config pipe without an argv.
+# A CR/LF in a credential would inject extra config lines, so that is refused too.
+_aim_curl() {
+    local -a _aim_a=()
+    get_auth_args _aim_a
+    local _aim_v
+    for _aim_v in "${_aim_a[@]+"${_aim_a[@]}"}"; do
+        case "$_aim_v" in
+            *$'\n'*|*$'\r'*)
+                echo "Error: auth credential contains a newline; refusing to build a curl config" >&2
+                return 1
+                ;;
+        esac
+    done
+    local _aim_cfg
+    _aim_cfg="$(_curl_cfg_lines "${_aim_a[@]+"${_aim_a[@]}"}")" || {
+        echo "Error: could not build the curl auth config" >&2
+        return 1
+    }
+    if [ "${#_aim_a[@]}" -gt 0 ] && [ -z "$_aim_cfg" ]; then
+        echo "Error: could not build the curl auth config" >&2
+        return 1
+    fi
+    curl -K <(printf '%s\n' "$_aim_cfg") "$@"
+}
+# ---------------------------------------------------------------------------
 # Make an API query with common error handling
 # Usage: api_query "GET" "/api/agents/${AGENT_ID}/endpoint" [extra_curl_args...]
 # Authenticates the caller: AID bearer for an agent, aim_session cookie for a human.
@@ -615,17 +636,12 @@ api_query() {
     shift 2
     local extra_args=("$@")
 
-    # ONE resolution order for every caller — see get_auth_args. This used to inline
-    # the bearer, so it 401'd every human even after the helper learned the cookie.
-    local -a auth_args=()
-    get_auth_args auth_args
-
     local api_base
     api_base=$(get_api_base)
     local url="${api_base}${endpoint}"
     local response
 
-    response=$(curl -s --max-time 30 -X "$method" "${auth_args[@]+"${auth_args[@]}"}" "${extra_args[@]}" "$url" 2>/dev/null)
+    response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]}" "$url" 2>/dev/null)
 
     if [ -z "$response" ]; then
         echo "Error: API request failed" >&2
@@ -762,9 +778,7 @@ maestro_sudo_ensure() {
     unset _pw
     local _base
     _base="$(get_api_base)"
-    local -a _auth=()
-    get_auth_args _auth
-    _resp="$(printf '%s' "$_body" | curl -s --max-time 15 -X POST "${_auth[@]+"${_auth[@]}"}" \
+    _resp="$(printf '%s' "$_body" | _aim_curl -s --max-time 15 -X POST \
         -H "Content-Type: application/json" -d @- "${_base}/api/auth/sudo-password")"
     unset _body
     _tok="$(printf '%s' "$_resp" | jq -r '.token // empty' 2>/dev/null)"

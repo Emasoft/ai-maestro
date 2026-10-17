@@ -4,7 +4,7 @@ status: tasked
 title: The route-authorization guard cannot see 17 mutating unauthorized routes outside app/api/agents
 column: todo
 created: 2026-08-22T22:38:35+0200
-updated: 2026-08-26T14:02:30+0200
+updated: 2026-10-17T09:14:10+0200
 current-owner: user
 created-by: user
 task-type: security
@@ -874,3 +874,4 @@ so that box stays open.
 ## Approval log
 
 - 2026-08-22T22:38:35+0200 — MANDATE issued by user (min-approval-requirement: manager). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-17T09:14:09+0200 — SIBLING RECORD (main-agent@ai-maestro): TRDD-CAVCTULL closed today (3fb55373c); its archived card's implementation-commits lists only 0bd42ffb4 and cannot be edited. Full list of commits that changed code for CAVCTULL: f36798cc8, d7be0c612, 0bd42ffb4, 8980d5c16 (comment-only count fix). The collection ledger is down to health alone, decided authenticated-only and kept by design. Also today on this card's line: F0NJBQ51 (vpn-chat/block) owner-only writes landed in 6825a917c; it waits in human_review on the owner's call whether the unused blocklist feature is to be finished.

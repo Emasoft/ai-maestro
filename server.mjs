@@ -11,7 +11,7 @@ import os from 'os'
 import fs from 'fs'
 import path from 'path'
 import util from 'util'
-import { redactSecrets } from './lib/redact-secrets.mjs'
+import { renderRedacted, formatCrashEntry } from './lib/redact-secrets.mjs'
 import { PEER_ADDR_HEADER } from './lib/peer-address.mjs'
 import { lockDownLogsDir } from './lib/log-permissions.mjs'
 import { getHostById, isSelf } from './lib/hosts-config-server.mjs'
@@ -49,16 +49,18 @@ const ptySpawnLocks = new Set()
 process.on('uncaughtException', (error, origin) => {
   console.error(`[CRASH-GUARD] Uncaught exception from ${origin}:`)
   // TRDD-X5MVYUTO: an execFile error embeds its argv; scrub known secret shapes before both sinks (console -> pm2-error.log, crash.log)
-  console.error(redactSecrets(util.inspect(error)))
+  // renderRedacted never throws: an exception inside this listener is fatal (exit 7)
+  console.error(renderRedacted(error, util.inspect))
 
   // Log to file for debugging
   const logsDir = path.join(process.cwd(), 'logs')
-  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
-  const logEntry = redactSecrets(`[${timestamp}] Uncaught exception (${origin}):\n${error.stack || error}\n\n`)
+  const logEntry = formatCrashEntry(`[${timestamp}] Uncaught exception (${origin}):`, error)
 
   try {
+    // TRDD-X5MVYUTO: mkdir lives inside the try because a throw inside an uncaughtException listener is fatal (exit 7)
+    if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
     fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {
@@ -76,17 +78,18 @@ process.on('uncaughtException', (error, origin) => {
 process.on('unhandledRejection', (reason, promise) => {
   console.error('[CRASH-GUARD] Unhandled promise rejection:')
   // TRDD-X5MVYUTO: a rejection reason can embed an execFile argv; scrub known secret shapes before both sinks
-  console.error('Reason:', redactSecrets(util.inspect(reason)))
+  console.error('Reason:', renderRedacted(reason, util.inspect))
 
   // Log to file for debugging
   // MF-015: Ensure logs directory exists before writing (same guard as uncaughtException)
   const logsDir = path.join(process.cwd(), 'logs')
-  if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
   const crashLogPath = path.join(logsDir, 'crash.log')
   const timestamp = new Date().toISOString()
-  const logEntry = redactSecrets(`[${timestamp}] Unhandled rejection:\n${reason?.stack || reason}\n\n`)
+  const logEntry = formatCrashEntry(`[${timestamp}] Unhandled rejection:`, reason)
 
   try {
+    // TRDD-X5MVYUTO: mkdir lives inside the try because a throw inside an unhandledRejection listener would be re-raised as an uncaught exception
+    if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 })
     // TRDD-X5MVYUTO: mode applies only when the file is created; the startup lockdown covers an existing one
     fs.appendFileSync(crashLogPath, logEntry, { mode: 0o600 })
   } catch (fsError) {

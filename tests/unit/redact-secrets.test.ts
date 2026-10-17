@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { redactSecrets } from '../../lib/redact-secrets.mjs'
+import util from 'node:util'
+import { redactSecrets, renderRedacted, formatCrashEntry } from '../../lib/redact-secrets.mjs'
 
 describe('redactSecrets (TRDD-X5MVYUTO)', () => {
   it('redacts AID_AUTH=<value>', () => {
@@ -67,5 +68,90 @@ describe('redactSecrets (TRDD-X5MVYUTO)', () => {
     const v = 'y'.repeat(40)
     const out = redactSecrets(new Error(`boom AID_AUTH=${v}`))
     expect(out).toBe('Error: boom AID_AUTH=[redacted]')
+  })
+
+  it('renderRedacted returns the fixed fallback when render throws', () => {
+    // the scrub must not be able to kill the crash handler
+    const out = renderRedacted('x', () => {
+      throw new Error('hostile')
+    })
+    expect(out).toBe('[CRASH-GUARD] value could not be rendered')
+  })
+
+  it('renderRedacted returns the redacted render otherwise', () => {
+    // normal path scrubs the rendered text
+    const v = 'q'.repeat(40)
+    const out = renderRedacted(v, (x: string) => `cmd AID_AUTH=${x}`)
+    expect(out).toBe('cmd AID_AUTH=[redacted]')
+  })
+
+  it('renderRedacted survives util.inspect throwing (custom inspect that throws)', () => {
+    // a [util.inspect.custom] that throws makes util.inspect throw, so the catch path is exercised
+    const hostile = {
+      [util.inspect.custom]() {
+        throw new Error('custom inspect')
+      }
+    }
+    // positive control: the input really makes util.inspect throw
+    expect(() => util.inspect(hostile)).toThrow()
+    expect(renderRedacted(hostile, util.inspect)).toBe('[CRASH-GUARD] value could not be rendered')
+  })
+
+  it('redacts the util.inspect single-quote form AID_AUTH: \'<value>\'', () => {
+    // key/value form with single quotes
+    const v = 'k'.repeat(40)
+    expect(redactSecrets(`{ AID_AUTH: '${v}' }`)).toBe("{ AID_AUTH: '[redacted]' }")
+  })
+
+  it('redacts the double-quote form AID_AUTH: "<value>"', () => {
+    // key/value form with double quotes
+    const v = 'k'.repeat(40)
+    expect(redactSecrets(`{ AID_AUTH: "${v}" }`)).toBe('{ AID_AUTH: "[redacted]" }')
+  })
+
+  it('redacts the JSON form "AID_AUTH":"<value>"', () => {
+    // JSON.stringify output, with and without spaces around the colon
+    const v = 'j'.repeat(40)
+    expect(redactSecrets(`{"AID_AUTH":"${v}"}`)).toBe('{"AID_AUTH":"[redacted]"}')
+    expect(redactSecrets(`{"AID_AUTH" : "${v}"}`)).toBe('{"AID_AUTH":"[redacted]"}')
+  })
+
+  it('redacts the backtick form AID_AUTH: `<value>`', () => {
+    // util.inspect uses backticks when the value contains both quote kinds
+    const v = 'b'.repeat(20) + `'"` + 'b'.repeat(20)
+    expect(redactSecrets(`{ AID_AUTH: \`${v}\` }`)).toBe('{ AID_AUTH: `[redacted]` }')
+  })
+
+  it('renderRedacted survives a null-prototype object whose coercion throws', () => {
+    // template coercion of Object.create(null) throws, so the fallback path is taken
+    // positive control: the input really makes coercion throw
+    expect(() => `${Object.create(null)}`).toThrow()
+    expect(renderRedacted(Object.create(null), (e: unknown) => `${e}`)).toBe(
+      '[CRASH-GUARD] value could not be rendered'
+    )
+  })
+
+  it('formatCrashEntry builds header, redacted value and the blank-line separator', () => {
+    // success path: exact entry text
+    const v = 'm'.repeat(40)
+    const out = formatCrashEntry('[T] Unhandled rejection:', new Error(`boom AID_AUTH=${v}`))
+    const firstFrameFree = out.split('\n    at ')[0]
+    expect(firstFrameFree).toBe('[T] Unhandled rejection:\nError: boom AID_AUTH=[redacted]')
+    expect(out.endsWith('\n\n')).toBe(true)
+    expect(out).not.toContain(v)
+    expect(formatCrashEntry('[T] x:', 'plain AID_AUTH=' + v)).toBe('[T] x:\nplain AID_AUTH=[redacted]\n\n')
+  })
+
+  it('formatCrashEntry keeps header and separator when the value cannot be rendered', () => {
+    // a throwing toString with no stack must not take the header down with it
+    const hostile = {
+      toString() {
+        throw new Error('x')
+      }
+    }
+    const out = formatCrashEntry('[T] Uncaught exception (uncaughtException):', hostile)
+    expect(out.startsWith('[T] Uncaught exception (uncaughtException):\n')).toBe(true)
+    expect(out).toContain('[CRASH-GUARD] value could not be rendered')
+    expect(out.endsWith('\n\n')).toBe(true)
   })
 })

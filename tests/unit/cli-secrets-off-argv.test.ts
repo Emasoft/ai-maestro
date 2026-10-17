@@ -277,6 +277,15 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
       expect(exists('argv.txt'), shell).toBe(false)
     }
   })
+  it('(q2) --sudo with a bare carriage return in the sudo token is refused before curl runs', () => {
+    for (const shell of SHELLS) {
+      const r = runCase(shell, '_aim_curl --sudo -s http://x; echo "rc=$?"',
+        { AID_AUTH: QS, AIMAESTRO_SESSION: '', AIMAESTRO_SUDO_TOKEN: 'sudo\rheader = "X-Evil: 1"' })
+      expect(r.stdout, shell).toMatch(/rc=[1-9]/)
+      expect(r.stderr, shell).toContain('auth credential contains a newline; refusing to build a curl config')
+      expect(exists('argv.txt'), shell).toBe(false)
+    }
+  })
   it('(k) aimaestro-teams.sh refuses to run against a common.sh without _aim_curl', () => {
     const lines = nonComment(TEAMS)
     const src = lines.findIndex(l => /source "\$\{SCRIPT_DIR\}\/shell-helpers\/common\.sh"/.test(l))

@@ -132,7 +132,7 @@ hook run overwrites it.
      author the PR / generate it here with tldr / ship it labelled scripts-only. A map of the
      wrong 1% under the heading "project map" is worse than no map. -->
 
-<+-+-JANITOR-WIKIMEM-INDEX-START-(do-not-modify)-+-+> v1 digest=186515b6bcc4 generated=2026-09-26T16:04:07+0200
+<+-+-JANITOR-WIKIMEM-INDEX-START-(do-not-modify)-+-+> v1 digest=a2f6db768759 generated=2026-10-17T02:45:43+0200
 ## Wikimem index (PROJECT scope) — recall by symptom, read on demand
 
 Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "<symptom>" .claude/project/memory`.
@@ -233,4 +233,5 @@ Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "
 **Other topics**
 - [memory-scope-leak](.claude/project/memory/wikimem/memory-scope-leak.md) — the janitor's memory-scope-leak detector flagged PROJECT pages for machine-host or PII — is this finding real…
 - [memory-scope-leak-proposed](.claude/project/memory/memory-scope-leak-proposed.md)
+- [trdd-doctor-lint-rules](.claude/project/memory/trdd-doctor-lint-rules.md) — why does trddgrep validate warn on a card
 <+-+-JANITOR-WIKIMEM-INDEX-END-(do-not-modify)-+-+>

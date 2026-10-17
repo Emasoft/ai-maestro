@@ -2,12 +2,12 @@
 trdd-id: F0NJBQ51
 status: tasked
 title: Any authenticated agent can silently unblock a user the operator blocked on the host vpn-chat blocklist
-column: planned
+column: human_review
 scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T14:01:55+0200
-updated: 2026-09-05T10:21:02+0200
+updated: 2026-10-17T08:52:26+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,6 +26,7 @@ labels: [security, moderation, route-authz]
 external-refs: [TRDD-R268J32X]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:02+0200
+implementation-commits: [6825a917c]
 ---
 
 ## Problem
@@ -151,14 +152,14 @@ already (recorded on `RC33OAFQ`).
 - [ ] **DECIDE FIRST: is the feature finished?** The blocklist has ONE production reader (its own
       GET) and the chat path does not consult it. Ruling on the principal for a control that
       enforces nothing may be the wrong order of business
-- [ ] Ruling recorded here on which principal may block, and which may unblock — **secondary to
+- [x] Ruling recorded here on which principal may block, and which may unblock — **secondary to
       the box above; an authz gap on an inert control is real but currently harmless**
-- [ ] Guard implemented per the ruling, mirrored in the headless twin if one exists
-- [ ] Refusal test + neuter recorded, asserting the FILE did not change
+- [x] Guard implemented per the ruling, mirrored in the headless twin if one exists
+- [x] Refusal test + neuter recorded, asserting the FILE did not change
 - [ ] If the feature IS to be finished: an enforcement test proving a blocked sender is REJECTED by
       `v1/mesh/chat`, with a neuter — the check that would have caught this at write time
-- [ ] Operator positive control still green
-- [ ] Ledger updated in the SAME commit if the guard becomes STRONG_AUTHZ
+- [x] Operator positive control still green
+- [x] Ledger updated in the SAME commit if the guard becomes STRONG_AUTHZ
 
 ## Approval log
 
@@ -175,3 +176,5 @@ already (recorded on `RC33OAFQ`).
   against my own artifact: 7 hits, all 7 mine, against a 19-for-19 convention in
   `design/proposals/`. Zone only — no content changed and nothing withdrawn.
 - 2026-09-05T10:21:02+0200 — APPROVED by  manager  (min-approval-requirement: manager). APPROVED:  vpn-chat-log functions still take no principal; any agent can unblock . USER /goal 2026-09-05 'complete all TRDD and pending tasks'; screened 2026-09-05 (reports/triage/20260905_101808+0200-proposal-screen.md), grounding verified in-tree.
+- 2026-10-17T08:52:25+0200 — RULING + GUARD by main-agent@ai-maestro (approval: manager 2026-09-05 under the USER /goal). Option 1 chosen as the fail-closed default: POST and DELETE owner-only (enforceSystemOwner), GET authentication-only so agents can see whether a user is blocked; option 2 (owner-only DELETE alone) stays open for the owner and is a one-line relaxation. Landed in 6825a917c with the coverage-ledger entry removed in the same commit. Test tests/unit/vpn-chat-block-route-auth.test.ts: an authenticated agent is refused 403 on DELETE of a SEEDED user and on POST, blocklist file unchanged; no credential 401; owner positive control; agent GET 200; HOME redirected, real ~/.aimaestro/vpn-chat absent. Neuters: DELETE reverted to enforceAuth reddens only case a (main-agent rerun, restored byte-exact); POST reverted reddens only case b (worker-run). Re-verified at HEAD before writing: zero callers outside the route, no headless twin. OPEN, the owner's call: box 2 (is the feature finished? nothing on the chat path reads the blocklist, so blocking has no effect) and box 6 (an enforcement test, only if it is to be finished).
+- 2026-10-17T08:52:26+0200 — column → human_review by main-agent@ai-maestro.

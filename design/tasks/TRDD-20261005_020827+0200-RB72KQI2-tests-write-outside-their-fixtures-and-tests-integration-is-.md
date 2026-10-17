@@ -4,7 +4,7 @@ title: Tests write outside their fixtures and tests integration is red at baseli
 column: todo
 status: tasked
 created: 2026-10-05T02:08:27+0200
-updated: 2026-10-16T19:01:27+0200
+updated: 2026-10-17T08:07:35+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -64,7 +64,7 @@ server is detected — a guard that fails for an unrelated cause trains people t
 
 - [x] `-o` no longer appears in the repo root after the unit suite; the stray file is removed
 - [ ] The pillar leak guard gives the same verdict with the server up and down
-- [ ] Each of the 7 CreateAgent failures has a named cause and is fixed or filed
+- [x] Each of the 7 CreateAgent failures has a named cause and is fixed or filed
 - [ ] `tests/integration` is green on a machine with a live server
 - [x] 2026-10-05 box 1: the stray file named -o came from a fake curl in tests/unit/cli-help-exit-contract.test.ts writing to its second positional argument; fixed in 4a65e9a81 (writes to the argument after -o, spawn in a temp dir, one assertion). The old stray file was moved to reports_dev/stray/. Integration reds measured today at HEAD: 12 tests in 5 files, list in the BZW1QAZ5 card
 - [x] REGRESSION FOUND 2026-10-05 by running tests/integration at 1878fd0b6 (10 failed in 4 files) and at 05f2d4bf0 (12 failed in 5 files): two tests in tests/integration/createagent-g06-g07-ordering.test.ts pass before this session and fail after it ('no title + no team → G06 defaults to AUTONOMOUS', 'G07 undo: a gate that aborts AFTER a successful team join'). One of the session's commits between those shas caused it; a bisect worker is finding which and whether the test's mock or production is wrong. The other reds (createagent-g05c, -g08, -g11, pillar-cli-e2e) pre-date the session. package.json and the lockfile did not change in that range
@@ -96,6 +96,7 @@ server is detected — a guard that fails for an unrelated cause trains people t
 2026-10-09T02:54:25+0200 — SUITE-REACHABILITY FORK'S THREE RESIDUALS, DISPOSITION: (b) putWindows VERIFIED contained — fleet-model-fallback-leg.test.ts saves and restores process.env.HOME around its mkdtemp redirect (:44-46, :58-59), so statePath('oauth-rotator-tick-status.json') writes under the temp home. (2) the two legs files DO run the default continuity leg (no runContinuity stub) — their snapshots carry no dead agents, but the continuity default enumerates the real registry through defaultContinuityDeps; this is the SAME residual class as the nudge leg, in two more files, now recorded as open card work (the fix shape is the same one-line runContinuity stub). (a) the HOME-restore line for team-slot-liveness-default-path's afterAll was NOT applied: four fastedit anchoring attempts refused (symbol- and line-based), file left clean at HEAD; vitest.config.ts carries no isolate/pool override so the default isolate:true gives each file a fresh worker and no cross-file leak exists today — the restore is hygiene against a future config change, recorded here as the residual it is.
 - [ ] DURABLE REMEDY (from the 03:20:51 append, given its own open box per card-edit review): a guard test or default redirect so an undoubled/under-stubbed fleet-tick test fails loudly — the call-site spread stubs (NO_CONTINUITY, the aedce5da runContinuity inserts) re-acquire live legs the moment any future call omits them. The audit box (line 62) is ticked; THIS box tracks the structural fix it named.
 G08 repair landed in f081750afa571a88d605d7b3b38d96f41daa8247. Main-checkout focused tests passed 4/4, TypeScript and ordinary full-project ESLint passed. Four independent negative controls rejected missing manifest, corrupted installed skill, missing Claude settings and absent native source; all mutations were undone. This verifies mocked G08 installation assertions, not real CLI installation or whole-agent correctness. G05c rerun reports 5/5 passing; G11 and aggregate acceptance remain pending.
+- [x] 2026-10-17T08:07:35+0200 box 3 (the 7 CreateAgent failures) closed: named cause in 71cac0c8a — the g05c, g08 and g11 files mocked @/lib/team-registry without freezeIncompleteTeam, which ChangeTitle G23 had started importing, so vitest threw on the missing export and the pipeline stopped at G06 before the asserted gates; the mocks gained the export, production unchanged. f081750af later replaced g08's log assertions with installed-output assertions. Rerun today by main-agent at HEAD: the three files alone, 3 passed / 12 tests, exit 0; their warnings name ~/agents/<name> paths, but all three mock fs and none of those seven folders exists on disk (ls). Box 2 (server up/down parity) is NOT closed by 71cac0c8a's statusline-state exclusion: no up/down run was made.
 
 ## Approval log
 - 2026-10-05 — FOURTH INSTANCE: the suite-wide leak guard (tests/helpers/real-state-roots.ts) made a fully green run exit 1 (503 files / 6413 tests passed) over one new entry, statusline-state/<session id>.json, written by a live Claude Code session during the run. Same defect as item 2: the guard cannot tell a live process from a test.

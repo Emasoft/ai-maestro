@@ -11,6 +11,9 @@
 import { createHash } from 'crypto'
 import type { IncomingMessage, ServerResponse } from 'http'
 import { authenticateAgent, authenticateFromRequestAsync, buildAuthContext } from '../lib/agent-auth'
+import type { AgentAuthResult } from '../lib/agent-auth'
+import { headlessStrictDecision } from '../lib/headless-strict-gate'
+import { deriveRouteTemplate } from '../lib/headless-route-template'
 
 // ---------------------------------------------------------------------------
 // Service imports (all 24 service files)
@@ -4796,9 +4799,44 @@ const routes: Route[] = [
 // Router
 // ---------------------------------------------------------------------------
 
-function matchRoute(method: string, pathname: string): { handler: RouteHandler; params: Record<string, string> } | null {
+// TRDD-HGE9T6VT increment A — strict routes whose handler ALWAYS forwards to the full-mode Next.js twin. The central strict
+// gate (lib/headless-strict-gate.ts) does not judge them: the twin runs requireSudoToken itself, so judging here too would
+// run decideAidTitle (and the portfolio-token check) twice. Keys are `METHOD template`. A route that delegates only for
+// SOME requests (DELETE /api/agents/[id]: hard delete only; PATCH /api/agents/[id]: exec-field bodies only) is NOT listed:
+// its other requests have no twin in the loop, so it stays gated (DELETE) or deferred with a WHY (PATCH, see
+// HEADLESS_DEFER_TO_HANDLER). A test pins that every handler listed here still forwards unconditionally.
+export const FULLY_DELEGATED_STRICT_KEYS: ReadonlySet<string> = new Set([
+  'DELETE /api/agents/cemetery',
+  'PUT /api/teams/[id]',
+  'POST /api/governance/password',
+  'POST /api/agents/[id]/transfer',
+  'PATCH /api/trdd/[id]',
+  'POST /api/trdd/[id]/approve',
+  'POST /api/trdd/[id]/refuse',
+  'POST /api/trdd/[id]/promote',
+  'POST /api/trdd/[id]/archive',
+])
+
+const routeTemplates = new Map<Route, string>()
+/** The registry-style template of a route (`/api/agents/[id]`), derived once from its regex and paramNames. */
+function templateOf(route: Route): string {
+  let t = routeTemplates.get(route)
+  if (t === undefined) {
+    t = deriveRouteTemplate(route.pattern.source, route.paramNames)
+    routeTemplates.set(route, t)
+  }
+  return t
+}
+
+/** Test seam (TRDD-HGE9T6VT): every route's method, template and handler source, to pin what each strict route's handler still contains. */
+export function __listHeadlessRoutesForTest(): Array<{ method: string; template: string; handlerSource: string }> {
+  return routes.map((r) => ({ method: r.method, template: templateOf(r), handlerSource: r.handler.toString() }))
+}
+
+function matchRoute(method: string, pathname: string): { handler: RouteHandler; params: Record<string, string>; template: string; delegated: boolean } | null {
   const delegated = DELEGATED_STRICT_ROUTES[`${method} ${pathname}`]
-  if (delegated) return { handler: delegated, params: {} }
+  // The table key's path IS the template (no params); the table holds only fully delegated routes.
+  if (delegated) return { handler: delegated, params: {}, template: pathname, delegated: true }
   for (const route of routes) {
     if (route.method !== method) continue
 
@@ -4816,7 +4854,8 @@ function matchRoute(method: string, pathname: string): { handler: RouteHandler; 
       params[name] = match[i + 1]
     })
 
-    return { handler: route.handler, params }
+    const template = templateOf(route)
+    return { handler: route.handler, params, template, delegated: FULLY_DELEGATED_STRICT_KEYS.has(`${method} ${template}`) }
   }
   return null
 }
@@ -4986,10 +5025,11 @@ function _headlessHasCredential(req: IncomingMessage, pathname: string): boolean
 async function _headlessCredentialIsValid(
   req: IncomingMessage,
   pathname: string,
-): Promise<boolean> {
-  // (2) forwarded peer — no bearer to validate; the handler verifies Ed25519.
+): Promise<{ valid: boolean; auth: AgentAuthResult | null }> {
+  // (2) forwarded peer — no bearer to validate; the handler verifies Ed25519. `auth: null`, NOT `{}`: an empty result
+  // means "system owner", and a peer must never read as one to the strict gate (TRDD-HGE9T6VT).
   if (pathname === '/api/v1/route' && (req.headers['x-forwarded-from'] as string | undefined)) {
-    return true
+    return { valid: true, auth: null }
   }
   const headers = {
     get(name: string): string | null {
@@ -5001,12 +5041,13 @@ async function _headlessCredentialIsValid(
   try {
     const result = await authenticateFromRequestAsync({ headers })
     // A valid browser session resolves to `{}` (system owner) — success is the
-    // ABSENCE of an error, never the presence of an agentId.
-    return !result.error
+    // ABSENCE of an error, never the presence of an agentId. The result is returned (TRDD-HGE9T6VT) so the central strict
+    // gate judges the SAME identity this check validated, without a second IBCT verification.
+    return { valid: !result.error, auth: result }
   } catch (err) {
     // (3) fail closed.
     console.warn('[headless-router] credential validation threw, denying:', err)
-    return false
+    return { valid: false, auth: null }
   }
 }
 
@@ -5064,8 +5105,11 @@ export function createHeadlessRouter() {
       // Whitelisted bootstrap routes are exempt for the same reason they are
       // exempt above: they ARE the authentication surface, so they cannot
       // require prior authentication.
+      let credentialAuth: AgentAuthResult | null = null
       if (pathname.startsWith('/api/') && !HEADLESS_AUTH_WHITELIST.some(rx => rx.test(pathname))) {
-        if (!(await _headlessCredentialIsValid(req, pathname))) {
+        const credential = await _headlessCredentialIsValid(req, pathname)
+        credentialAuth = credential.auth
+        if (!credential.valid) {
           // Distinct from `auth_required` on purpose: "you sent nothing" and
           // "what you sent is not valid" are different diagnoses, and merging
           // them would let the credential-less control pass for the wrong reason.
@@ -5076,6 +5120,30 @@ export function createHeadlessRouter() {
           })
           return true
         }
+      }
+
+      // ── Central strict-route gate (TRDD-HGE9T6VT increment A) ─────────────
+      // AUTHENTICATION IS NOT AUTHORIZATION: the credential is valid, but nothing above asks whether THIS caller's title may
+      // perform a STRICT operation, and none of the strict routes served here read the table at runtime. Judge it once,
+      // here, with the SAME decideAidTitle full mode uses, before any handler runs. Placed AFTER the credential check (so
+      // an invalid credential is still 401, not 403) and AFTER matchRoute (so an unmatched path still returns false).
+      // Its own try/catch FAILS CLOSED: a throw (registry read, session lookup) must never fall through to the handler.
+      try {
+        const denial = headlessStrictDecision({
+          auth: credentialAuth,
+          method,
+          template: matched.template,
+          rawPathname: pathname,
+          delegated: matched.delegated,
+        })
+        if (denial) {
+          sendJson(res, denial.status, denial.body)
+          return true
+        }
+      } catch (err) {
+        console.error(`[Headless] strict gate failed for ${method} ${pathname}, denying:`, err)
+        sendJson(res, 500, { error: 'strict_gate_error', message: 'Authorization check failed; the request was not processed.' })
+        return true
       }
 
       try {

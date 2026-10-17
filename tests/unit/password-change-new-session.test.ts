@@ -28,7 +28,9 @@ let liveSessions: { validateSession(t: string): boolean } | null = null
 
 function stubGates() {
   vi.doMock('@/lib/route-auth', () => ({ enforceSystemOwner: () => null }))
-  vi.doMock('@/lib/sudo-guard', () => ({ requireSudoToken: () => null }))
+  // Spread the real module: services/headless-router.ts now imports the strict gate (lib/headless-strict-gate.ts), which reads
+  // decideAidTitle / ensureStrictRoutesChecked / STRICT_AGENT_RULES from lib/sudo-guard at load (TRDD-HGE9T6VT). Only the guard is stubbed.
+  vi.doMock('@/lib/sudo-guard', async (orig) => ({ ...(await orig<object>()), requireSudoToken: () => null }))
   vi.doMock('@/lib/agent-auth', async (orig) => ({
     ...(await orig<object>()),
     authenticateFromRequest: (req: Request) => {

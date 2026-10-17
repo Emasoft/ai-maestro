@@ -200,8 +200,10 @@ const AGENT_GATED: Array<Row & { reason: string }> = [
   { name: 'W7 DELETE agents/:id/email/addresses/:a', method: 'DELETE', url: `/api/agents/${TARGET}/email/addresses/a`, spy: () => m.removeEmailAddressFromAgent, reason: MEMBER_REASON },
 ]
 
-const OWNER_ONLY: Array<Row & { reason: string }> = [
-  { name: 'W5 POST agents/import', method: 'POST', url: '/api/agents/import', body: MULTIPART, extraHeaders: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` }, spy: () => m.importAgent, reason: IMPORT_REASON },
+const OWNER_ONLY: Array<Row & { reason: string; strictGate?: true }> = [
+  // strictGate: this route is strict AND in SYSTEM_OWNER_ONLY_STRICT, so for a non-owner the central headless strict gate
+  // (TRDD-HGE9T6VT) answers before the handler, with the SAME body full mode sends (error aid_title_forbidden, message = reason).
+  { name: 'W5 POST agents/import', method: 'POST', url: '/api/agents/import', body: MULTIPART, extraHeaders: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` }, spy: () => m.importAgent, reason: IMPORT_REASON, strictGate: true },
   { name: 'W6 POST governance/trust', method: 'POST', url: '/api/governance/trust', body: { hostId: 'h' }, spy: () => m.addTrust, reason: OWNER_REASON },
   { name: 'W6 DELETE governance/trust/:hostId', method: 'DELETE', url: '/api/governance/trust/h1', body: {}, spy: () => m.removeTrust, reason: OWNER_REASON },
   { name: 'W7 POST hosts', method: 'POST', url: '/api/hosts', body: {}, spy: () => m.addNewHost, reason: OWNER_REASON },
@@ -295,7 +297,14 @@ describe('TRDD-BZW1QAZ5 — system-owner-only headless handlers (twin: enforceSy
       m.authenticateAgent.mockReturnValue(PLAIN_USER)
       const out = await run(r.method, r.url, r.body, r.extraHeaders)
       expect(out.status).toBe(403)
-      expect(JSON.parse(text(out)).error).toBe(r.reason)
+      const body = JSON.parse(text(out))
+      if (r.strictGate) {
+        // Same answer full mode gives (requireSudoToken -> requireAidTitle): the title gate, not the handler's own line.
+        expect(body.error).toBe('aid_title_forbidden')
+        expect(body.message).toBe(r.reason)
+      } else {
+        expect(body.error).toBe(r.reason)
+      }
       expect(r.spy()).not.toHaveBeenCalled()
     })
     it(`${r.name}: POSITIVE CONTROL — the system owner shape {} reaches the service`, async () => {

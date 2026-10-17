@@ -4,7 +4,7 @@ title: Any authenticated agent can rewrite or delete any meeting
 column: proposal
 status: proposed
 created: 2026-10-17T02:18:04+0200
-updated: 2026-10-17T02:18:15+0200
+updated: 2026-10-17T02:19:36+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -23,6 +23,8 @@ external-refs: [TRDD-HMV9YD6B, TRDD-91TLL7DW]
 
 ## Problem
 Measured 2026-10-17 by reading the code. app/api/meetings/[id]/route.ts PATCH (line 45) and DELETE (line 76) call authenticateFromRequest and then never use the result: they call updateExistingMeeting(id, body) and deleteExistingMeeting(id) in services/messages-service.ts (lines 653, 691), which take no caller at all. The headless twins (services/headless-router.ts lines 2613 and 2617) do not read the caller either; only the router-wide credential gate runs. So any authenticated agent can change any meeting's agentIds, teamId, status or name, or delete it. The Meeting type (types/team.ts:113) records no creator.
+Read in full 2026-10-17 (app/api/meetings/[id]/route.ts lines 35-90): PATCH and DELETE check only that authenticateFromRequest returned no error, then call the service; nothing between binds the caller.
+Reads are open too: GET /api/meetings/[id] and the meetings list are readable by any authenticated caller (the headless list calls listMeetings(query.status) without reading the caller). This card stays write-only; the reads are left to TRDD-HMV9YD6B item 4.
 ## Why the coverage ledger missed it
 tests/unit/agent-id-binding-ledger.test.ts covers handlers addressed by an agent id or reading one from the request; a meeting route is addressed by a MEETING id, so it is outside that class. Found by the 2026-10-07 TRDD-91TLL7DW audit as its NEEDS-OWNER item 4.
 ## Proposed fix

@@ -539,6 +539,124 @@ describe('--porcelain — one TAB-separated record per line, path first', () => 
 })
 
 
+/**
+ * TRDD-T27443EX — an EMPTY --replace is refused unless that edit carries --allow-empty-replace.
+ *
+ * Why it exists: `--replace "$(cmd)"` with a failed `cmd` yields an empty string, and all three
+ * pillar CLIs exited 0 having deleted the matched text (a TRDD line was blanked that way). Every
+ * refusal below is paired with a byte-identical file, and the opt-in cases with the removed text,
+ * so neither a blanket wall nor a blanket pass can satisfy them.
+ */
+describe('--replace "" is refused unless the edit says --allow-empty-replace (TRDD-T27443EX)', () => {
+  const TRDD_ID = 'EMPTYRP1'
+  const trddFile = () => path.join(fix, 'design', 'tasks', 'TRDD-20260101_000000+0100-EMPTYRP1-x.md')
+
+  /** A hand-written card, as the sibling cwd-default test does: no registry, no git needed. */
+  function seedCard(): void {
+    fs.mkdirSync(path.join(fix, 'design', 'tasks'), { recursive: true })
+    fs.writeFileSync(trddFile(), [
+      '---', 'trdd-id: EMPTYRP1', 'title: alpha-REMOVEME card', 'column: dev',
+      'created: 2026-01-01T00:00:00+0100', 'updated: 2026-01-01T00:00:00+0100',
+      'current-owner: t', 'task-type: bugfix', '---', '', '# alpha-REMOVEME card', 'body', '',
+    ].join('\n'), 'utf-8')
+  }
+  const trddEdit = (...extra: string[]) =>
+    runCli('trddgrep.mjs', ['edit', TRDD_ID, '--at-line', '3', '--expect', '-REMOVEME', ...extra, '--design-dir', designDir()])
+
+  it('trddgrep: --replace "" exits 2 naming --allow-empty-replace, and the card is byte-identical', () => {
+    seedCard()
+    const before = fs.readFileSync(trddFile(), 'utf-8')
+    const r = trddEdit('--replace', '')
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('--allow-empty-replace')
+    expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
+  })
+
+  it('prrdgrep: --replace "" exits 2 naming --allow-empty-replace, and the PRRD is byte-identical', () => {
+    const before = fs.readFileSync(prrdFile(), 'utf-8')
+    const r = runCli('prrdgrep.mjs', [
+      'edit', 'S7.4', '--at-line', '5', '--expect', 'PRRD', '--replace', '', '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('--allow-empty-replace')
+    expect(fs.readFileSync(prrdFile(), 'utf-8')).toBe(before)
+  })
+
+  it('specgrep: --replace "" exits 2 naming --allow-empty-replace, and the spec is byte-identical', () => {
+    const before = fs.readFileSync(specFile(), 'utf-8')
+    const r = runCli('specgrep.mjs', [
+      'edit', '3P-AAA-02', '--at-line', '8', '--expect', ' without declaring it', '--replace', '',
+      '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('--allow-empty-replace')
+    expect(fs.readFileSync(specFile(), 'utf-8')).toBe(before)
+  })
+
+  it('trddgrep: with --allow-empty-replace the substring is removed and the edit exits 0', () => {
+    seedCard()
+    const r = trddEdit('--replace', '', '--allow-empty-replace')
+    expect(r.status).toBe(0)
+    const after = fs.readFileSync(trddFile(), 'utf-8')
+    expect(after).toContain('\ntitle: alpha card\n')
+    expect(after).toContain('# alpha-REMOVEME card') // line 3 only: the edit is line-scoped
+  })
+
+  it('prrdgrep and specgrep: --allow-empty-replace removes the substring too (the flag reaches the shared core)', () => {
+    const p = runCli('prrdgrep.mjs', [
+      'edit', 'S7.4', '--at-line', '5', '--expect', 'PRRD', '--replace', '', '--allow-empty-replace',
+      '--design-dir', designDir(),
+    ])
+    expect(p.status).toBe(0)
+    expect(fs.readFileSync(prrdFile(), 'utf-8')).toContain('\n# \n')
+    const s = runCli('specgrep.mjs', [
+      'edit', '3P-AAA-02', '--at-line', '8', '--expect', ' without declaring it', '--replace', '',
+      '--allow-empty-replace', '--design-dir', designDir(),
+    ])
+    expect(s.status).toBe(0)
+    expect(fs.readFileSync(specFile(), 'utf-8')).toContain('Prose that cites 3P-AAA-01.')
+  })
+
+  it('binds the flag to ITS OWN edit: edit 1 opts in, edit 2 has an empty --replace without it -> exit 2, file byte-identical', () => {
+    seedCard()
+    const before = fs.readFileSync(trddFile(), 'utf-8')
+    const r = runCli('trddgrep.mjs', [
+      'edit', TRDD_ID,
+      '--at-line', '3', '--expect', '-REMOVEME', '--replace', '', '--allow-empty-replace',
+      '--at-line', '11', '--expect', '-REMOVEME', '--replace', '',
+      '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('edit #2')
+    expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
+  })
+
+  it('CONTROL: a non-empty --replace still lands without the flag', () => {
+    seedCard()
+    const r = trddEdit('--replace', '-KEPT')
+    expect(r.status).toBe(0)
+    expect(fs.readFileSync(trddFile(), 'utf-8')).toContain('\ntitle: alpha-KEPT card\n')
+  })
+
+  it('the flag takes NO value: it does not swallow the --expect that follows it', () => {
+    seedCard()
+    const r = runCli('trddgrep.mjs', [
+      'edit', TRDD_ID,
+      '--at-line', '3', '--allow-empty-replace', '--expect', '-REMOVEME', '--replace', '',
+      '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(0)
+    expect(fs.readFileSync(trddFile(), 'utf-8')).toContain('\ntitle: alpha card\n')
+  })
+
+  it('a non-edit verb treats the flag exactly like --replace: trddgrep refuses both as unknown options', () => {
+    const withFlag = runCli('trddgrep.mjs', ['board', '--allow-empty-replace', '--design-dir', designDir()])
+    const withReplace = runCli('trddgrep.mjs', ['board', '--replace', 'x', '--design-dir', designDir()])
+    expect(withFlag.status).toBe(2)
+    expect(withReplace.status).toBe(2)
+    expect(withFlag.stderr).toContain('unknown option')
+  })
+})
 describe("no --design-dir: resolves <cwd>/design by default", () => {
   it("finds a card in <cwd>/design/tasks when no --design-dir is given", () => {
     fs.mkdirSync(path.join(fix, "design", "tasks"), { recursive: true })

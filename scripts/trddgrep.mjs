@@ -224,7 +224,7 @@ if (writeMsg) {
 // happen while the tool reported success. The byte-identical argument order really does
 // edit under prrdgrep/specgrep, which is precisely the cross-tool drift the shared core
 // exists to prevent, so this fails loudly rather than diverging quietly.
-const EDIT_FLAGS = new Set(['--at-line', '--expect', '--replace'])
+const EDIT_FLAGS = new Set(['--at-line', '--expect', '--replace', '--allow-empty-replace'])
 if (EDIT_FLAGS.has(cmd)) {
   console.error(
     `trddgrep: put the verb first — \`trddgrep edit <id> ${cmd} …\`; the edit flags follow it.`,
@@ -1693,6 +1693,8 @@ ${C.b('trddgrep')} — query, CREATE, MOVE AND validate the TRDD corpus (offline
   ${C.d('  card changed since you read it and the edit is BLOCKED (exit 2, stderr starts STALE).')}
   ${C.d('  --at-line is REQUIRED: a TRDD record spans the whole document, so there is no line')}
   ${C.d('  to default to. Repeat the triple for a batch; a batch is ALL-OR-NOTHING.')}
+  ${C.d('  An empty --replace is refused (a failed $(...) yields one); add --allow-empty-replace to THAT')}
+  ${C.d('  edit to delete the matched text on purpose. It takes no value.')}
   ${C.d('  --no-bump   accepted for consistency with set/append/check-box, but a no-op: `edit`')}
   ${C.d('  never touches `updated:` on its own — pass an explicit triple to change it.')}
 

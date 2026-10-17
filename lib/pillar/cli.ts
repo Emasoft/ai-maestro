@@ -64,15 +64,27 @@ import { defaultDesignDirFor } from './kinds'
  * trddgrep's own header records why: locating a flag by index in a list that still
  * holds other flags is an ordering hazard that returns with every flag added.
  */
-export function parseEditFlags(argv: string[]): { edits: Partial<LineEdit>[]; rest: string[] } {
-  const edits: Partial<LineEdit>[] = []
+export function parseEditFlags(argv: string[]): { edits: ParsedEdit[]; rest: string[] } {
+  const edits: ParsedEdit[] = []
   const rest: string[] = []
-  let current: Partial<LineEdit> | null = null
+  let current: ParsedEdit | null = null
 
   const field = (flag: string): keyof LineEdit | null =>
     flag === '--at-line' ? 'line' : flag === '--expect' ? 'expect' : flag === '--replace' ? 'replace' : null
 
   for (let i = 0; i < argv.length; i++) {
+    // `--allow-empty-replace` is VALUELESS and binds to the CURRENT edit only (TRDD-T27443EX):
+    // a batch where edit 1 opts in must not let edit 2 write an empty replacement too.
+    // It opens a new edit only when the current one already carries it, mirroring the
+    // other non-line fields; it never consumes the next token.
+    if (argv[i] === '--allow-empty-replace') {
+      if (!current || current.allowEmptyReplace) {
+        current = {}
+        edits.push(current)
+      }
+      current.allowEmptyReplace = true
+      continue
+    }
     const key = field(argv[i])
     if (!key) {
       rest.push(argv[i])
@@ -103,6 +115,13 @@ export function parseEditFlags(argv: string[]): { edits: Partial<LineEdit>[]; re
   }
   return { edits, rest }
 }
+
+/**
+ * A parsed edit as the CLI sees it: the library `LineEdit` fields plus the CLI-only
+ * `--allow-empty-replace` opt-in (TRDD-T27443EX). The flag stays out of `LineEdit` on
+ * purpose — `replaceAtLines` has no business knowing about a caller-safety switch.
+ */
+export type ParsedEdit = Partial<LineEdit> & { allowEmptyReplace?: boolean }
 
 /** A caller-input fault: exits 2, because the command could not run as asked. */
 export class UsageError extends Error {}
@@ -439,7 +458,7 @@ export async function runPillarEdit(
   kind: PillarKind,
   root: string,
   id: string | undefined,
-  rawEdits: Partial<LineEdit>[],
+  rawEdits: ParsedEdit[],
   C: ReturnType<typeof palette>,
   tool: string,
 ): Promise<never> {
@@ -464,6 +483,18 @@ export async function runPillarEdit(
     }
     if (e.expect === undefined) throw new UsageError(`edit #${i + 1} is missing --expect`)
     if (e.replace === undefined) throw new UsageError(`edit #${i + 1} is missing --replace`)
+    // TRDD-T27443EX — an EMPTY --replace is refused unless THIS edit carries
+    // --allow-empty-replace. Why: `--replace "$(cmd)"` with a failed `cmd` yields an empty
+    // string and the tool exited 0 having deleted the matched text (a TRDD line was blanked
+    // that way). The check runs here, before replaceAtLines, so a refused batch never
+    // reaches the write and the file stays byte-identical.
+    if (e.replace.length === 0 && !e.allowEmptyReplace) {
+      throw new UsageError(
+        `edit #${i + 1} has an empty --replace, which deletes the matched text. An empty value is ` +
+          `what a failed command substitution produces, so it is refused unless you pass ` +
+          `--allow-empty-replace on that edit`,
+      )
+    }
     return { line, expect: e.expect, replace: e.replace }
   })
 
@@ -572,6 +603,8 @@ ${C.b(t)} — query and EDIT the ${kind.label} corpus (offline; no server)
       line N the document changed since you read it and the edit is BLOCKED.
       Omit --at-line to target the record's own declaration line.
       Repeat the triple for a batch; a batch is ALL-OR-NOTHING.
+      An empty --replace is refused (a failed $(...) yields one); add --allow-empty-replace
+      to THAT edit to delete the matched text on purpose. It takes no value.
 
   ${C.c(`${t} lint`)}                 grammar + uniqueness over the whole corpus
       (alias: validate) — the same predicates the edit gate enforces pre-write.

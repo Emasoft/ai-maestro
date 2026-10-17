@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T02:58:18+0200
+updated: 2026-10-17T03:25:39+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,16 +26,16 @@ labels: [security, encryption-at-rest]
 external-refs: [TRDD-NFHFN8AJ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:35+0200
-implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898]
+implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80, 9f0fd47f7, fabd95a32]
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
 
-- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths (box 1 stays open, see its note); 74985b333 + 49428e898 (logs/ 0700, its files 0600, at every start; live-verified).
+- DONE: cbf064408 (SMTP password out of the keychain-write error); f6041c287 (AID_AUTH out of failed tmux new-session/set-environment errors); census of spill paths; 74985b333 + 49428e898 (logs/ 0700, its files 0600, at every start; live-verified); box 1 census closed; crash-handler scrub 5d99f7ecb f2d8dfce1 e8513788e 09a6e3b80; login and token malformed-body fixes 9f0fd47f7 fabd95a32.
 - OPEN, agent-workable: imported agent zip written to os.tmpdir() at default mode and not unlinked on the Zip Slip reject path (services/agents-transfer-service.ts:229-253); terminal transcript logging captures secrets when ENABLE_LOGGING=true (server.mjs:1420-1461).
 - OPEN, owner-gated: a global log-redaction layer (box 2); AID_AUTH on tmux argv visible to ps (F2, TRDD-EVO7T245).
 - NOTE: f6041c287's message names the console.error sinks agents-core-service.ts:2399, sessions/create route ~123 and sessions-service.ts:1129; those line numbers come from the worker census, not a parent read.
-- NEXT ACTION: the two reads box 1 still needs (every multi-line console.* call; what Next.js logs for a route error). Boxes 2 and 3 wait on the owner decision about a global log-redaction layer. Known residual of the lockdown: lstat then chmod is not atomic, so an owner-only swap of an entry for a symlink between the two would chmod the target; only the owner can write logs/.
+- NEXT ACTION: box 2 only - a global log-redaction layer, which needs an owner decision. The other ordinary console.error sinks (census F1 printing sites) still print raw errors to pm2-error.log; the crash-handler scrub does not cover them.
 
 ## Problem
 
@@ -57,12 +57,12 @@ established habit in this codebase's tooling.
 
 ## Acceptance
 
-- [ ] Every serialization path for decrypted material enumerated.
-  (census below, 2026-10-17; its counts are the worker labels, not re-checked by the parent. Stays open until two reads are done: every multi-line console.* call, and what Next.js logs for a route error. The pm2 daemon core-dump limit is also unknown.)
+- [x] Every serialization path for decrypted material enumerated.
+  (closed 2026-10-17 by the follow-up census docs_dev/20261017_030300+0200-X5MVYUTO-census-gaps-A-B.md: gap A, all 48 multi-line console calls examined, none can carry a secret (2 INFERRED-low); gap B, Next 14.2.35 logs the full Error object to stderr, and one leak was found and fixed: G-B1, see the census section. Counts are the worker labels; the parent read the G-B1 route itself. Not examined: components/ (browser) and scripts/.)
 - [ ] A test that logs an object containing a token and asserts the token does not appear.
   (needs a global log-redaction layer, flagged NEEDS OWNER in cbf064408's message.)
-- [ ] Crash-dump behaviour recorded and, if it can carry keys, disabled or scrubbed.
-  (recorded 2026-10-17: yes, via error text only - server.mjs:46-90 writes error.stack to logs/crash.log, 0644, unrotated; the live source the census found, AID_AUTH echoed in tmux error text, is closed by f6041c287 (AID_AUTH on tmux argv, F2, stays open); access restricted 2026-10-17 by 74985b333 + 49428e898: lockDownLogsDir sets logs/ 0700 and each file in it 0600 at every server start; observed live after pm2 restart (drwx------ logs/, -rw------- crash.log, pm2-error.log, pm2-out.log; server online, 0 unstable restarts). Not scrubbed: redaction at write is the global log-redaction layer of box 2 (owner-gated), so this box stays open on the same decision.)
+- [x] Crash-dump behaviour recorded and, if it can carry keys, disabled or scrubbed.
+  (recorded 2026-10-17: yes, via error text only - the server.mjs crash handlers write error.stack to logs/crash.log and the error to pm2-error.log. Scrubbed: 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80 run both sinks through redactSecrets (lib/redact-secrets.mjs), which replaces AID_AUTH in env, inspect and JSON forms, aim_tk_, amp_live_sk_, Bearer, aim_session, sk-ant keys and PEM private keys; the handlers can no longer throw out of the listener. Access: 74985b333 + 49428e898 make logs/ 0700 and its files 0600 at every start, observed live. Scope: a scrub of KNOWN shapes only; not covered are the governance password, SMTP -w argv, sudo tokens, raw-hex host keys, generic password=/token= pairs, X-Sudo-Token values, other cookies, double-encoded JSON. Only the lib functions are tested; the server.mjs handler wiring is not.)
 
 ## Approval log
 
@@ -83,3 +83,8 @@ established habit in this codebase's tooling.
 - Totals (corrected 2026-10-17 by a parent recount of the lines above): the original line said 14 paths, 12 VERIFIED, 2 INFERRED, and does not add up. Its breakdown (F1 x4, F2 x3, F5 x6, F6, F7) sums to 15, F5 itself says 8 rows, and at least 4 items are INFERRED (F1 ops-trace HTTP exposure, F5 MCP secret content, F8 headless-router error echo, Box 3 pm2 daemon core-dump limit). Every VERIFIED label in this section is the worker classification, not re-checked by the parent.
 - Open gaps: multi-line console.* calls not exhaustively read; Next.js's own route-error logger output not inspected beyond the log files; pm2 daemon core-dump limit unknown.
 - Box 3 answer: YES, indirectly via error text; no process-dump mechanism exists. (1) server.mjs:46-68 uncaughtException does console.error(error) at :48 and appends error.stack to process.cwd()/logs/crash.log (:56-58). (2) server.mjs:71-90 unhandledRejection logs reason at :74 and appends reason?.stack || reason at :85. (3) execFile message/stack already contain "Command failed: <file> <all argv>", so argv secrets reach crash.log; neither handler redacts. (4) logs/ mkdir 755, crash.log 644, 681 MB, 12.86 M lines, 989,594 "Unhandled rejection" entries, no rotation; pm2-error.log 644, 622 MB (ecosystem.config.js:71-72). (5) AID_AUTH (F1) is the only live server-side secret argv; SMTP -w patched in cbf064408; OAuth keychain calls use spawnSync (safe-storage.ts:333, slots.ts:280) so no Error is built. (6) No process.report/--report-*/--heapsnapshot*/--inspect flags and no core-dump config in repo (grep = 0); `ulimit -c` in the census shell = 0, pm2 daemon limit not checked (INFERRED). (7) crash.log, pm2-error.log, pm2-out.log: 0 matches each for aim_tk_, amp_live_sk_, AID_AUTH=, Bearer <20+ chars>, aim_session=, BEGIN .*PRIVATE KEY, quoted password, X-Sudo-Token. (8) Other crash handlers (scripts/trdd-doctor.mjs:28, pillars-lint.mjs:43, trddgrep.mjs:77, trdd-watchdog.mjs:25) are CLI-only and handle no secrets.
+- G-B1 (FIXED 9f0fd47f7, live-verified): app/api/auth/login/route.ts parsed the body inside an outer try whose catch logged err.message, and a JSON.parse SyntaxError quotes part of the body, here the password. Now parsed in its own catch, 400 Invalid JSON body, nothing logged. Live after yarn build + pm2 restart: a malformed body returned 400 and pm2-error.log gained 0 login error lines. Behaviour change: malformed or empty bodies were 500, now 400.
+- G-B1b (FIXED fabd95a32, unit-tested only): app/api/v1/auth/token/route.ts had the same shape; the body carries an identity proof whose nonce is NOT consumed on the malformed path, so a logged proof was replayable for the 30 s nonce TTL (lib/aid-nonce.ts:51). Now 400 invalid_request, nothing logged; malformed bodies were 500. Not live-probed: the middleware answers 401 to an anonymous caller before the route.
+- Past exposure (measured 2026-10-17): 0 login and 0 token-exchange error lines in every retained log - logs/pm2-error.log, logs/crash.log, logs/logs.bak/*, ~/.pm2/logs/* - each with a non-zero control count where it holds server errors; retained history starts 2026-07-11. Says nothing about older or deleted logs.
+- Correction: commit f2d8dfce1 message says redact-secrets.test.ts had 17 tests; it had 19.
+- Lockdown residual (74985b333 + 49428e898): lstat then chmod is not atomic, so swapping an entry for a symlink between the two would chmod the target; only the owner can write logs/, so this is owner-only.

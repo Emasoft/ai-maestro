@@ -295,7 +295,14 @@ async function extractZip(zipBuffer: Buffer, destDir: string): Promise<void> {
               zipfile.readEntry()
             })
 
-            writeStream.on('error', fail)
+            // TRDD-X5MVYUTO: destroy the read stream before failing. yauzl wraps each entry stream in a
+            // RefUnrefFilter that refs the archive reader on creation and unrefs only on finish/destroy;
+            // pipe() unpipes on a write error and leaves the source unconsumed, so without this the
+            // archive fd (which can hold a private key) stays open even after zipfile.close().
+            writeStream.on('error', (e) => {
+              readStream.destroy()
+              fail(e)
+            })
           })
         })
 

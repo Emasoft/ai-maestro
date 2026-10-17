@@ -105,10 +105,12 @@ const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
 const OTHER_SCRIPTS_CEILING = 35
 
 
-// TRDD-SWJRN12Z — bash 3.2 aborts on an empty `"${a[@]}"` under `set -u`. Strip the guarded form
-// `"${a[@]+"${a[@]}"}"` first (its inner half is itself `"${a[@]}"`), then flag any remaining bare expansion.
-const GUARDED_ARRAY = /"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\+"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}"\}"/g
-const BARE_ARRAY = /"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}"/
+// TRDD-SWJRN12Z, widened by TRDD-GC4O5WTR — bash 3.2 aborts under `set -u` on an empty array expanded as
+// unquoted `${a[@]}`, and on `${a[*]}` / `"${a[*]}"`, as well as on `"${a[@]}"` (measured under /bin/bash 3.2.57).
+// The slice `"${a[@]:N}"` and the length `${#a[@]}` do NOT abort (measured), so they are not matched.
+// Strip the guarded form `"${a[@]+"${a[@]}"}"` / `${a[@]+"${a[@]}"}` first (its inner half is itself `"${a[@]}"`).
+const GUARDED_ARRAY = /"?\$\{([A-Za-z_][A-Za-z0-9_]*)\[@\]\+"\$\{\1\[@\]\}"\}"?/g
+const BARE_ARRAY = /\$\{[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}/
 const unguardedExpansion = (line: string) => BARE_ARRAY.test(line.replace(GUARDED_ARRAY, ''))
 
 describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
@@ -305,8 +307,8 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
     }
   })
 
-  // (w) static, portable guard: no unguarded `"${name[@]}"` in common.sh. Guarded forms
-  // `"${a[@]+"${a[@]}"}"` are stripped first because their inner half is itself `"${a[@]}"`.
+  // (w) static, portable guard: no unguarded array expansion in common.sh — quoted or unquoted `[@]`, and `[*]`.
+  // Guarded forms are stripped first; slices `"${a[@]:N}"` and `${#a[@]}` are not matched because they do not abort (measured).
   it('(w) common.sh has no unguarded "${array[@]}" expansion (bash 3.2 + set -u)', () => {
     expect(nonComment(COMMON).filter(l => unguardedExpansion(l))).toEqual([])
   })
@@ -315,6 +317,18 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
     expect(unguardedExpansion('curl "${extra_args[@]}" x')).toBe(true)
     expect(unguardedExpansion('curl "${a[@]+"${a[@]}"}" x')).toBe(false)
     expect(unguardedExpansion('curl "${a[@]+"${a[@]}"}" "${b[@]}"')).toBe(true)
+    expect(unguardedExpansion('echo ${a[@]}')).toBe(true)
+    expect(unguardedExpansion('echo ${a[*]}')).toBe(true)
+    expect(unguardedExpansion('echo "${a[*]}"')).toBe(true)
+    expect(unguardedExpansion('echo "${a[@]:1}"')).toBe(false)
+    expect(unguardedExpansion('echo ${#a[@]}')).toBe(false)
+    expect(unguardedExpansion('echo ${a[@]+"${a[@]}"}')).toBe(false)
+    expect(unguardedExpansion('echo "${a[@]+"${a[@]}"}"')).toBe(false)
+    expect(unguardedExpansion('echo "${a[@]:0}"')).toBe(false)
+    expect(unguardedExpansion('echo ${a[@]:1}')).toBe(false)
+    expect(unguardedExpansion('echo ${a[@]:0}')).toBe(false)
+    expect(unguardedExpansion('echo "${#a[@]}"')).toBe(false)
+    expect(unguardedExpansion('echo ${a[@]:-x}')).toBe(false)
   })
 
 })

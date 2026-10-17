@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-17T06:47:03+0200
-related: SWJRN12Z
+related: [SWJRN12Z]
 ---
 
 # Widen the common.sh empty-array test to unquoted and slice expansions
@@ -28,11 +28,11 @@ related: SWJRN12Z
 
 ## Problem
 
-- TRDD-SWJRN12Z (fixed in c65c34129) added test (w) in tests/unit/cli-secrets-off-argv.test.ts, described as the portable guard against bash 3.2 aborting on an empty array under set -u. Its matcher only sees the QUOTED form "${name[@]}"; unquoted ${name[@]} and slice "${name[@]:1}" abort the same way and are invisible to it.
-- Measured 2026-10-17: scripts/shell-helpers/common.sh has no unquoted or slice array expansion today, so nothing is broken; the gap is that a future one would pass (w).
+- TRDD-SWJRN12Z (fixed in c65c34129) added test (w) in tests/unit/cli-secrets-off-argv.test.ts, described as the portable guard against bash 3.2 aborting on an empty array under set -u. Its matcher only saw the QUOTED form "${name[@]}". Measured 2026-10-17 under /bin/bash 3.2.57: unquoted ${a[@]} and both ${a[*]} and "${a[*]}" abort the same way; the slice forms (quoted or unquoted, any offset), the length form and the :- default do not.
+- common.sh has none of the aborting forms today (checked by the widened (w)), so nothing is broken; the gap was that a future one would pass (w).
 - Also unrecorded on the frozen SWJRN12Z card: its neuters N1/N2 were run by the worker, not re-run by the orchestrator (the orchestrator re-ran only the green 28/28).
 
 ## Acceptance
 
-- [ ] Test (w) flags unquoted ${a[@]} and slice "${a[@]:N}" as well as the quoted form, with a positive control for each in (w2), and still passes on common.sh.
-- [ ] A neuter adding one unquoted and one slice expansion to common.sh turns (w) red.
+- [x] Test (w) flags unquoted ${a[@]} and both [*] forms as well as the quoted form, ignores guarded forms and slices (which do not abort), with a positive control for each in (w2), and passes on common.sh.
+- [x] A neuter adding one unquoted [@] and one quoted [*] expansion to common.sh turns (w) red.

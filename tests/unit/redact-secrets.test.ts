@@ -55,6 +55,12 @@ describe('redactSecrets (TRDD-X5MVYUTO)', () => {
     expect(out).toBe('tok sk-ant-[redacted] end')
   })
 
+  it('redacts a Claude key with a multi-letter kind word (sk-ant-admin01-)', () => {
+    // a kind word longer than four letters is still a key
+    const out = redactSecrets('tok sk-ant-admin01-' + 'c'.repeat(40) + ' end')
+    expect(out).toBe('tok sk-ant-[redacted] end')
+  })
+
   it('redacts a multi-line PEM private key block', () => {
     // whole block replaced, surrounding text kept
     const body = 'QUJD'.repeat(10)

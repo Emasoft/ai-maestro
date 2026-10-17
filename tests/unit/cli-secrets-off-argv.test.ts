@@ -104,6 +104,13 @@ const AUTH_SPLAT = /\$\{[^}]*(auth|sudo)[^}]*\[@\]/i
 // `-K <(_curl_cfg_lines ...)`. Do not migrate them to shrink this number; the ratchet only stops new splats.
 const OTHER_SCRIPTS_CEILING = 35
 
+
+// TRDD-SWJRN12Z — bash 3.2 aborts on an empty `"${a[@]}"` under `set -u`. Strip the guarded form
+// `"${a[@]+"${a[@]}"}"` first (its inner half is itself `"${a[@]}"`), then flag any remaining bare expansion.
+const GUARDED_ARRAY = /"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\+"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}"\}"/g
+const BARE_ARRAY = /"\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}"/
+const unguardedExpansion = (line: string) => BARE_ARRAY.test(line.replace(GUARDED_ARRAY, ''))
+
 describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
   it('(a) bearer with quote and backslash: not in argv, escaped in the config', () => {
     for (const shell of SHELLS) {
@@ -273,6 +280,43 @@ describe('_aim_curl keeps credentials off argv (TRDD-ZD9R8LEF)', () => {
     expect(src).toBeGreaterThanOrEqual(0)
     expect(guard).toBeGreaterThan(src)
   })
+
+
+  // TRDD-SWJRN12Z (v): api_query with NO extra args must not abort under `set -u`. The `set -u` goes FIRST,
+  // before sourcing, so a latent unbound variable in sourcing or a helper would also show here.
+  // The /bin/bash case is the guard (macOS bash 3.2 aborts on an empty "${a[@]}"); the PATH-bash case is a
+  // control that cannot fail on bash >= 4.4, and on Linux CI (no 3.2) neither half can fail — (w) is the portable guard.
+  it('(v) api_query with no extra args does not abort under set -u (bash 3.2 empty-array expansion)', () => {
+    for (const shell of SHELLS) {
+      for (const f of CASE_FILES) rmSync(path.join(work, f), { force: true })
+      const home = mkdtempSync(path.join(work, 'home-'))
+      const base: NodeJS.ProcessEnv = { ...process.env }
+      delete base.AIMAESTRO_SESSION_FILE
+      delete base.FAKE_CURL_RC
+      const r = spawnSync(shell, ['-c', `set -u\nsource "${COMMON}"\napi_query GET /api/x; echo "rc=$?"`], {
+        encoding: 'utf8',
+        timeout: 20_000,
+        env: { ...base, PATH: `${bin}:${process.env.PATH}`, TMPDIR: work, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AID_AUTH: TOKEN, AIMAESTRO_SESSION: '' },
+      })
+      const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+      expect(out, shell).not.toContain('extra_args[@]: unbound variable')
+      expect(out, shell).toContain('rc=0')
+      expect(exists('argv.txt'), shell).toBe(true)
+    }
+  })
+
+  // (w) static, portable guard: no unguarded `"${name[@]}"` in common.sh. Guarded forms
+  // `"${a[@]+"${a[@]}"}"` are stripped first because their inner half is itself `"${a[@]}"`.
+  it('(w) common.sh has no unguarded "${array[@]}" expansion (bash 3.2 + set -u)', () => {
+    expect(nonComment(COMMON).filter(l => unguardedExpansion(l))).toEqual([])
+  })
+
+  it('(w2) positive control — the matcher flags an unguarded expansion and ignores the guarded form', () => {
+    expect(unguardedExpansion('curl "${extra_args[@]}" x')).toBe(true)
+    expect(unguardedExpansion('curl "${a[@]+"${a[@]}"}" x')).toBe(false)
+    expect(unguardedExpansion('curl "${a[@]+"${a[@]}"}" "${b[@]}"')).toBe(true)
+  })
+
 })
 const rd = (f: string) => readFileSync(path.join(work, f), 'utf8')
 

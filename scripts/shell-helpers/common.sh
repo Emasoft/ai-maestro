@@ -648,7 +648,8 @@ api_query() {
     local url="${api_base}${endpoint}"
     local response
 
-    response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]}" "$url" 2>/dev/null)
+    # TRDD-SWJRN12Z: bash 3.2 (macOS /bin/bash) aborts on an empty "${a[@]}" under set -u; the [@]+ form expands to nothing instead.
+    response=$(_aim_curl -s --max-time 30 -X "$method" "${extra_args[@]+"${extra_args[@]}"}" "$url" 2>/dev/null)
 
     if [ -z "$response" ]; then
         echo "Error: API request failed" >&2

@@ -221,11 +221,13 @@ cmd_create() {
     # Start from required name, then conditionally add each optional field so the
     # body carries only what the caller actually set (the route uses .strict()).
     local body
-    body="$(jq -nc \
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc \
         --arg name "$name" --arg desc "$description" --argjson agents "$agents_json" \
-        --arg type "$type" --arg cos "$cos" --arg password "$password" \
+        --arg type "$type" --arg cos "$cos" \
         --arg gho "$gh_owner" --arg ghr "$gh_repo" --arg ghn "$gh_number" '
-        {name: $name}
+        . as $password | {name: $name}
         + (if $desc     != "" then {description: $desc} else {} end)
         + (if ($agents | length) > 0 then {agentIds: $agents} else {} end)
         + (if $type     != "" then {type: $type} else {} end)
@@ -313,8 +315,10 @@ cmd_delete() {
         esac
     done
     local body
-    body="$(jq -nc --arg p "$password" --argjson da "$delete_agents" '
-        {}
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc --argjson da "$delete_agents" '
+        . as $p | {}
         + (if $p != "" then {password: $p} else {} end)
         + (if $da then {deleteAgents: true} else {} end)')"
     # Always send a body (even "{}") so the route's JSON parse is satisfied.
@@ -348,8 +352,10 @@ _edit_membership() {
         next="$(printf '%s' "$current" | jq -c --arg a "$agent" 'map(select(. != $a))')"
     fi
     local body
-    body="$(jq -nc --argjson agents "$next" --arg p "$password" '
-        {agentIds: $agents}
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc --argjson agents "$next" '
+        . as $p | {agentIds: $agents}
         + (if $p != "" then {governancePassword: $p} else {} end)')"
     maestro_sudo_ensure || return 1  # strict route (TRDD-9MZQ4T7E)
     _api PUT "/api/teams/${id}" "$body"
@@ -453,7 +459,9 @@ cmd_reassign_cos() {
     # the USER/UI convenience path; include it in the body only when given.
     local body
     if [ -n "$password" ]; then
-        body="$(jq -nc --arg a "$agent" --arg p "$password" '{agentId: $a, password: $p}')"
+        # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+        # stays off jq's argv, which is world-readable via ps.
+        body="$(printf '%s' "$password" | jq -Rsc --arg a "$agent" '{agentId: $a, password: .}')"
     else
         body="$(jq -nc --arg a "$agent" '{agentId: $a}')"
     fi

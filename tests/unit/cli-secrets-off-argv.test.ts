@@ -662,6 +662,117 @@ sys.exit(os.waitstatus_to_exitcode(st))
     })
   }
 })
+
+describe('aimaestro-teams.sh keeps the governance password off jq argv (TRDD-ZD9R8LEF)', () => {
+  // Every site takes the password from its own `--password` argv flag (no prompt), so a trailing newline survives.
+  // A quote, a backslash, a space and a trailing newline: every byte must survive and none may reach jq's argv.
+  const TPW = 'PW"zd9r8lef\\teams x\n'
+  const REAL_JQ = spawnSync('bash', ['-c', 'command -v jq'], { encoding: 'utf8' }).stdout.trim()
+  let twork: string
+  let tbin: string
+
+  beforeAll(() => {
+    twork = mkdtempSync(path.join(tmpdir(), 'zd9-teams-'))
+    tbin = path.join(twork, 'bin')
+    spawnSync('mkdir', ['-p', tbin])
+    writeFileSync(path.join(tbin, 'jq'), `#!/bin/bash
+{ printf '%s\\0' "$@"; printf 'END\\n'; } >> "${twork}/jq-argv.txt"
+exec "${REAL_JQ}" "$@"
+`)
+    writeFileSync(path.join(tbin, 'curl'), `#!/bin/bash
+n=$(( $(cat "${twork}/cnt" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "${twork}/cnt"
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "-K" ]; then cat "$a" > /dev/null; fi
+  prev="$a"
+done
+cat > "${twork}/stdin.$n"
+printf '{"codeRequired":true}\\n200'
+`)
+    chmodSync(path.join(tbin, 'jq'), 0o755)
+    chmodSync(path.join(tbin, 'curl'), 0o755)
+  })
+  afterAll(() => { rmSync(twork, { recursive: true, force: true }) })
+
+  function tRun(args: string[]) {
+    for (const f of readdirSync(twork)) if (f !== 'bin') rmSync(path.join(twork, f), { recursive: true, force: true })
+    const home = mkdtempSync(path.join(twork, 'home-'))
+    const base: NodeJS.ProcessEnv = { ...process.env }
+    for (const k of ['AIMAESTRO_SESSION_FILE', 'FAKE_CURL_RC', 'FAKE_CURL_OUT', 'AIMAESTRO_SUDO_TOKEN']) delete base[k]
+    // AID_AUTH set: maestro_sudo_ensure returns at once, so no TTY prompt is needed.
+    const r = spawnSync('bash', [TEAMS, ...args], {
+      encoding: 'utf8', timeout: 30_000, input: '',
+      env: { ...base, PATH: `${tbin}:${process.env.PATH}`, TMPDIR: twork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SESSION: '', AID_AUTH: 'tok' },
+    })
+    const jqArgv = existsSync(path.join(twork, 'jq-argv.txt')) ? readFileSync(path.join(twork, 'jq-argv.txt'), 'utf8') : ''
+    const bodies: string[] = []
+    for (let n = 1; existsSync(path.join(twork, `stdin.${n}`)); n++) bodies.push(readFileSync(path.join(twork, `stdin.${n}`), 'utf8'))
+    return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, jqArgv, bodies }
+  }
+
+  // Non-vacuity: the recording jq really ran (the program text is in its argv) before the password's absence means anything.
+  const ran = (jqArgv: string) => expect(jqArgv.length).toBeGreaterThan(0)
+
+  it('(teams-create) create: password absent from jq argv, body identical to the --arg form', () => {
+    const r = tRun(['create', '--name', 'T1', '--description', 'D', '--agents', 'a1,a2', '--type', 'closed', '--cos', 'C1', '--password', TPW, '--gh-owner', 'O', '--gh-repo', 'R', '--gh-number', '7'])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ name: 'T1', description: 'D', agentIds: ['a1', 'a2'], type: 'closed', chiefOfStaffId: 'C1', governancePassword: TPW, githubProject: { owner: 'O', number: 7, repo: 'R' } })])
+  })
+
+  it('(teams-delete) delete: password absent from jq argv, body identical to the --arg form', () => {
+    const r = tRun(['delete', 'TEAM1', '--password', TPW, '--delete-agents'])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ password: TPW, deleteAgents: true })])
+  })
+
+  // add-agent and remove-agent share _edit_membership; the GET of the team is body 0, the PUT is the last.
+  it('(teams-add-agent) add-agent: password absent from jq argv, PUT body identical to the --arg form', () => {
+    const r = tRun(['add-agent', 'TEAM1', 'AG1', '--password', TPW])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies.at(-1)).toBe(JSON.stringify({ agentIds: ['AG1'], governancePassword: TPW }))
+  })
+
+  it('(teams-remove-agent) remove-agent: password absent from jq argv, PUT body identical to the --arg form', () => {
+    const r = tRun(['remove-agent', 'TEAM1', 'AG1', '--password', TPW])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies.at(-1)).toBe(JSON.stringify({ agentIds: [], governancePassword: TPW }))
+  })
+
+  it('(teams-reassign-cos) reassign-cos: password absent from jq argv, body identical to the --arg form', () => {
+    const r = tRun(['reassign-cos', 'TEAM1', 'AG1', '--password', TPW])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ agentId: 'AG1', password: TPW })])
+  })
+
+  // Empty password (agent path): `printf '' | jq -Rsc` binds "" so there is NO password key, byte-identical to the old
+  // `--arg p ""` output. These pass on the old --arg code too; they guard jq's empty-input behaviour. reassign-cos
+  // has no jq password site on this path (it takes the no-password branch), so it is not listed.
+  const T_EMPTY_CASES: Array<[string, string[], unknown]> = [
+    ['create', ['create', '--name', 'T1'], { name: 'T1' }],
+    ['delete', ['delete', 'TEAM1'], {}],
+    ['add-agent', ['add-agent', 'TEAM1', 'AG1'], { agentIds: ['AG1'] }],
+    ['remove-agent', ['remove-agent', 'TEAM1', 'AG1'], { agentIds: [] }],
+  ]
+  for (const [name, args, expected] of T_EMPTY_CASES) {
+    it(`(teams-empty-${name}) ${name} with no password: no password key, body identical to the old form`, () => {
+      const r = tRun(args)
+      expect(r.status, r.out).toBe(0)
+      expect(r.bodies.at(-1)).toBe(JSON.stringify(expected))
+    })
+  }
+})
+
 // TRDD-ZD9R8LEF increment 3 — `aimaestro-agent.sh probe` attached the one-shot sudo token as `-H` on curl's argv.
 // Its own fake curl: unlike the shared one it keeps EVERY call (probe makes four, observed 2026-10-17: resolve_agent's
 // two calls, /api/sessions then /api/agents?q=agt; then the /api/hosts/identity call; then the /api/agents/a1/probe call)

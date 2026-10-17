@@ -4,7 +4,7 @@ title: Headless deleteAgent on the session route skips the DeleteAgent pipeline 
 column: todo
 status: tasked
 created: 2026-10-17T16:14:26+0200
-updated: 2026-10-17T16:14:26+0200
+updated: 2026-10-17T16:24:05+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -26,3 +26,7 @@ Found while measuring TRDD-FUAK2C18 (report reports/trdd-fuak2c18/20261017_16122
 ## Approval log
 
 - 2026-10-17T16:14:26+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Measurement
+
+- 2026-10-17 MEASURED (report reports/trdd-0srd09ax/20261017_161801+0200-measure.md, worker-run in a scratch copy): CONFIRMED and worse than inferred. Headless DELETE /api/agents/[id]/session?deleteAgent=true runs a plain HARD delete (deleteAgent(agentId, true)) for the owner WITHOUT sudo, for a MANAGER, and for an own-team CHIEF-OF-STAFF; full mode refuses all three. Self and MEMBER are refused in both. delegateNextRoute already serves hard DELETE /api/agents/[id] and fits this branch. Per the owner ruling recorded on TRDD-OCVO05B4 (maximum strictness), delegating to the full-mode handler is right even though it makes headless owner deletes on this path need a sudo token, which headless cannot yet mint: that availability gap is OCVO05B4's to close, and the security hole is closed first.

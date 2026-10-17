@@ -81,8 +81,13 @@ export function parseEditFlags(argv: string[]): { edits: ParsedEdit[]; rest: str
     // WRONG edit in, so a failed `$(...)` in edit 1 could still write empty.
     if (argv[i] === '--allow-empty-replace') {
       if (!current || current.replace === undefined) {
+        // The suffix says WHICH misplacement it was; the bare prefix left a batch author guessing
+        // which of several edits the flag was attached to (TRDD-CFNN5M55).
+        const where = current
+          ? ` — edit #${edits.length} has no --replace yet`
+          : ' — no edit has started yet (it must follow an edit\'s --replace)'
         throw new UsageError(
-          '--allow-empty-replace must follow the --replace of the edit it applies to (it opts in only that edit)',
+          `--allow-empty-replace must follow the --replace of the edit it applies to (it opts in only that edit)${where}`,
         )
       }
       if (current.allowEmptyReplace) {

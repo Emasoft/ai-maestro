@@ -652,7 +652,8 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     expect(lines[11 - 1]).toBe('# alpha-X card') // line 11: the next edit was parsed, not swallowed
   })
 
-  // CONTROL: the byte-identical assertion below holds by construction (the throw precedes any write); byte-identity is pinned by the original refusal tests, proven by a post-write neuter (reports_dev/workers/20261017_044555+0200-T27443EX-n4b.md).
+  // CONTROL (the three placement refusals below): the byte-identical assertion holds by construction, because the
+  // throw precedes any write; byte-identity is pinned by the original refusal tests under a post-write neuter (TRDD-T27443EX).
   it('a flag placed BEFORE --at-line is refused (it would open a phantom edit), and the card is byte-identical', () => {
     seedCard()
     const before = fs.readFileSync(trddFile(), 'utf-8')
@@ -663,10 +664,11 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     ])
     expect(r.status).toBe(2)
     expect(r.stderr).toContain('must follow the --replace')
+    expect(r.stderr).toContain('no edit has started yet')
     expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
   })
 
-  // CONTROL: the byte-identical assertion below holds by construction (the throw precedes any write); byte-identity is pinned by the original refusal tests, proven by a post-write neuter (reports_dev/workers/20261017_044555+0200-T27443EX-n4b.md).
+  // (placement refusal, edit still unfinished)
   it('a flag after --expect but BEFORE --replace is refused, and the card is byte-identical', () => {
     seedCard()
     const before = fs.readFileSync(trddFile(), 'utf-8')
@@ -680,7 +682,30 @@ describe('--replace "" is refused unless the edit says --allow-empty-replace (TR
     expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
   })
 
-  // CONTROL: the byte-identical assertion below holds by construction (the throw precedes any write); byte-identity is pinned by the original refusal tests, proven by a post-write neuter (reports_dev/workers/20261017_044555+0200-T27443EX-n4b.md).
+  it('a flag misplaced in edit #2 (after its --expect, before its --replace) names edit #2, and the card is byte-identical', () => {
+    seedCard()
+    const before = fs.readFileSync(trddFile(), 'utf-8')
+    const r = runCli('trddgrep.mjs', [
+      'edit', TRDD_ID,
+      '--at-line', '3', '--expect', '-REMOVEME', '--replace', '', '--allow-empty-replace',
+      '--at-line', '11', '--expect', '-REMOVEME', '--allow-empty-replace', '--replace', '',
+      '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('edit #2 has no --replace yet')
+    expect(fs.readFileSync(trddFile(), 'utf-8')).toBe(before)
+  })
+
+  it('prrdgrep: a flag after --expect but BEFORE --replace is refused, and the PRRD is byte-identical', () => {
+    const before = fs.readFileSync(prrdFile(), 'utf-8')
+    const r = runCli('prrdgrep.mjs', [
+      'edit', 'S7.4', '--at-line', '5', '--expect', 'PRRD', '--allow-empty-replace', '--replace', '',
+      '--design-dir', designDir(),
+    ])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('must follow the --replace')
+    expect(fs.readFileSync(prrdFile(), 'utf-8')).toBe(before)
+  })
   it('the flag given twice for one edit is refused, and the card is byte-identical', () => {
     seedCard()
     const before = fs.readFileSync(trddFile(), 'utf-8')

@@ -345,6 +345,12 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
 
   it('CLI install succeeds and enables the plugin → G11 passes, the mocked CLI ran', async () => {
     const { result, cli } = await runWithCliSuccess('cli-ok', true)
+    // Production reaches execFile only through promisify(execFile), i.e. the stub's [promisify.custom] form
+    // (cli.calls counts it). The vi.fn callback form must never see the core-plugin install, else the
+    // custom form is not what production resolved and the { stdout, stderr } shape goes untested.
+    const { execFile } = await import('child_process')
+    const callbackInstalls = vi.mocked(execFile).mock.calls.filter(call => (call[1] as string[]).includes('install') && (call[1] as string[]).some(a => a.startsWith('ai-maestro-plugin@')))
+    expect(callbackInstalls).toEqual([])
     // The marker is written only by the mocked CLI; the direct-write fallback would not produce it.
     expect(cliMarker('cli-ok')).toBe(true)
 

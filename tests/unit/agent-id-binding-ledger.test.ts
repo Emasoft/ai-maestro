@@ -28,6 +28,14 @@
  * behavioural tests. The per-fix behavioural tests are in the files named at each entry's fix.
  * It also cannot tell a destructive GET from a read, which is why a reviewer must read any NEW
  * ledger entry (panel/feedback was a GET that deleted).
+ * The headless half selects a route table entry when it is path-addressed OR its handler reads an agent id from
+ * the body or query (HEADLESS_READS_AGENT_PARAM: body?.agentId, query.agentId, searchParams.get, destructuring,
+ * a renamed body variable); a verified-caller field (auth.agentId) is never a request read.
+ * Headless blind spot: an entry that delegates (`delegateNextRoute(` / `forwardAuthHeaders(`) counts as bound via
+ * HEADLESS_BINDING and is not inspected further; the Next handler it imports is what binds.
+ * Not selected: destructuring from query, params, parsed.data, await req.json() or JSON.parse(...); snake_case agent_id;
+ * computed keys. Over-selection (any <ident>.agentId, e.g. createResult.agentId in POST /api/agents) is deliberate: it
+ * can only add bound handlers or force a reviewed ledger line, never hide one.
  *
  * LEDGER RULES enforced below: only GET may be ledgered (a mutating handler must bind), and no
  * stale entries (binding a handler obliges deleting its line).
@@ -87,6 +95,25 @@ function nextHandlers(): Handler[] {
  */
 const HEADLESS_BINDING = new RegExp(BINDING.source + '|\\bdelegateNextRoute\\(|\\bforwardAuthHeaders\\(')
 
+/**
+ * A request-sourced agent id in the headless spellings that is NOT carried in the path:
+ * `body?.agentId` / `body.agentId`, `query.agentId` / `query.agent`, `searchParams.get('agentId'|'agent')`,
+ * plus every Next spelling. The Next half already selects on READS_AGENT_PARAM; without this the headless
+ * half saw only path-addressed entries, so a handler taking the agent from the body or query was invisible.
+ */
+const HEADLESS_READS_AGENT_PARAM = new RegExp(
+  [
+    READS_AGENT_PARAM.source,
+    // any <ident>.agentId except the verified-caller objects the router actually uses (auth, hlAuth, ampAuth, ctx)
+    '(?<![\\w$])(?!(?:auth|hlAuth|ampAuth|ctx)\\b)[A-Za-z_$][\\w$]*\\??\\.agentId\\b',
+    '\\b(?:body|query)\\??\\.agent\\b',
+    '\\.get\\(\\s*[\'"]agent(?:Id)?[\'"]\\s*\\)',
+    '\\??\\.?\\[\\s*[\'"]agent(?:Id)?[\'"]\\s*\\]',
+    // const { agentId } = body | body ?? {} | await readJsonBody(req)
+    '\\{[^}]*\\bagent(?:Id)?\\b[^}]*\\}\\s*=\\s*(?:await\\s+)?(?:body\\b|readJsonBody\\()',
+  ].join('|'),
+)
+
 function headlessHandlers(): Handler[] {
   const lines = readFileSync(ROUTER, 'utf8').split('\n')
   const start = lines.findIndex(l => l.startsWith('const routes: Route[] = [')) + 1
@@ -101,14 +128,12 @@ function headlessHandlers(): Handler[] {
   const table = stripComments(lines.slice(start, end).join('\n')).split('\n')
   const out: Handler[] = []
   entries.forEach((e, k) => {
-    if (!/api\\\/(agents|sessions)\\\/\(\[\^\/\]\+\)/.test(e.pattern)) return
     const from = e.at - start
     const to = k + 1 < entries.length ? entries[k + 1].at - start : table.length
-    out.push({
-      key: `${e.method} ${e.pattern}`,
-      method: e.method,
-      bound: HEADLESS_BINDING.test(table.slice(from, to).join('\n')),
-    })
+    const body = table.slice(from, to).join('\n')
+    const pathAddressed = /api\\\/(agents|sessions)\\\/\(\[\^\/\]\+\)/.test(e.pattern)
+    if (!pathAddressed && !HEADLESS_READS_AGENT_PARAM.test(body)) return
+    out.push({ key: `${e.method} ${e.pattern}`, method: e.method, bound: HEADLESS_BINDING.test(body) })
   })
   return out
 }
@@ -158,6 +183,11 @@ const REVIEWED_UNBOUND_HEADLESS: Readonly<Record<string, string>> = {
   'GET /^\\/api\\/agents\\/([^/]+)\\/email\\/addresses$/': 'twin of the Next address GET (NEEDS-OWNER)',
   'GET /^\\/api\\/agents\\/([^/]+)\\/email\\/addresses\\/([^/]+)$/': 'twin of the Next address GET (NEEDS-OWNER)',
   'GET /^\\/api\\/sessions\\/([^/]+)\\/command$/': 'twin of GET /api/sessions/[id]/command',
+  'GET /^\\/api\\/agents\\/email-index$/': 'twin of GET /api/agents/email-index',
+  'GET /^\\/api\\/agents\\/role-plugins\\/status$/': 'twin of GET /api/agents/role-plugins/status',
+  'GET /^\\/api\\/governance\\/reachable$/': 'twin of GET /api/governance/reachable',
+  'GET /^\\/api\\/governance\\/transfers$/': 'twin of GET /api/governance/transfers',
+  'GET /^\\/api\\/v1\\/governance\\/requests$/': 'twin of GET /api/v1/governance/requests (NEEDS-OWNER)',
 }
 
 describe('TRDD-91TLL7DW — Next routes: a handler addressed by an agent binds the caller to it', () => {
@@ -197,11 +227,14 @@ describe('TRDD-91TLL7DW — headless router: a handler addressed by an agent bin
   it('the scan sees both outcomes — a green run is not an empty run', () => {
     /** Positive controls: handlers fixed here and one authenticated-only read, plus a real population size */
     const byKey = new Map(handlers.map(h => [h.key, h.bound]))
-    expect(handlers.length).toBeGreaterThan(40)
+    expect(handlers.length).toBeGreaterThan(65) // 60 path-addressed alone; body/query readers bring it to 72
     expect(byKey.get('POST /^\\/api\\/agents\\/([^/]+)\\/repos$/')).toBe(true)
     expect(byKey.get('DELETE /^\\/api\\/agents\\/([^/]+)\\/repos$/')).toBe(true)
     expect(byKey.get('GET /^\\/api\\/agents\\/([^/]+)\\/chat$/')).toBe(true)
     expect(byKey.get('GET /^\\/api\\/agents\\/([^/]+)\\/metrics$/')).toBe(false)
+    // Agent id taken from the BODY or QUERY, not the path: visible only through HEADLESS_READS_AGENT_PARAM.
+    expect(byKey.get('POST /^\\/api\\/groups\\/([^/]+)\\/subscribe$/')).toBe(true) // buildAuthContext(auth) → self-or-MANAGER
+    expect(byKey.get('GET /^\\/api\\/agents\\/email-index$/')).toBe(false) // ?agentId= filter, authenticated only
   })
 
   it('no headless handler addressed by an agent is unbound unless it is in the reviewed ledger', () => {

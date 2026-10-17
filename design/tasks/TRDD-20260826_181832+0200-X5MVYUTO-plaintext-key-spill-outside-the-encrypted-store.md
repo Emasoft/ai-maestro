@@ -7,7 +7,7 @@ scope: project
 project-id: ai-maestro
 repo: Emasoft/ai-maestro
 created: 2026-08-26T18:18:32+0200
-updated: 2026-10-17T04:02:13+0200
+updated: 2026-10-17T04:15:51+0200
 current-owner: ai-maestro-hub-session
 created-by: ai-maestro-hub-session
 assignee: ai-maestro-hub-session
@@ -26,7 +26,7 @@ labels: [security, encryption-at-rest]
 external-refs: [TRDD-NFHFN8AJ]
 approval-judge:  manager 
 approval-datetime: 2026-09-05T10:21:35+0200
-implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80, 9f0fd47f7, fabd95a32, e2e58f8bc, a03480e4b, c18fd6ab2, 320069b52, 9afba8824, fb02d5b07]
+implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, f2d8dfce1, e8513788e, 09a6e3b80, 9f0fd47f7, fabd95a32, e2e58f8bc, a03480e4b, c18fd6ab2, 320069b52, 9afba8824, fb02d5b07, 58da6a513, c2680cd83]
 ---
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-17
@@ -35,7 +35,7 @@ implementation-commits: [cbf064408, f6041c287, 74985b333, 49428e898, 5d99f7ecb, 
 - OPEN, agent-workable: none left on this card. Done 2026-10-17: the import archive (e2e58f8bc, a03480e4b, 320069b52) and the importAgent extraction dir (c18fd6ab2, 9afba8824) are private 0700 temp dirs removed on every exit; ENABLE_LOGGING transcripts are created 0600 (e2e58f8bc) inside the 0700 logs dir.
 - OPEN, owner-gated: a global log-redaction layer (box 2); AID_AUTH on tmux argv visible to ps (F2, TRDD-EVO7T245).
 - NOTE: f6041c287's message names the console.error sinks agents-core-service.ts:2399, sessions/create route ~123 and sessions-service.ts:1129; those line numbers come from the worker census, not a parent read.
-- NEXT ACTION: owner decisions only. (a) box 2, a global log-redaction layer; the other console.error sinks (census F1 printing sites) still print raw errors to pm2-error.log. (b) ENABLE_LOGGING transcripts: access is owner-only now, but whether raw PTY transcripts should exist (keep as opt-in debug, redact, or drop) is the owner content question. (c) F2, AID_AUTH on tmux argv (TRDD-EVO7T245).
+- NEXT ACTION: on this card, owner decisions only. (a) box 2, a global log-redaction layer; the other console.error sinks (census F1 printing sites) still print raw errors to pm2-error.log. (b) ENABLE_LOGGING transcripts: access is owner-only now, but whether raw PTY transcripts should exist (keep as opt-in debug, redact, or drop) is the owner content question. (c) F2, AID_AUTH on tmux argv (TRDD-EVO7T245). Agent-workable follow-up: ZD9R8LEF (tokens on curl argv in the shared helpers). Owner decision also needed: the --password argument of aimaestro-teams.sh is visible on argv.
 
 ## Problem
 
@@ -91,3 +91,5 @@ established habit in this codebase's tooling.
 - F5 import archive (FIXED e2e58f8bc, a03480e4b, 320069b52; live after yarn build + restart): extractZip wrote the uploaded archive to os.tmpdir()/temp-zip-<ms>.zip at default mode and did not remove it on the in-loop reject paths (a ../ entry name is rejected by yauzl at open, where the old code did unlink). Now import.zip 0600 in a 0700 mkdtemp dir removed in one finally; every failure closes the zipfile and stops extraction; a write error also destroys the entry read stream. The fd-release effect of that last step is inferred from reading yauzl 3.2.0 (RefUnrefFilter refs the reader per entry stream, unrefs on finish or destroy) and no test pins it; the pipe() unpipe-leaves-source-unconsumed step in its code comment is equally inferred.
 - F5 importAgent extraction dir (FIXED c18fd6ab2, 9afba8824): extracted the agent, keys/private.pem included, into os.tmpdir()/aimaestro-import-<ms> at default mode and left it on 7 early-return paths (per the worker read). Now a 0700 mkdtemp aimaestro-extract- dir removed in one finally; a failed removal logs the errno code and keeps the real result, leaving an owner-only dir behind by design. Only the 400 no-manifest path is tested for the failed removal.
 - F5 foreign-approval copy (checked, no change): the archive staged for MAESTRO approval is ~/.aimaestro/tmp/foreign-import-<uuid>.zip at 0600 (agents-transfer-service.ts ~738), unlinked by the approve or reject flow (foreign-approval-service.ts ~365).
+- F2 client scripts (58da6a513, c2680cd83): aimaestro-teams.sh _api sends auth and sudo headers via curl -K <(...) and the body (which carries the password) on stdin; agent-helper.sh writes the bearer to a 0600 curl config in a 0700 dir passed with -K, removed by an EXIT trap chained only at top level. 58da6a513 chained the parent trap inside subshells too, which would have run aimaestro-agent.sh cleanup inside every $(resolve_agent ...); caught before install (the ~/.local/bin copies are separate files), fixed in c2680cd83. Residuals: a trap the caller sets after the first auth build drops the cleanup; the token file lives for the CLI process and is not removed on SIGKILL. Remaining argv leak (common.sh get_auth_args, amp-*.sh) moved to ZD9R8LEF.
+- F5 MCP and setup-code (58da6a513): temp .mcp.json copies in settings/mcp-discover and settings/element-content are 0600 in a mkdtemp dir; setup-code.txt is created 0600 in the write itself. element-content creates the dir before the try whose finally removes it, so a failed write can leave an owner-only dir behind.

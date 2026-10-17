@@ -509,6 +509,158 @@ describe('migrated CLIs keep credentials and bodies off curl argv (TRDD-ZD9R8LEF
     expect(['# curl "${auth_args[@]}"'].filter(l => !/^\s*#/.test(l) && AUTH_SPLAT.test(l))).toEqual([])
   })
 })
+// TRDD-ZD9R8LEF box 10 — aimaestro-governance.sh builds its password-bearing JSON with the password on jq's
+// STDIN (`jq -Rsc`), never `--arg`, so it is not on jq's argv (world-readable via ps). A recording jq on PATH
+// logs every jq argv and then execs the real jq; a fake curl keeps the body it was sent, per call.
+// invalidate-password refuses to run without a TTY, so it is driven through a python pty (macOS `script` needs a tty stdin).
+describe('aimaestro-governance.sh keeps the governance password off jq argv (TRDD-ZD9R8LEF box 10)', () => {
+  // A quote, a backslash, a space and a trailing newline: every byte must survive and none may reach jq's argv.
+  const GOV_PW = 'PW"zd9r8lef\\gov x\n'
+  const GOV_PW_PTY = 'PW"zd9r8lef\\gov x' // `read -rs` cannot carry a trailing newline, so the pty cases omit it
+  const REAL_JQ = spawnSync('bash', ['-c', 'command -v jq'], { encoding: 'utf8' }).stdout.trim()
+  const HAS_PY = spawnSync('python3', ['-c', 'print(1)'], { encoding: 'utf8' }).status === 0 // pty tests need python3; skipped where absent
+  const GOV_SCRIPT = path.join(REPO, 'scripts', 'aimaestro-governance.sh')
+  let gwork: string
+  let gbin: string
+
+  beforeAll(() => {
+    gwork = mkdtempSync(path.join(tmpdir(), 'zd9-gov-'))
+    gbin = path.join(gwork, 'bin')
+    spawnSync('mkdir', ['-p', gbin])
+    writeFileSync(path.join(gbin, 'jq'), `#!/bin/bash
+{ printf '%s\\0' "$@"; printf 'END\\n'; } >> "${gwork}/jq-argv.txt"
+exec "${REAL_JQ}" "$@"
+`)
+    writeFileSync(path.join(gbin, 'curl'), `#!/bin/bash
+n=$(( $(cat "${gwork}/cnt" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "${gwork}/cnt"
+printf '%s\\n' "$@" > "${gwork}/argv.$n"
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "-K" ]; then cat "$a" > /dev/null; fi
+  prev="$a"
+done
+cat > "${gwork}/stdin.$n"
+if [ -n "\${FAKE_NOCODE:-}" ]; then printf '{}\\n200'; else printf '{"codeRequired":true}\\n200'; fi
+`)
+    chmodSync(path.join(gbin, 'jq'), 0o755)
+    chmodSync(path.join(gbin, 'curl'), 0o755)
+    writeFileSync(path.join(gbin, 'pty.py'), `import os, pty, sys, select, time
+script, pw, code = sys.argv[1], sys.argv[2], sys.argv[3]
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp('bash', ['bash', script, 'invalidate-password'])
+buf = b''
+sent = 0
+deadline = time.time() + 20
+while time.time() < deadline:
+    r, _, _ = select.select([fd], [], [], 0.2)
+    if r:
+        try:
+            d = os.read(fd, 4096)
+        except OSError:
+            break
+        if not d:
+            break
+        buf += d
+    if sent == 0 and b'Governance password: ' in buf:
+        time.sleep(0.2); os.write(fd, (pw + '\\n').encode()); sent = 1
+    if sent == 1 and b'Code: ' in buf:
+        time.sleep(0.2); os.write(fd, (code + '\\n').encode()); sent = 2
+_, st = os.waitpid(pid, 0)
+sys.stdout.buffer.write(buf)
+sys.exit(os.waitstatus_to_exitcode(st))
+`)
+  })
+  afterAll(() => { rmSync(gwork, { recursive: true, force: true }) })
+
+  function govRun(args: string[], input = '', viaPty = false, env: Record<string, string> = {}) {
+    for (const f of readdirSync(gwork)) if (f !== 'bin') rmSync(path.join(gwork, f), { recursive: true, force: true })
+    const home = mkdtempSync(path.join(gwork, 'home-'))
+    const base: NodeJS.ProcessEnv = { ...process.env }
+    for (const k of ['AIMAESTRO_SESSION_FILE', 'FAKE_CURL_RC', 'FAKE_CURL_OUT', 'AID_AUTH']) delete base[k]
+    // Under the pty driver `input` is `<password>\n<code>\n`, typed at the two prompts.
+    const [ptyPw, ptyCode] = input.split('\n')
+    const cmd = viaPty ? 'python3' : 'bash'
+    const argv = viaPty ? ['-I', path.join(gbin, 'pty.py'), GOV_SCRIPT, ptyPw, ptyCode] : [GOV_SCRIPT, ...args]
+    const r = spawnSync(cmd, argv, {
+      encoding: 'utf8',
+      timeout: 30_000,
+      input,
+      env: { ...base, PATH: `${gbin}:${process.env.PATH}`, TMPDIR: gwork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AIMAESTRO_SESSION: '', ...env },
+    })
+    const jqArgv = existsSync(path.join(gwork, 'jq-argv.txt')) ? readFileSync(path.join(gwork, 'jq-argv.txt'), 'utf8') : ''
+    const bodies: string[] = []
+    for (let n = 1; existsSync(path.join(gwork, `stdin.${n}`)); n++) bodies.push(readFileSync(path.join(gwork, `stdin.${n}`), 'utf8'))
+    return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, jqArgv, bodies }
+  }
+
+  // Non-vacuity: the recording jq really ran (the program text is in its argv) before the password's absence means anything.
+  const ran = (jqArgv: string) => expect(jqArgv.length).toBeGreaterThan(0)
+
+  it('(gov-approve) approve: password absent from jq argv, body identical to the --arg form', () => {
+    const r = govRun(['approve', 'REQ1', '--password', GOV_PW, '--approver', 'A1'])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ password: GOV_PW, approverAgentId: 'A1' })])
+  })
+
+  it('(gov-reject) reject: password absent from jq argv, body identical to the --arg form', () => {
+    const r = govRun(['reject', 'REQ1', '--password', GOV_PW, '--rejector', 'R1', '--reason', 'no thanks'])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ password: GOV_PW, rejectorAgentId: 'R1', reason: 'no thanks' })])
+  })
+
+  it('(gov-request) request: password absent from jq argv, body identical to the --arg form', () => {
+    const r = govRun(['request', '--type', 'add-member', '--target-host', 'H1', '--role', 'member', '--agent', 'AG1', '--password', GOV_PW, '--requested-by', 'RB1'])
+    expect(r.status, r.out).toBe(0)
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies).toEqual([JSON.stringify({ type: 'add-member', targetHostId: 'H1', requestedByRole: 'member', payload: { agentId: 'AG1' }, password: GOV_PW, requestedBy: 'RB1' })])
+  })
+  it.skipIf(!HAS_PY)('(gov-inv1) invalidate-password step 1: password absent from jq argv, body {password}', () => {
+    // Step 1 alone: the server asks for no code, so the script stops before step 2 (the two steps share one run otherwise).
+    const r = govRun(['invalidate-password'], `${GOV_PW_PTY}\n4242\n`, true, { FAKE_NOCODE: '1' })
+    ran(r.jqArgv)
+    expect(r.jqArgv).not.toContain('zd9r8lef')
+    expect(r.bodies[0]).toBe(JSON.stringify({ password: GOV_PW_PTY }))
+  })
+
+  it.skipIf(!HAS_PY)('(gov-inv2) invalidate-password step 2: password absent from jq argv, body {password, code}', () => {
+    const r = govRun(['invalidate-password'], `${GOV_PW_PTY}\n4242\n`, true)
+    ran(r.jqArgv)
+    // Only the step-2 jq call (the one that takes --arg c): step 1 shares this run and is pinned by (gov-inv1).
+    const step2 = r.jqArgv.split('END\n').filter(c => c.includes('code:$c'))
+    expect(step2, r.out).toHaveLength(1)
+    expect(step2[0]).not.toContain('zd9r8lef')
+    expect(r.bodies, r.out).toHaveLength(2)
+    expect(r.bodies[1]).toBe(JSON.stringify({ password: GOV_PW_PTY, code: '4242' }))
+  })
+
+  // Empty password (agent path: AID_AUTH set, no --password): printf '' | jq -Rsc yields "" so `$p != ""` is false and
+  // there is NO password key, byte-identical to the old `--arg p ""` output. One case per converted subcommand.
+  const EMPTY_CASES: Array<[string, string[], unknown]> = [
+    ['approve', ['approve', 'REQ1', '--approver', 'A1'], { approverAgentId: 'A1' }],
+    ['reject', ['reject', 'REQ1', '--rejector', 'R1', '--reason', 'nope'], { rejectorAgentId: 'R1', reason: 'nope' }],
+    ['request', ['request', '--type', 'add-member', '--target-host', 'H1', '--role', 'member', '--agent', 'AG1', '--requested-by', 'RB1'],
+      { type: 'add-member', targetHostId: 'H1', requestedByRole: 'member', payload: { agentId: 'AG1' }, requestedBy: 'RB1' }],
+  ]
+  for (const [name, args, expected] of EMPTY_CASES) {
+    it(`(gov-empty-${name}) ${name} with no password but AID_AUTH set: no password key, body identical to the old form`, () => {
+      for (const f of readdirSync(gwork)) if (f !== 'bin') rmSync(path.join(gwork, f), { recursive: true, force: true })
+      const home = mkdtempSync(path.join(gwork, 'home-'))
+      const r = spawnSync('bash', [GOV_SCRIPT, ...args], {
+        encoding: 'utf8', timeout: 30_000, input: '',
+        env: { ...process.env, PATH: `${gbin}:${process.env.PATH}`, TMPDIR: gwork, HOME: home, AIMAESTRO_API_BASE: 'http://127.0.0.1:1', AID_AUTH: 'tok', AIMAESTRO_SESSION: '' },
+      })
+      expect(r.status, r.stderr).toBe(0)
+      expect(readFileSync(path.join(gwork, 'stdin.1'), 'utf8')).toBe(JSON.stringify(expected))
+    })
+  }
+})
 // TRDD-ZD9R8LEF increment 3 — `aimaestro-agent.sh probe` attached the one-shot sudo token as `-H` on curl's argv.
 // Its own fake curl: unlike the shared one it keeps EVERY call (probe makes four, observed 2026-10-17: resolve_agent's
 // two calls, /api/sessions then /api/agents?q=agt; then the /api/hosts/identity call; then the /api/agents/a1/probe call)

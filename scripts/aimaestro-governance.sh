@@ -198,10 +198,12 @@ cmd_request() {
         echo "Error: provide --agent or --payload-json" >&2; return 1
     fi
     local body
-    body="$(jq -nc \
-        --arg type "$type" --arg password "$password" --arg host "$target_host" \
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc \
+        --arg type "$type" --arg host "$target_host" \
         --arg rb "$requested_by" --arg role "$role" --argjson payload "$payload" \
-        '{type:$type, targetHostId:$host, requestedByRole:$role, payload:$payload}
+        '. as $password | {type:$type, targetHostId:$host, requestedByRole:$role, payload:$payload}
          + (if $password != "" then {password:$password} else {} end)
          + (if $rb != "" then {requestedBy:$rb} else {} end)')"
     _api POST "/api/v1/governance/requests" "$body"
@@ -224,8 +226,10 @@ cmd_approve() {
         echo "Error: --password required (or export AID_AUTH for the agent path)" >&2; return 1
     fi
     local body
-    body="$(jq -nc --arg p "$password" --arg a "$approver" \
-        '(if $p != "" then {password:$p} else {} end)
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc --arg a "$approver" \
+        '. as $p | (if $p != "" then {password:$p} else {} end)
          + (if $a != "" then {approverAgentId:$a} else {} end)')"
     _api POST "/api/v1/governance/requests/${id}/approve" "$body"
 }
@@ -247,8 +251,10 @@ cmd_reject() {
         echo "Error: --password required (or export AID_AUTH for the agent path)" >&2; return 1
     fi
     local body
-    body="$(jq -nc --arg p "$password" --arg r "$rejector" --arg reason "$reason" \
-        '(if $p != "" then {password:$p} else {} end)
+    # TRDD-ZD9R8LEF: the password goes to jq on stdin (-Rs keeps every byte), never `--arg`, so it
+    # stays off jq's argv, which is world-readable via ps.
+    body="$(printf '%s' "$password" | jq -Rsc --arg r "$rejector" --arg reason "$reason" \
+        '. as $p | (if $p != "" then {password:$p} else {} end)
          + (if $r != "" then {rejectorAgentId:$r} else {} end)
          + (if $reason != "" then {reason:$reason} else {} end)')"
     _api POST "/api/v1/governance/requests/${id}/reject" "$body"
@@ -368,10 +374,12 @@ cmd_invalidate_password() {
     [ -n "$password" ] || { echo "Error: empty password" >&2; exit 1; }
 
     # Step 1 — prove possession; the server puts a code on this machine's desktop.
-    # jq --arg does the escaping: a password with a quote or backslash must not be
-    # able to break out of the JSON string (or forge extra fields).
+    # The password goes to jq on stdin as a raw string (-Rs keeps every byte), so a quote or
+    # backslash in it cannot break out of the JSON string (or forge extra fields), and it never
+    # appears on jq's argv. TRDD-ZD9R8LEF: the password stays off jq's argv, which is
+    # world-readable via ps.
     resp="$(_api POST /api/governance/password/invalidate \
-        "$(jq -nc --arg p "$password" '{password:$p}')")" || exit 1
+        "$(printf '%s' "$password" | jq -Rsc '{password:.}')")" || exit 1
 
     if echo "$resp" | grep -q '"codeRequired"'; then
         echo "A confirmation code was sent to this machine's desktop." >&2
@@ -387,8 +395,9 @@ cmd_invalidate_password() {
     fi
 
     # Step 2 — prove presence.
+    # TRDD-ZD9R8LEF: the password stays off jq's argv, which is world-readable via ps.
     _api POST /api/governance/password/invalidate \
-        "$(jq -nc --arg p "$password" --arg c "$code" '{password:$p, code:$c}')"
+        "$(printf '%s' "$password" | jq -Rsc --arg c "$code" '{password:., code:$c}')"
 }
 
 

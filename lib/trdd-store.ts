@@ -1372,8 +1372,8 @@ const stillOpen = refs.filter((ref) => {
     edits,
     opts.state
       // WHY (TRDD-CFNN5M55): the old default "archived → <state>" read as a column transition FROM
-      // 'archived'; the card's previous column is trdd.column, so name it explicitly.
-      ? `- ${opts.iso} — ${opts.state.toUpperCase()} by ${opts.approver}. ${opts.reason ?? `archived as ${opts.state} (from column ${trdd.column})`}.${clearNote}`
+      // 'archived'; the card's previous column is trdd.column, so name it explicitly; an absent column prints 'none'.
+      ? `- ${opts.iso} — ${opts.state.toUpperCase()} by ${opts.approver}. ${opts.reason ?? `archived as ${opts.state} (from column ${trdd.column || 'none'})`}.${clearNote}`
       : `- ${opts.iso} — ARCHIVED (column kept: ${finalColumn}) by ${opts.approver}. ${opts.reason ?? 'archived as-is — definitive'}.`,
   )
   if (tracked) stageMovedFile(designDir, newPath)

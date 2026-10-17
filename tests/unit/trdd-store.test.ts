@@ -896,12 +896,25 @@ describe('trdd-store lifecycle transitions', () => {
     const r = await archiveTrdd(designDir, 'REAS0001', { approver: 'manager', state: 'complete', iso: ISO })
     expect(r.ok).toBe(true)
     const body = fs.readFileSync(findTrdd(designDir, 'REAS0001')!.filePath, 'utf-8')
-    const line = body.split('\n').find((l) => l.includes('COMPLETE by manager'))!
+    const line = body.split('\n').find((l) => l.includes('COMPLETE by manager'))
     expect(line).toBeDefined()
-    expect(line.startsWith(`- ${ISO} — COMPLETE by manager. `)).toBe(true)
+    expect(line?.startsWith(`- ${ISO} — COMPLETE by manager. `)).toBe(true)
     expect(line).toContain('archived as complete (from column todo)')
   })
 
+  it('archive of a card with no column: line names the previous column as none', async () => {
+    const file = writeTask('REAS0002', 'reason-no-column', 'todo', designDir, '')
+    fs.writeFileSync(
+      file,
+      fs.readFileSync(file, 'utf-8').replace('column: todo\n', '').replace('## Approval log', '## Acceptance\n\n- [x] done\n\n## Approval log'),
+    )
+    const r = await archiveTrdd(designDir, 'REAS0002', { approver: 'manager', state: 'complete', iso: ISO })
+    expect(r.ok).toBe(true)
+    const body = fs.readFileSync(findTrdd(designDir, 'REAS0002')!.filePath, 'utf-8')
+    const line = body.split('\n').find((l) => l.includes('COMPLETE by manager'))
+    expect(line).toBeDefined()
+    expect(line).toContain('archived as complete (from column none)')
+  })
   // ARCHIVE AS-IS (TRDD-MQE5D28T D2): no `state` → the card keeps the column it had,
   // "photographed forever in the state it was when it was archived".
   it('archive as-is keeps column: dev, writes status: archived + updated, moves to archived/', async () => {

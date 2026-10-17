@@ -29,6 +29,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { dirname, join, resolve } from 'path'
 import { homedir } from 'os'
+import { promisify } from 'util'
 
 // In-memory filesystem. The previous fixture answered every readFile with '' (it reads as an
 // existing-but-unparseable settings.local.json, so the R17 install FAILED while the test stayed
@@ -103,6 +104,28 @@ function installedCorePlugin(name: string): boolean {
 function cliMarker(name: string): boolean {
   const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
   return (JSON.parse(fixtureRead(settingsFile)) as { cliMarker?: boolean }).cliMarker === true
+}
+
+// Stub for child_process.execFile. Real execFile carries util.promisify.custom, so production's
+// promisify(execFile) resolves { stdout, stderr } (and rejects with an error carrying them); a bare
+// vi.fn would resolve only the first callback value. Give the stub both the callback form and the
+// promisify.custom form, driven by the same `run`, so production reads the real shape.
+type CliRun = (args: string[]) => { stdout: string; stderr: string }
+const failingCli: CliRun = () => { throw Object.assign(new Error('stub'), { stdout: '', stderr: '' }) }
+function installCliStub(execFile: typeof import('child_process').execFile, run: CliRun): void {
+  const stub = vi.mocked(execFile)
+  stub.mockImplementation(((_cmd: string, args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
+    if (typeof cb !== 'function') return undefined
+    try {
+      const { stdout, stderr } = run(args)
+      cb(null, stdout, stderr)
+    } catch (err) {
+      const failure = err as Error & { stdout?: string; stderr?: string }
+      cb(failure, failure.stdout ?? '', failure.stderr ?? '')
+    }
+    return undefined
+  }) as unknown as typeof execFile)
+  Object.assign(stub, { [promisify.custom]: async (_cmd: string, args: string[]) => run(args) })
 }
 
 const {
@@ -246,9 +269,11 @@ vi.mock('@/services/governance-service', () => ({
 
 vi.mock('child_process', () => ({
   execFileSync: vi.fn(() => '/usr/bin/stub'),
-  execFile: vi.fn((_cmd: string, _args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
-    if (typeof cb === 'function') cb(new Error('stub'), '', '')
-  }),
+  execFile: (() => {
+    const execFile = vi.fn()
+    installCliStub(execFile as unknown as typeof import('child_process').execFile, failingCli)
+    return execFile
+  })(),
 }))
 
 vi.mock('fs/promises', () => fixturePromises())
@@ -261,10 +286,7 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     // mockImplementation set by a CLI-success case survives resetModules and clearAllMocks, so put the
     // failing CLI stub back for every case (the cases that need a working CLI install their own).
     const childProcess = await import('child_process')
-    vi.mocked(childProcess.execFile).mockImplementation(((_cmd: string, _args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
-      if (typeof cb === 'function') cb(new Error('stub'), '', '')
-      return undefined
-    }) as unknown as typeof childProcess.execFile)
+    installCliStub(childProcess.execFile, failingCli)
     registryStore.clear()
     fixture.files.clear()
     fixture.dirs.clear()
@@ -286,14 +308,13 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     mockLoadAgents.mockClear()
   })
 
-
   /**
    * CLI-success branch of the R17 core install. InstallElement runs `claude plugin install` through
    * execFileAsync = promisify(execFile) (services/element-management-service.ts:43, call at :982-986);
    * on success it logs "EXE: Installed via CLI" (:989) and skips the direct-write fallback, then for
    * scope local + client claude runs the belt-and-braces write-back (:1015-1046, which adds the key
-   * if the CLI left it absent). The execFile mock is replaced per case (the factory re-runs after
-   * vi.resetModules in beforeEach, so the four other cases keep the failing stub).
+   * if the CLI left it absent). The execFile mock is replaced per case; beforeEach restores the failing
+   * stub for every case.
    */
   async function runWithCliSuccess(name: string, cliWritesEntry: boolean) {
     mockDetectClientType.mockReturnValue('claude')
@@ -301,21 +322,16 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     const settingsFile = join(homedir(), 'agents', name, '.claude', 'settings.local.json')
     const cli = { calls: 0, writesAtCall: -1 }
     const childProcess = await import('child_process')
-    vi.mocked(childProcess.execFile).mockImplementation(((_cmd: string, args: string[], _opts: unknown, cb?: (err: Error | null, stdout: string, stderr: string) => void) => {
-      if (typeof cb !== 'function') return undefined
-      if (!args.includes('install') || !args.some(a => a.startsWith('ai-maestro-plugin@'))) {
-        cb(new Error('stub'), '', '')
-        return undefined
-      }
+    installCliStub(childProcess.execFile, (args) => {
+      if (!args.includes('install') || !args.some(a => a.startsWith('ai-maestro-plugin@'))) return failingCli(args)
       cli.calls++
       // What the real CLI does: enable the plugin in <workDir>/.claude/settings.local.json. cliMarker is
       // a key only this mock writes; the fallback's updateJson preserves it but can never create it.
       fixtureMkdir(dirname(settingsFile), { recursive: true })
       fixtureWrite(settingsFile, JSON.stringify({ cliMarker: true, enabledPlugins: cliWritesEntry ? { [args[2]]: true } : {} }))
       cli.writesAtCall = fixture.writes.length
-      cb(null, 'installed', '')
-      return undefined
-    }) as unknown as typeof childProcess.execFile)
+      return { stdout: 'installed', stderr: '' }
+    })
 
     const { CreateAgent } = await import('@/services/element-management-service')
     const result = await CreateAgent({
@@ -327,7 +343,7 @@ describe('CreateAgent G11 — R17 core plugin install', () => {
     return { result, cli, settingsFile }
   }
 
-  it('CLI install succeeds and enables the plugin → G11 passes via the CLI, no fallback', async () => {
+  it('CLI install succeeds and enables the plugin → G11 passes, the mocked CLI ran', async () => {
     const { result, cli } = await runWithCliSuccess('cli-ok', true)
     // The marker is written only by the mocked CLI; the direct-write fallback would not produce it.
     expect(cliMarker('cli-ok')).toBe(true)

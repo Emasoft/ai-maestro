@@ -4,7 +4,7 @@ title: Headless deleteAgent on the session route skips the DeleteAgent pipeline 
 column: blocked
 status: tasked
 created: 2026-10-17T16:14:26+0200
-updated: 2026-10-20T01:44:09+0200
+updated: 2026-10-20T01:48:25+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -70,3 +70,4 @@ Found while measuring TRDD-FUAK2C18 (report reports/trdd-fuak2c18/20261017_16122
 - The probe reads the column by NAME, not by field index: `awk -F'\t' -v id="$id" '$2==id {print $3; exit}'` matches the id column and takes the one after it, so a change in the --porcelain field ORDER cannot silently hand the probe a different field. The probe resolves the id through the trddgrep CLI, which is a DIFFERENT code path from the doctor's cross-zone byId map — it is close, not identical, and where they differ the doctor wins (the rule above).
 - HOW A READER LEARNS THE TWO INSTRUMENTS DISAGREE: nothing in the corpus compares them (the doctor never executes the probe, by design — frontmatter is git-tracked and agent-writable, so a linter that spawns it would be arbitrary code execution for every caller of a PUBLIC repo). The procedure is therefore manual: run the probe; if it says ALL-SHIPPED while the card is still blocked, the DOCTOR WINS and the card stays blocked — investigate the doctor\'s own resolution (its byId map over the parsed corpus) rather than trusting the probe. If the probe says PROBE-UNAVAILABLE, no verdict exists at all.
 - THE DETECTOR WIRING IS VERIFIED, not assumed (2026-10-20, read in the janitor plugin's scripts/detectors/trdd-drift.py): the drift detector reads `unblock-when:` on a blocked card and, even when ALL its predicates hold, it HOLDS the card unless every id in `blocked-by:` has actually SHIPPED (is_done_column — failed/refused/cancelled/superseded are terminal but NOT done, and an unresolvable id holds too). So the card cannot auto-restore on the wrong condition, and the two gates are ANDed rather than raced. A `decision:` predicate never auto-clears on its own, so the owner's ruling is always a human action.
+- MACHINE-LEVEL LIMIT, recorded rather than papered over: `blocker-holds-if: not-match:^ALL-SHIPPED$` cannot distinguish PROBE-UNAVAILABLE from NOT-ALL-SHIPPED — neither string matches the pattern, so BOTH read as "the block holds" to the predicate. The card's prose tells a reader which case they are looking at, but the MACHINE does not. This is the doctor's linter contract (the rule evaluates the predicate, and by design never runs the probe), not a defect in this card's probe — so fixing it is a SEPARATE, LARGER change to the doctor's contract and belongs in its own card, not in this one.

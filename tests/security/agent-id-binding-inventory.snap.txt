@@ -5,7 +5,7 @@ headless | DELETE /^\/api\/agents\/([^/]+)\/messages\/([^/]+)$/ | path | authent
 headless | DELETE /^\/api\/agents\/([^/]+)\/metadata$/ | path | authenticateAgent | buildAuthContext( | bound by buildAuthContext(
 headless | DELETE /^\/api\/agents\/([^/]+)\/portfolio$/ | path | none | delegateNextRoute( | bound by delegateNextRoute(
 headless | DELETE /^\/api\/agents\/([^/]+)\/repos$/ | path | authenticateAgent | buildAuthContext( | bound by buildAuthContext(
-headless | DELETE /^\/api\/agents\/([^/]+)\/session$/ | path | authenticateAgent | buildAuthContext( | bound by buildAuthContext(
+headless | DELETE /^\/api\/agents\/([^/]+)\/session$/ | path | authenticateAgent | delegateNextRoute( | bound by delegateNextRoute(
 headless | DELETE /^\/api\/agents\/([^/]+)\/skills$/ | path | authenticateAgent | authorize( | bound by authorize(
 headless | DELETE /^\/api\/messages$/ | request | authenticateAgent | buildAuthContext( | bound by buildAuthContext(
 headless | DELETE /^\/api\/sessions\/([^/]+)$/ | path | authenticateAgent | buildAuthContext( | bound by buildAuthContext(

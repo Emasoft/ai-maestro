@@ -4,7 +4,7 @@ title: Headless deleteAgent on the session route skips the DeleteAgent pipeline 
 column: blocked
 status: tasked
 created: 2026-10-17T16:14:26+0200
-updated: 2026-10-20T01:41:15+0200
+updated: 2026-10-20T01:44:09+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -20,9 +20,9 @@ approval-datetime: 2026-10-17T16:14:26+0200
 implementation-commits: [9d3c4aff1, 0756dec87]
 blocked-by: [TRDD-OCVO05B4]
 pre-block-column: testing
-blocker-probe: sh -c 'set=$(node --import tsx -e "import(\"./lib/trdd-vocabulary.ts\").then(m => console.log([...m.default.SHIPPED].join(\"|\")))" 2>/dev/null); if [ -z "$set" ]; then echo "PROBE-UNAVAILABLE"; exit 1; fi; for id in OCVO05B4; do row=$(trddgrep show "$id" --porcelain 2>/dev/null | head -1); if [ -z "$row" ]; then echo "$id NOT-FOUND"; continue; fi; c=$(printf "%s" "$row" | cut -f3); echo "$id $c"; done | grep -qviE "($set)$" && echo NOT-ALL-SHIPPED || echo ALL-SHIPPED'
+blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo "PROBE-UNAVAILABLE"; exit 1; fi; set=$(cd "$root" && node --import tsx -e "import(\"./lib/trdd-vocabulary.ts\").then(m => console.log([...m.default.SHIPPED].join(\"|\")))" 2>/dev/null); if [ -z "$set" ]; then echo "PROBE-UNAVAILABLE"; exit 1; fi; for id in OCVO05B4; do row=$(cd "$root" && trddgrep show "$id" --porcelain 2>/dev/null | head -1); if [ -z "$row" ]; then echo "$id NOT-FOUND"; continue; fi; c=$(printf "%s" "$row" | awk -F"\t" -v id="$id" "\$2==id {print \$3; exit}"); echo "$id $c"; done | grep -qviE "($set)$" && echo NOT-ALL-SHIPPED || echo ALL-SHIPPED'
 blocker-holds-if: not-match:^ALL-SHIPPED$
-unblock-when: [decision:owner-ruling-on-the-irreversible-headless-folder-delete]
+unblock-when: [decision:owner-ruling-on-the-irreversible-headless-folder-delete-and-the-kill-flag-loss]
 ---
 
 # Headless deleteAgent on the session route skips the DeleteAgent pipeline (API2-CRIT-02)
@@ -66,3 +66,7 @@ Found while measuring TRDD-FUAK2C18 (report reports/trdd-fuak2c18/20261017_16122
 - The probe resolves the card through `trddgrep show <id> --porcelain`, the same cross-zone resolution the doctor uses, NOT a `find … | head -1` over the corpus: `head -1` returns the first match in filesystem order, so a second file matching the same id in another zone would make the probe report on a card that is not the blocker.
 - NOT-FOUND and NOT-SHIPPED both read as NOT-ALL-SHIPPED (fail-safe: a missing or renamed card keeps the block). The probe prints `<id> NOT-FOUND` on stdout in the not-found case, so a reader can tell the two apart by reading the line, not just the verdict. The doctor tells them apart as well, reporting BLOCKER-UNRESOLVED for an id that resolves to no card.
 - WHAT GOVERNS THE CARD'S MOVE — three conditions, and all three must hold: (1) OCVO05B4 reaches a SHIPPED column (the doctor's BLOCKER-RELEASED fires); (2) the owner's ruling on the irreversible folder delete is recorded verbatim on this card (the unticked acceptance box above); (3) the `unblock-when:` decision predicate is satisfied. The `decision:` predicate never auto-clears, so condition 3 is a human action, and it is the janitor's trdd-drift detector that reads it, not the doctor.
+- PROBE PRECONDITIONS, stated because a probe that cannot run and a probe that says "still blocked" produce the SAME verdict under `blocker-holds-if: not-match:^ALL-SHIPPED$`: the probe must be run INSIDE the repository (it locates the root with `git rev-parse --show-toplevel`, so any subdirectory works, but a directory outside the repo yields PROBE-UNAVAILABLE), it needs the project toolchain (`node --import tsx` and the repo's node_modules), and it depends on `lib/trdd-vocabulary.ts` exporting SHIPPED on its DEFAULT export (a named import yields undefined, and the probe would then print PROBE-UNAVAILABLE). PROBE-UNAVAILABLE IS NOT AN ANSWER — it means the probe could not run, and the environment must be fixed before the verdict is read. Run from inside the repo and check the stdout line, not only the exit code.
+- The probe reads the column by NAME, not by field index: `awk -F'\t' -v id="$id" '$2==id {print $3; exit}'` matches the id column and takes the one after it, so a change in the --porcelain field ORDER cannot silently hand the probe a different field. The probe resolves the id through the trddgrep CLI, which is a DIFFERENT code path from the doctor's cross-zone byId map — it is close, not identical, and where they differ the doctor wins (the rule above).
+- HOW A READER LEARNS THE TWO INSTRUMENTS DISAGREE: nothing in the corpus compares them (the doctor never executes the probe, by design — frontmatter is git-tracked and agent-writable, so a linter that spawns it would be arbitrary code execution for every caller of a PUBLIC repo). The procedure is therefore manual: run the probe; if it says ALL-SHIPPED while the card is still blocked, the DOCTOR WINS and the card stays blocked — investigate the doctor\'s own resolution (its byId map over the parsed corpus) rather than trusting the probe. If the probe says PROBE-UNAVAILABLE, no verdict exists at all.
+- THE DETECTOR WIRING IS VERIFIED, not assumed (2026-10-20, read in the janitor plugin's scripts/detectors/trdd-drift.py): the drift detector reads `unblock-when:` on a blocked card and, even when ALL its predicates hold, it HOLDS the card unless every id in `blocked-by:` has actually SHIPPED (is_done_column — failed/refused/cancelled/superseded are terminal but NOT done, and an unresolvable id holds too). So the card cannot auto-restore on the wrong condition, and the two gates are ANDed rather than raced. A `decision:` predicate never auto-clears on its own, so the owner's ruling is always a human action.

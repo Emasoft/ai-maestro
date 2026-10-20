@@ -841,6 +841,8 @@ export async function createSession(params: CreateSessionParams): Promise<Servic
       agentId: resolvedAuthContext.agentId,
       governanceTitle: resolvedAuthContext.governanceTitle,
       teamId: resolvedAuthContext.teamId,
+      userId: resolvedAuthContext.userId,
+      userTitle: resolvedAuthContext.userTitle,
     }
     const authz = authorize(authResult, 'create-session', agentId)
     if (!authz.allowed) {
@@ -1269,7 +1271,7 @@ export async function deleteSession(sessionName: string, authContext: import('@/
     }
     const { authorize } = await import('@/lib/authorization')
     const authz = authorize(
-      { agentId: authContext.agentId, governanceTitle: authContext.governanceTitle, teamId: authContext.teamId },
+      { agentId: authContext.agentId, governanceTitle: authContext.governanceTitle, teamId: authContext.teamId, userId: authContext.userId, userTitle: authContext.userTitle },
       'delete-session',
       agent.id,
     )
@@ -1388,6 +1390,8 @@ export async function sendCommand(
       agentId: authContext.agentId,
       governanceTitle: authContext.governanceTitle,
       teamId: authContext.teamId,
+      userId: authContext.userId,
+      userTitle: authContext.userTitle,
     }
     const authz = authorize(authResult, 'send-command', targetAgent.id)
     if (!authz.allowed) {
@@ -1486,6 +1490,8 @@ export async function interruptSession(
       agentId: authContext.agentId,
       governanceTitle: authContext.governanceTitle,
       teamId: authContext.teamId,
+      userId: authContext.userId,
+      userTitle: authContext.userTitle,
     }
     const authz = authorize(authResult, 'send-command', targetAgent.id)
     if (!authz.allowed) {

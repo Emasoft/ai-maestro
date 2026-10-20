@@ -1081,6 +1081,8 @@ export async function registerAgent(body: RegisterAgentParams): Promise<ServiceR
         agentId: body.authContext.agentId,
         governanceTitle: body.authContext.governanceTitle,
         teamId: body.authContext.teamId,
+        userId: body.authContext.userId,
+        userTitle: body.authContext.userTitle,
       }
       const authz = authorize(authResult, 'register-agent')
       if (!authz.allowed) {
@@ -1511,6 +1513,8 @@ export async function linkAgentSession(agentId: string, params: LinkSessionParam
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
         teamId: authContext.teamId,
+        userId: authContext.userId,
+        userTitle: authContext.userTitle,
       }
       const authz = authorize(authResult, 'link-session', agentId)
       if (!authz.allowed) {
@@ -1587,6 +1591,8 @@ export async function sendAgentSessionCommand(
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
         teamId: authContext.teamId,
+        userId: authContext.userId,
+        userTitle: authContext.userTitle,
       }
       const authz = authorize(authResult, authAction, agentId)
       if (!authz.allowed) {
@@ -1890,12 +1896,14 @@ export async function unlinkOrDeleteAgentSession(
     }
     if (!authContext.isSystemOwner) {
       const { authorize } = await import('@/lib/authorization')
+      const action = shouldDeleteAgent ? 'delete-agent' : 'delete-session'
       const authResult: import('@/lib/agent-auth').AgentAuthResult = {
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
         teamId: authContext.teamId,
+        userId: authContext.userId,
+        userTitle: authContext.userTitle,
       }
-      const action = shouldDeleteAgent ? 'delete-agent' : 'delete-session'
       const authz = authorize(authResult, action, agentId)
       if (!authz.allowed) {
         return { error: authz.reason || 'Not authorized to unlink or delete this agent session', status: 403 }
@@ -2172,6 +2180,8 @@ export async function wakeAgent(agentId: string, params: WakeAgentParams): Promi
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
         teamId: authContext.teamId,
+        userId: authContext.userId,
+        userTitle: authContext.userTitle,
       }
       const authz = authorize(authResult, 'wake-agent', agentId)
       if (!authz.allowed) {
@@ -2654,6 +2664,8 @@ export async function hibernateAgent(agentId: string, params: HibernateAgentPara
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
         teamId: authContext.teamId,
+        userId: authContext.userId,
+        userTitle: authContext.userTitle,
       }
       const authz = authorize(authResult, 'hibernate-agent', agentId)
       if (!authz.allowed) {

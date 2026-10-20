@@ -1,5 +1,5 @@
 /**
- * TRDD-1XK1DGKH — the model-ON non-owner USER is allowed to unlink a session in BOTH modes.
+ * TRDD-1XK1DGKH — the model-ON non-owner USER is REFUSED session unlink in BOTH modes.
  *
  * This file exists to make the refutation of TRDD-FUAK2C18's review Finding 1 AUDITABLE.
  * That refutation was made with a throwaway probe that was deliberately not committed, so no
@@ -15,18 +15,17 @@
  * differs (model-ON, one member seeded, no team, no sudo), so a future merge of the two files
  * would silently change what the parity matrix measures. Keep them separate.
  *
- * WHY THIS IS NOT A REGRESSION TEST FOR A FIX: the behaviour it pins is a DEFECT, and the
- * defect is filed as TRDD-1XK1DGKH. When that card is fixed, this file's expectations change
- * and it must be updated in the same change. Until then it pins the CURRENT state, which is
- * what the refutation rests on. The card's `## Verification` states
- * the acceptance criterion for this file — it is a POINTER, not a copy: the criterion is
- * recorded once, in the card, and this comment does not restate it, so a reworded card cannot
- * leave a stale copy behind here.
- * The mechanism: the service's Gate 0 (services/agents-core-service.ts:1891-1897) rebuilds the
+ * WHAT THIS FILE PINS NOW (post-fix): the defect was that the service's Gate 0 rebuilt the
  * identity it hands authorize() from only {agentId, governanceTitle, teamId}, dropping the
  * userId that authorize()'s model-ON branch needs in order to refuse a non-owner user
- * (lib/authorization.ts:379). Control then reaches lib/authorization.ts:386 —
- * `if (!auth.agentId) return { allowed: true }` — and a user has no agentId.
+ * (lib/authorization.ts:378). Control then reached lib/authorization.ts:386 —
+ * `if (!auth.agentId) return { allowed: true }` — and a user has no agentId, so the caller was
+ * GRANTED. The fix carries userId/userTitle into that identity, so the model-ON branch fires and
+ * refuses. These expectations were INVERTED in the same change as the fix; before it they
+ * asserted 200-and-unlink, which the card's Verification section predicted would have to happen.
+ * The card records the criterion for this file — it is a POINTER, not a copy: the criterion is
+ * recorded once, in the card, and this comment does not restate it, so a reworded card cannot
+ * leave a stale copy behind here.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
@@ -113,16 +112,19 @@ beforeEach(() => {
   m.agents.set(MEMBER_ID, { id: MEMBER_ID, name: 'usergate-member', label: 'member', program: 'claude', governanceTitle: 'member', sessions: [] })
   m.teams = []
 })
-describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink in BOTH modes', () => {
-  it('full mode allows it (the service drops the userId authorize() needs to refuse them) [TRDD-1XK1DGKH]', async () => {
+describe('TRDD-1XK1DGKH — a signed-in non-owner user is REFUSED session unlink in BOTH modes', () => {
+  it('full mode REFUSES it — the service now carries the userId authorize() needs to refuse them [TRDD-1XK1DGKH]', async () => {
+    // TRDD-1XK1DGKH FIXED: the service now carries userId/userTitle into the identity it hands
+    // authorize(), so the model-ON branch (lib/authorization.ts:378, keyed on the PRESENCE of
+    // userId) fires and refuses the non-owner user. The unlink NEVER HAPPENS.
     const f = await runFull()
-    expect({ status: f.status, calls: [...m.calls] }).toEqual({ status: 200, calls: [`unlinkSession:${MEMBER_ID}`] })
+    expect({ status: f.status, calls: [...m.calls] }).toEqual({ status: 403, calls: [] })
   })
 
-  it('headless allows it too — the two modes AGREE, so the deferral is not what permits this [TRDD-1XK1DGKH]', async () => {
+  it('headless REFUSES it too — the two modes still AGREE, and now they agree on REFUSAL [TRDD-1XK1DGKH]', async () => {
     m.calls.length = 0
     const h = await runHeadless()
-    expect({ status: h.status, calls: [...m.calls] }).toEqual({ status: 200, calls: [`unlinkSession:${MEMBER_ID}`] })
+    expect({ status: h.status, calls: [...m.calls] }).toEqual({ status: 403, calls: [] })
   })
 
   it('the headless central gate WOULD have refused this caller before the deferral (the deferral removed that refusal, not a permission) [TRDD-1XK1DGKH]', async () => {
@@ -150,4 +152,4 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink
     expect(denied!.body.error).toBe('aid_title_forbidden')
   })
 })
-
+  })

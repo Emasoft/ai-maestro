@@ -127,7 +127,7 @@ change, or it will fail for the right reason and be read as a regression.
 A fix that touches only :1899 must NOT be accepted: the neuter above showed that patching
 one of the six identical literals can leave the tested site untouched while the test stays
 green. The fix must be verified per call site, by the action each one authorizes.
-The user-authz file's resolution assertion is a FIXTURE-INTEGRITY check: 'this id still exists in CALLERS'. Its success path is tautological by construction (the caller is derived by CALLERS.find(c => c.who.agentId === r.expectedId)), so it can only fail with UNRESOLVED, for one named id, and the compared strings carry that id — the misattributed-id problem of the earlier positional form is gone. TWO LIMITS, recorded so the check is not read as more than it is: (a) it cannot detect a DUPLICATE id in CALLERS (find returns the first match, so a second entry with the same id is invisible) — negligible at 7 callers, but a real coverage delta; (b) it deliberately does NOT cover a caller whose id survived but whose title or team changed — that drift is caught by the per-caller MESSAGE assertion instead, which is the clean division of labour between the two.
+
 
 ## Estimated risk
 

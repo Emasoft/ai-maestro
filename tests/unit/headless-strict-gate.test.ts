@@ -139,29 +139,45 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
      * (`tables.deferToHandler.has(key)`). Removing one route's entry must not disturb the
      * others.
      *
-     * WHY IT LIVES HERE — PLACEMENT, and only placement. A guard over a test's own
-     * construction belongs next to the module whose behaviour it constrains, so it lives
-     * here, where the gate is the SUBJECT and the INJECTED set is the thing under test.
-     * Be clear about what the move DID and DID NOT change: the guard's question set is still
-     * derived from the set it builds (a filter that dropped a second route's entry would
-     * remove that route from the question) — that property RELOCATED with the code, it did
-     * not go away. The set's MEMBERSHIP is pinned by a DIFFERENT, pre-existing test in this
-     * file ("pins the exact defer set and that every member has an agent rule"); this guard
-     * covers the injected set's per-route BEHAVIOUR. It is not a cure for a defect in the
-     * old home's question set.
+     * WHY IT LIVES HERE — PLACEMENT. A guard over a test's own construction belongs next to
+     * the module whose behaviour it constrains, so it lives here, where the gate is the
+     * SUBJECT. Be clear about what the move DID and DID NOT change: the guard's question set
+     * is still derived from the set it builds (a filter that dropped a second route's entry
+     * would remove that route from the question) — that property RELOCATED with the code, it
+     * did not go away. The set's MEMBERSHIP is pinned by a DIFFERENT, pre-existing test in
+     * this file ("pins the exact defer set and that every member has an agent rule").
      *
-     * WHAT THE OLD HOME ACTUALLY DID, because it is not what it was said to do. The removed
-     * parity assertion asked the GATE about each route in the filter's output, so it DID
-     * catch a gate that honoured only one route (measured: the parity file goes red 9 times
-     * under that neuter). It was not blind. The old home's real defect was that its
-     * QUESTION SET was the filter's own output.
+     * WHAT THE OLD HOME ASKED, because the record must not call it a defect that was fixed.
+     * The old home was SOUND for the question it asked: "with THIS route's defer entry
+     * removed, are the OTHER routes still deferred?" Its question set was necessarily the
+     * filter's own output, and it DID catch a gate that honoured only one route — it was one
+     * of the 9 parity-file reds under the neuter, not the source of the 9. Nothing about it
+     * was fixed by the move; the move widened the QUESTION (below) and put the guard next
+     * to the module it constrains.
      *
-     * WHAT THE PARITY MATRIX ALREADY COVERS, so nobody prunes it on this guard's account:
-     * the parity matrix drives the REAL router with the REAL defer set across 20 strict
-     * routes, so it independently DETECTS the same regression end-to-end (measured 2026-10-20:
-     * 9 reds in the parity file, 6 of them in the matrix block). It never injects a modified
-     * set, so it cannot exercise a set with one entry removed — that is this guard's
-     * contribution, and it does NOT replace the parity matrix's per-route coverage.
+     * WHAT IS ACTUALLY NEW HERE, stated as three concrete facts rather than a slogan:
+     *   (i) the old home removed EXACTLY ONE route's entry (the session route); this guard
+     *       removes ANY of the four, so a gate that special-cased the other three would
+     *       have passed the old assertion and fails this one;
+     *   (ii) the tightened shape and message assertions below — the old home asserted only
+     *       "not null", which a registry drift (a 500) satisfies;
+     *   (iii) the premise loop, which pins the guard's own precondition.
+     * The old home DID exercise an injected set (it built one and asked the gate about the
+     * remaining routes), so "the injected-set behaviour" is NOT the new contribution, and
+     * this guard does NOT replace the parity matrix's per-route coverage: the parity matrix
+     * drives the REAL router with the REAL defer set across 20 strict routes, so it
+     * independently DETECTS the same regression end-to-end (measured 2026-10-20: 9 reds in
+     * the parity file, 6 of them in the matrix block).
+     *
+     * THE NEUTER THAT WAS MEASURED (2026-10-20): lib/headless-strict-gate.ts's defer lookup
+     * was changed to honour only the FIRST element of the INJECTED set —
+     *   `if ([...tables.deferToHandler][0] === key && tables.ruleKeys.has(key)) return null`
+     * (a hard-coded-key mutant is a DIFFERENT mutant and is caught by a different
+     * assertion). Then every other route stops deferring and this test goes red AMONG
+     * others: 12 tests red in total, 9 of them in the parity file. A SECOND neuter, which
+     * rewrites the decision's message to the no-identity text, is what measures the FIRST
+     * half of the loop below (the first neuter never exercises it — the removed route is
+     * never the injected set's first element).
      */
       // THE PREMISE, asserted rather than assumed. This guard reads a MEMBER's verdict on
       // each deferred route, which is only a meaningful observation if every deferred route
@@ -174,8 +190,9 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
       // message does not.
       for (const p of [...HEADLESS_DEFER_TO_HANDLER]) {
         const [pm, pt] = p.split(' ')
+        const premiseVerdict = call(MEMBER, pm, pt, { t: tables({ deferToHandler: new Set() }) })
         expect(
-          call(MEMBER, pm, pt, { t: tables({ deferToHandler: new Set() }) }),
+          premiseVerdict?.status,
           `${p}: the guard's premise — every deferred route is STRICT and REFUSED for a MEMBER ` +
           `when it is not deferred. The observed verdict is printed beside this message. Two ` +
           `ways it can fail: the route is no longer STRICT (the gate does not judge it at all ` +
@@ -183,7 +200,16 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
           `MEMBER (judged and permitted). Either way this route's defer entry is not doing ` +
           `what the guard reads, so re-check the premise before reading a later failure as a ` +
           `gate regression.`,
-        ).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
+        ).toBe(403)
+        // The no-identity refusal carries the SAME error code as a title refusal
+        // (lib/headless-strict-gate.ts:154), so the code alone would let it satisfy this
+        // premise. Unreachable with a MEMBER auth — it always has an identity — but the
+        // premise claims more than the check behind it unless the text is excluded.
+        expect(
+          premiseVerdict?.body.message,
+          `${p}: the premise is a TITLE refusal for a MEMBER, not the no-identity refusal ` +
+          `(which shares the error code and would satisfy the status check on its own)`,
+        ).not.toBe('No verified identity for a strict operation.')
       }
     for (const otherKey of [...HEADLESS_DEFER_TO_HANDLER]) {
       const [method, template] = otherKey.split(' ')
@@ -199,20 +225,26 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
       // So asserting the code alone cannot distinguish "the gate DECIDED this route" from
       // "the gate never got an identity". A third return — the 500 'strict_routes_drift'
       // from ensureChecked() — is a table fault, not a decision. Asserting the STATUS (403,
-      // not 500) and the MESSAGE (the caller's own title text, not the no-identity text)
-      // excludes all three in one step. The exact per-route message is NOT pinned here:
-      // it is the per-title refusal that matters, and pinning all four texts would make a
-      // reword in lib/authorization.ts look like a deferral regression.
+      // not 500) and excluding the no-identity MESSAGE excludes all three in one step.
+      //
+      // WHAT IS AND IS NOT PINNED, so the message does not overstate the check: the
+      // assertion proves the refusal is SOME title refusal for a MEMBER — a non-empty
+      // message that is not the no-identity text. It does NOT prove the message is the
+      // CALLER'S own refusal: a refusal produced for a different title would pass. The
+      // exact per-route text is deliberately not pinned here — that is the per-title
+      // refusal's business (and the parity file pins it per caller), and pinning all four
+      // here would make a reword in lib/authorization.ts look like a deferral regression.
       const decided = call(MEMBER, method, template, { t: oneRemoved })
       expect(
         decided?.status,
         `${otherKey}: removing its defer entry must make the gate REFUSE this route for a MEMBER ` +
-        `(403, with a title refusal). The observed verdict is printed beside this message. ` +
-        `The real causes of a failure here are: the refusal's SHAPE changed (a 500 ` +
-        `'strict_routes_drift' is a table fault, not a decision; a 403 with the message ` +
-        `'No verified identity for a strict operation.' means the gate never reached ` +
-        `decide()), or the route is no longer STRICT (the gate does not judge it and ` +
-        `returns null).`,
+        `(403). The observed verdict is printed beside this message. The real causes of a ` +
+        `failure here are: the refusal's SHAPE changed (a 500 'strict_routes_drift' is a table ` +
+        `fault, not a decision; a 403 whose message is 'No verified identity for a strict ` +
+        `operation.' means the gate never reached decide()), the route is no longer STRICT ` +
+        `(the gate does not judge it and returns null), or the route is now ALLOWED for a ` +
+        `MEMBER (judged and permitted) — the last one would have been caught by the premise ` +
+        `loop above, which runs first.`,
       ).toBe(403)
       expect(
         decided?.body.message,
@@ -221,8 +253,8 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
       ).not.toBe('No verified identity for a strict operation.')
       expect(
         decided?.body.message,
-        `${otherKey}: a decision on this route carries the caller's own title refusal as its ` +
-        `message, so an empty message means the gate did not decide it`,
+        `${otherKey}: a decision on this route carries SOME title refusal as its message, so an ` +
+        `empty message means the gate did not decide it`,
       ).toBeTruthy()
       // and every OTHER route must still defer. The null is attributable to the deferral
       // only IN COMBINATION with the assertion above: a route ALLOWED for a MEMBER, and a

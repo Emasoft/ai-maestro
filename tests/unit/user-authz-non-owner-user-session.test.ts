@@ -16,10 +16,9 @@
  * would silently change what the parity matrix measures. Keep them separate.
  *
  * WHY THIS IS NOT A REGRESSION TEST FOR A FIX: the behaviour it pins is a DEFECT, and the
- * defect is filed as TRDD-1XK1DGKH. When that card is fixed, this file's expectations INVERT
- * (both modes become 403) and it must be updated in the same change. Until then it pins the
- *
- * CURRENT state, which is what the refutation rests on. The card's `## Verification` states
+ * defect is filed as TRDD-1XK1DGKH. When that card is fixed, this file's expectations change
+ * and it must be updated in the same change. Until then it pins the CURRENT state, which is
+ * what the refutation rests on. The card's `## Verification` states
  * the acceptance criterion for this file — it is a POINTER, not a copy: the criterion is
  * recorded once, in the card, and this comment does not restate it, so a reworded card cannot
  * leave a stale copy behind here.
@@ -137,28 +136,13 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink
     // and the gate's own `tables` parameter is the sanctioned seam (see
     // tests/unit/headless-strict-gate.test.ts). ONLY THIS ROUTE'S ENTRY IS REMOVED — the other
     // entries stay, so the test exercises "this route's deferral is what removed the refusal"
-    // and not "the gate has no deferrals at all".
+    // and not "the gate has no deferrals at all". The PER-ROUTE semantics of the deferral —
+    // that removing one route's entry leaves the others deferred — are the GATE's own
+    // invariant and are pinned in tests/unit/headless-strict-gate.test.ts, where the gate is
+    // the subject rather than a collaborator.
     const noDefer = {
       ...gate.REAL_HEADLESS_STRICT_TABLES,
       deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
-    }
-    // The filter removed THIS ROUTE's entry and nothing else. A COUNT cannot show that (a Set
-    // holds distinct values, so `size - size` is 1 whenever `key` is in the set — which the
-    // `has(key)` assertion above already pins), and a MEMBERSHIP check cannot either: it
-    // would compare the filter's own output against a set built FROM that same output, which
-    // is true by construction whatever the filter does.
-    // What CAN fail is the removal being too BROAD, and that is a BEHAVIOURAL question: with
-    // this route's entry gone, the gate must still DEFER for every OTHER deferred route. The
-    // check below asks the gate about a different route, so a filter that dropped a second
-    // route's entry turns it red.
-    for (const otherKey of [...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)) {
-      expect(
-        gate.headlessStrictDecision(
-          { auth: NON_OWNER_USER as any, method: otherKey.split(' ')[0], template: otherKey.split(' ')[1], rawPathname: `/x${otherKey.split(' ')[1]}`, delegated: false },
-          noDefer,
-        ),
-        `removing this route defer entry must leave ${otherKey} deferred`,
-      ).toBeNull()
     }
     const denied = gate.headlessStrictDecision(input, noDefer)
     expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()

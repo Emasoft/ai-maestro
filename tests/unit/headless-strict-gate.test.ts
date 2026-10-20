@@ -133,6 +133,43 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
     const noDefer = tables({ deferToHandler: new Set() })
     expect(call(COS, 'PUT', '/api/teams/[id]/orchestrator', { t: noDefer })).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
   })
+  it('removing ONE route defer entry leaves every OTHER route deferred (the deferral is per-route)', () => {
+    /**
+     * The deferral is PER-ROUTE, and the gate's own lookup is keyed by the route
+     * (`tables.deferToHandler.has(key)`). Removing one route's entry must not disturb the
+     * others. This is asserted HERE, where the GATE is the subject — the parity file can only
+     * see the gate as a collaborator, and a check there compares the injected set against
+     * itself (the set IS the filter's output), so it cannot detect a regression in the gate's
+     * handling of other routes.
+     *
+     * THE NEUTER THAT PROVES IT: mutate lib/headless-strict-gate.ts's defer lookup so it
+     * honours only ONE route — e.g. replace
+     *   `if (tables.deferToHandler.has(key) && tables.ruleKeys.has(key)) return null`
+     * with a variant that returns null only for a single hard-coded key. Then every other
+     * route stops deferring and THIS test goes red, while the parity file's own assertions
+     * stay green (they never ask the gate about a second route). That asymmetry is the proof:
+     * the guard is the only one that exercises the gate's per-route deferral semantics.
+     */
+    for (const otherKey of [...HEADLESS_DEFER_TO_HANDLER]) {
+      const [method, template] = otherKey.split(' ')
+      const oneRemoved = tables({
+        deferToHandler: new Set([...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)),
+      })
+      // the removed route must now be DECIDED by the gate, not deferred
+      expect(
+        call(MEMBER, method, template, { t: oneRemoved }),
+        `${otherKey}: removing its defer entry must make the gate decide it`,
+      ).not.toBeNull()
+      // and every OTHER route must still defer
+      for (const stillKey of [...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)) {
+        const [m2, t2] = stillKey.split(' ')
+        expect(
+          call(MEMBER, m2, t2, { t: oneRemoved }),
+          `${otherKey}: removing its defer entry must leave ${stillKey} deferred`,
+        ).toBeNull()
+      }
+    }
+  })
   it('a deferred key WITHOUT an agent rule is not honoured: it falls through to the fail-closed 403', () => {
     /** A defer entry must not become a hole for a route the table never declared */
     const key = 'POST /api/synthetic/[id]/deferred-no-rule'

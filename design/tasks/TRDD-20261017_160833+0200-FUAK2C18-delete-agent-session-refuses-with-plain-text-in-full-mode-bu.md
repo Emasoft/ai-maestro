@@ -4,7 +4,7 @@ title: DELETE agent session refuses with plain text in full mode but an error co
 column: testing
 status: tasked
 created: 2026-10-17T16:08:33+0200
-updated: 2026-10-20T06:02:37+0200
+updated: 2026-10-20T08:27:24+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -97,19 +97,36 @@ Line numbers as of 2026-10-20; the ANCHOR is the branch, not the line. Their ref
 differs per caller: it is that per-caller reason, NOT the shared error code, that makes the
 envelope observable; only the message identifies the branch, so the envelope test pins each
 caller's own reason.
-WHY EACH CALLER REACHES THAT BRANCH — the durable anchor, unlike the line numbers: the
-other-team COS is refused because the target is in ANOTHER team (the own-team COS rule),
-the AUTONOMOUS caller is refused because the all-other-titles tail denies every title
-with no dedicated rule, and the MEMBER is refused because the target IS ITSELF (the
-self-target rule). Those reasons are properties of the CALLERS, not of line numbers, so
-they survive the file being edited. The test's per-caller literals pin the resulting
-message for each, so rewiring a caller to a different branch turns the envelope test red
-on the message — the signal that the BRANCH changed, not that a reason string was reworded.
+WHY EACH CALLER REACHES THAT BRANCH — the durable anchor, unlike the line numbers. Each reason
+below is a CHECKABLE CONDITION on the fixture, not a prose claim: the test's per-caller literal is
+the RUNTIME message produced when that condition holds, so a fixture that stops satisfying the
+condition produces a different message and the envelope test goes red.
+  - the other-team COS (`expectedId: OTHER_COS_ID`, `governanceTitle: chief-of-staff`, `teamId:
+    OTHER_TEAM`): the target `MEMBER_ID` is in TEAM, not OTHER_TEAM, so `cosSupervision` is not
+    'ok' and the own-team COS rule refuses — message "Chief-of-Staff can only delete-session agents
+    in their own team" (lib/authorization.ts:977).
+  - the AUTONOMOUS caller (`expectedId: AUTO_ID`, `governanceTitle: autonomous`, no teamId): no
+    branch above the tail grants 'autonomous', so the all-other-titles tail refuses — message
+    "autonomous cannot delete-session other agents" (lib/authorization.ts:985).
+  - the MEMBER (`expectedId: MEMBER_ID`, `governanceTitle: member`): the target IS the caller, so
+    the self-target rule refuses before the tail is reached — message "No agent can modify itself
+    via the AI Maestro API" (lib/authorization.ts:895).
+The conditions are properties of the CALLERS, not of line numbers, so they survive the file being
+edited. The test's per-caller literals pin the resulting message for each, so rewiring a caller to
+a different branch turns the envelope test red on the message — the signal that the BRANCH changed,
+not that a reason string was reworded.
 
 
 
 
-signal that the BRANCH changed, not that a reason string was reworded.
+
+
+
+
+
+
+
+
 
 
 
@@ -148,3 +165,54 @@ all three now.
 ## Verification — the implementation (commit f9113727, 2026-10-20)
 
 The headless-side fix the measurement pointed to: `DELETE /api/agents/[id]/session` added to `HEADLESS_DEFER_TO_HANDLER` in `lib/headless-strict-gate.ts:61`, with the cited WHY in the constant's doc comment (:44-53). The three parity rows for this route (COS of another team, AUTONOMOUS, MEMBER(self)) are gone from `UNEXPECTED_CATEGORY_DIVERGENCES`; the count pin drops from 7 to 4. The `?deleteAgent=true` branch's DELEGATION is untouched — it delegates to the full-mode route and is a different code path. (The gate's refusal previously sat IN FRONT of that delegation, so the headless refusal's PRODUCER changed even though the outcome did not; the delegation itself is unchanged.) NEUTER RUN, MEASURED: removing the defer key (the single set entry at lib/headless-strict-gate.ts:61) reddens EXACTLY 3 tests — the parity assertion `both modes categorise a shared refusal the same way (code vs pinned message)`, the defer-set pin `pins the exact defer set and that every member has an agent rule`, and the coverage pin `pins the strict routes served headless that the CENTRAL GATE judges`. The red is on the CATEGORISATION — on the two modes disagreeing about the refusal's SHAPE — not on an unrelated precondition. Restored: 215/215 green in those 3 files. A FIRST NEUTER ATTEMPT REDDENED NOTHING, and the reason is worth recording: the deletion targeted a DOC-COMMENT line (the WHY bullet at :44) rather than the set entry, because the bullet was the more findable occurrence of the route string. The parity test correctly stayed green — a neuter that changes nothing proves nothing, and the false negative was caught only by re-reading the file after the edit rather than trusting the green. `npx tsc --noEmit` exits 0. The 4 affected test files pass (236 tests). THE FULL SUITE IS UNCHANGED BY THIS FIX: 12 test files / 88 tests fail both BEFORE and AFTER the change — measured by stashing the diff and re-running the same 12 files (identical counts: 12 failed, 88 failed, 240 passed). Every one of them is pre-existing; none is caused by this card. That gap is closed by the review round recorded above.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Verification — the fifth review's structural move (2026-10-20)
+The fifth adversarial REVIEW fork did not find a new defect in the assertions; it found that the
+assertions were in the WRONG PLACE, and that a sixth round of prose would not fix that. Its
+recommendation was to move each assertion to where its subject lives, so the parity file carries
+the parity contract and each module's own test file carries that module's own invariants. Applied:
+  - the PER-ROUTE deferral semantics (removing one route's defer entry leaves every OTHER route
+    deferred) moved OUT of the two parity files and INTO tests/unit/headless-strict-gate.test.ts,
+    as `removing ONE route defer entry leaves every OTHER route deferred (the deferral is
+    per-route)`. The gate is the SUBJECT there, not a collaborator. The previous home asserted
+    `X ⊆ new Set(X)` — a tautology over the test's own construction, and its neuter mutated the
+    TEST's filter rather than production code, so it proved nothing about the gate.
+  - the resolution assertion's EXPECTED side moved from a second authored list
+    (`EXPECTED_REFUSED_IDS`) onto each `REFUSED_CALLERS` entry as its own `expectedId` field. Two
+    parallel lists can be reordered independently, and a reordering then makes the resolution
+    assertion report a mismatch blaming the WRONG id. One list, one entry, one id.
+  - the user-authz file's header no longer restates the acceptance criterion one paragraph above
+    the pointer to the card's `## Verification`; it points, and the card holds the criterion.
+NEUTER, MEASURED (2026-10-20), the production neuter the moved guard needed: `lib/headless-strict-
+gate.ts:164`'s defer lookup was changed to honour only ONE route
+(`[...tables.deferToHandler][0] === key`) — a PRODUCTION mutation, not a test-side one. It reddens
+12 tests, and among them the NEW `removing ONE route defer entry leaves every OTHER route deferred`
+test AND the pre-existing `an own-team COS reaches the orchestrator handler (deferred)` test — the
+asymmetry the moved guard was written to detect. Restored byte-identically (`git diff --stat` empty
+for the file); the 3 files then pass 216/216. `npx tsc --noEmit` exits 0.

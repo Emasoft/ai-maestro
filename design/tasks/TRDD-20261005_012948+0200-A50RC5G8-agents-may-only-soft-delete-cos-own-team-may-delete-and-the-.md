@@ -1,10 +1,10 @@
 ---
 trdd-id: A50RC5G8
 title: Agents may only soft-delete — COS own team may delete and the cemetery stays user-only
-column: dev
+column: todo
 status: tasked
 created: 2026-10-05T01:29:48+0200
-updated: 2026-10-09T08:58:10+0200
+updated: 2026-10-20T09:27:07+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -159,3 +159,4 @@ path that the cemetery archive still exists. Neuter each guard separately. Run t
 
 
 - 2026-10-05T01:29:48+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: user). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-20T09:27:07+0200 — column → todo by main-agent@ai-maestro. no agent is working it: the four open boxes wait on OWNER rulings (cemetery purge/restore gate, the hard-kill question, the COS_DELETABLE_TITLES confirmation, the folder-quarantine decision) and blocked needs a blocked-by card, and none exists for an owner decision

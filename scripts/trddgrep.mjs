@@ -210,7 +210,26 @@ const arg = argv[1]
 // TRDD write-gate (ai-maestro#161 phase a) — run as soon as `cmd` is known, so it
 // precedes both the `fix` intercept below and the verb switch. Keyed on WHERE THE
 // CALLER IS RUNNING FROM (`REPO_ROOT`), never on the corpus `--design-dir` points at.
-const writeMsg = writeRefusal('trddgrep', cmd, { cwd: fs.realpathSync.native(process.cwd()), root: REPO_ROOT })
+const cwdReal = fs.realpathSync.native(process.cwd())
+// The GIT IDENTITY of the checkout and of the caller's cwd. Resolved HERE, in the
+// entry point, because the gate module is deliberately PURE (no fs, no git) and this
+// is the only place allowed to shell out. A LINKED WORKTREE of this repo lives
+// OUTSIDE the main checkout, so the cwd-prefix test alone would read it as a
+// stranger and revoke every write verb from a workflow this repo actively uses
+// (ai-maestro#169). The caller's identity is resolved only when the cwd is not
+// already inside the checkout by path — a `git` subprocess is ~20 ms and the rare
+// case is the only one that can change the verdict.
+const { resolveGitIdentity } = await import('../lib/pillar/git-identity.ts')
+const gitIdentity = resolveGitIdentity(REPO_ROOT, cwdReal)
+const writeMsg = writeRefusal('trddgrep', cmd, {
+  cwd: cwdReal,
+  root: REPO_ROOT,
+  gitCommonDir: gitIdentity.checkoutCommonDir ?? undefined,
+  cwdGitCommonDir: gitIdentity.cwdCommonDir ?? undefined,
+  // The FLAGS travel with the verb: `index-verify` is a pure read until `--repair`
+  // makes it rewrite the derived index.
+  flags: argv,
+})
 if (writeMsg) {
   console.error(writeMsg)
   process.exit(2)
@@ -593,14 +612,41 @@ function rootsOf(c, seen = new Set(), depth = 0, out = []) {
   return out
 }
 
-function printChain(c, depth = 0, seen = new Set()) {
+/**
+ * Print the blocker chain as a TREE — every node on the path gets its OWN row, in
+ * order, from the card asked about down to the root cause.
+ *
+ * Two defects this fixes (ai-maestro#176): a card that was ITSELF blocked printed
+ * only its `blocked by` header, so its blockers hung off the PREVIOUS sibling and the
+ * card itself was never named; and a card naming the same blocker in BOTH `npt:` and
+ * `blocked-by:` printed that blocker twice.
+ *
+ * `path` — the ancestors on the CURRENT branch. A card that repeats on it is a CYCLE:
+ * the chain says so and stops, instead of walking forever.
+ * `shown` — every card already printed in THIS chain. A blocker shared by two cards is
+ * printed ONCE per chain; the set is PER CHAIN, never global, so asking about a second
+ * card still shows the shared blocker under it.
+ */
+function printChain(c, depth = 0, path = new Set(), shown = new Set()) {
   const pad = '  '.repeat(depth + 1)
-  if (seen.has(c.id)) {
+  if (path.has(c.id)) {
     console.log(`${pad}${C.r('↻ CYCLE back to')} ${c.id} — nothing in this ring can EVER start`)
     return
   }
-  seen.add(c.id)
-  const open = openBlockers(c)
+  if (shown.has(c.id)) {
+    // Already printed higher up THIS chain — a blocker shared by two cards is printed
+    // ONCE, so the id appears once and the reader is not handed two copies of the same
+    // node. The EDGE is still shown, because the reader must see that this card waits
+    // on something already listed, rather than an empty subtree. The id is NOT repeated
+    // here: naming it again is the duplication this fix removes.
+    console.log(`${pad}${C.d('↺ the blocker is already shown above')}`)
+    return
+  }
+  // The refs of ONE card, de-duplicated: the same blocker named in both `npt:` and
+  // `blocked-by:` is ONE dependency, and the chain prints it once.
+  const open = [...new Set(openBlockers(c))]
+  path = new Set([...path, c.id])
+  shown.add(c.id)
   if (open.length === 0) {
     console.log(`${pad}${C.g('◆ ROOT')} ${fmt(c)}`)
     if (c.column === 'human_review' || c.column === 'proposal') {
@@ -612,8 +658,11 @@ function printChain(c, depth = 0, seen = new Set()) {
     }
     return
   }
+  // The card's OWN row — the line that was missing (ai-maestro#176). The card the
+  // chain starts from is the one exception: its row is the header the caller printed.
+  if (depth > 0) console.log(`${pad}${fmt(c)}`)
   console.log(`${pad}${C.d('└─ blocked by')}`)
-  for (const k of open) printChain(byId.get(k), depth + 1, new Set(seen))
+  for (const k of open) printChain(byId.get(k), depth + 1, path, shown)
 }
 
 // Which subcommands need the graph — and, just as deliberately, which do not.

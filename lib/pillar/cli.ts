@@ -223,6 +223,13 @@ export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoo
     // (prrdgrep) and `edit` (both) share this single call instead of two copies drifting.
     // Keyed on WHERE THE CALLER IS RUNNING FROM (`checkoutRoot`), never on the corpus
     // `--design-dir` points at — see `lib/pillar/write-gate.ts`.
+    // The GIT IDENTITY of the checkout and of the caller's cwd, resolved HERE (the
+    // entry point) because the gate module is deliberately PURE — no fs, no git. A
+    // LINKED WORKTREE of this repo lives OUTSIDE the main checkout, so the
+    // cwd-prefix test alone would read it as a stranger and revoke every write verb
+    // from a workflow this repo actively uses (ai-maestro#169).
+    const { resolveGitIdentity } = await import('./git-identity')
+    const gitIdentity = resolveGitIdentity(checkoutRoot, fs.realpathSync.native(process.cwd()))
     const { writeRefusal } = await import('./write-gate')
     // `tool` is always `${kind.name}grep` for one of the three registered kinds
     // (trdd/prrd/spec) — the cast trusts that invariant, not user input; a future
@@ -232,6 +239,8 @@ export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoo
     const writeMsg = writeRefusal(tool as import('./write-gate').PillarWriteTool, cmd, {
       cwd: fs.realpathSync.native(process.cwd()),
       root: checkoutRoot,
+      gitCommonDir: gitIdentity.checkoutCommonDir ?? undefined,
+      cwdGitCommonDir: gitIdentity.cwdCommonDir ?? undefined,
     })
     if (writeMsg) {
       console.error(writeMsg)

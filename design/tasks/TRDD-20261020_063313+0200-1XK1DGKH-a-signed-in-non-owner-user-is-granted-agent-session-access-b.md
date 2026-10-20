@@ -69,7 +69,3 @@ A test that drives the route with the model ON and a signed-in non-owner user, a
 ## Estimated risk
 
 MEDIUM. `authorize()`'s user branch has never fired from this call site, so fixing it can turn a currently-allowed operation into a refusal for signed-in non-owner users under model-ON. That is the intent of the model, but it is a behaviour change on a path the dashboard's own users may use once the flag is on. The blast radius is every authorize() call site in the service, not one route. Low dependency risk: `AuthContext` already carries both fields.
-
-## Approval log
-
-- 2026-10-20T06:33:13+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

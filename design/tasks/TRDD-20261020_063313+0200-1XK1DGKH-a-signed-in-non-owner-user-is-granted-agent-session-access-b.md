@@ -4,7 +4,7 @@ title: A signed-in non-owner user is granted agent-session access because the se
 column: planned
 status: tasked
 created: 2026-10-20T06:33:13+0200
-updated: 2026-10-20T09:40:32+0200
+updated: 2026-10-20T09:46:34+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -45,35 +45,35 @@ WHY IT IS DORMANT WHILE THE MODEL IS OFF — A PROPERTY OF THE CODE PATH, NOT OF
 
 SCOPE — TEN CALL SITES IN TWO SERVICES, NOT ONE ROUTE. COUNTED 2026-10-20, CORRECTED the same day after the tenth adversarial review (see Approval log 09:30): the six sites in `services/agents-core-service.ts` are the ones with MEASURED symptoms; the same defect exists at four more in `services/sessions-service.ts` (:845, :1271, :1392, :1490). ALL TEN rebuild the identity by hand and drop the same two fields —
 
-  services/agents-core-service.ts:1085  authorize(authResult, 'register-agent')
-  services/agents-core-service.ts:1515  authorize(authResult, 'link-session', agentId)
-  services/agents-core-service.ts:1591  authorize(authResult, authAction, agentId)
-  services/agents-core-service.ts:1899  authorize(authResult, action, agentId)      <- delete-session / delete-agent
-  services/agents-core-service.ts:2176  authorize(authResult, 'wake-agent', agentId)
-  services/agents-core-service.ts:2658  authorize(authResult, 'hibernate-agent', agentId)
+  services/agents-core-service.ts:1087  authorize(authResult, 'register-agent')
+  services/agents-core-service.ts:1519  authorize(authResult, 'link-session', agentId)
+  services/agents-core-service.ts:1597  authorize(authResult, authAction, agentId)
+  services/agents-core-service.ts:1907  authorize(authResult, action, agentId)      <- delete-session / delete-agent
+  services/agents-core-service.ts:2186  authorize(authResult, 'wake-agent', agentId)
+  services/agents-core-service.ts:2670  authorize(authResult, 'hibernate-agent', agentId)
 
 These are the line numbers as of 2026-10-20 in this tree; an earlier draft of this card
 carried them stale (by 5 at five of the six, by 6 at the delete-session site).
 A line number in a 2700-line file that is edited drifts, so the
 ANCHOR for each site is its authorize ACTION, not its line.
 
-the six in agents-core-service.ts and the four in sessions-service.ts, ALL TEN carrying only `{agentId, governanceTitle, teamId}`. THEY DO NOT ALL READ THE SAME SOURCE: the :1085 site (register-agent) reads
+the six in agents-core-service.ts and the four in sessions-service.ts, ALL TEN carrying only `{agentId, governanceTitle, teamId}`. THEY DO NOT ALL READ THE SAME SOURCE — THERE ARE THREE SOURCE NAMES, NOT TWO: the :1087 site (register-agent) reads
 `body.authContext.agentId` / `body.authContext.governanceTitle` / `body.authContext.teamId`,
-while the other NINE read `authContext.agentId` / `authContext.governanceTitle` /
+while SEVEN read `authContext.agentId` / `authContext.governanceTitle` / (the five agents-core sites and the two send-command sites) and :845 reads a THIRD name, `resolvedAuthContext.*` /
 `authContext.teamId`. CONSEQUENCE: a single mechanical edit keyed on the identical literal will
-MISS the :1085 site or break it, so all ten must be addressed by their authorize ACTION, and
-:1085's source is `body.authContext.*`. The measured symptom above is the
-:1899 one (delete-session); the other NINE are the SAME defect on paths this card has not
+MISS the :1087 site or break it, so all ten must be addressed by their authorize ACTION, and
+:1087's source is `body.authContext.*`. The measured symptom above is the
+:1907 one (delete-session); the other NINE are the SAME defect on paths this card has not
 exercised — register-agent, link-session, the authAction family, wake-agent, hibernate-agent, and the four sessions-service sites (create-session, delete-session, send-command, interrupt).
-A fix that touches only :1899 leaves NINE exposed. The fix must be at the
+A fix that touches only :1907 leaves NINE exposed. The fix must be at the
 ROOT: carry userId and userTitle into every one of these literals, so the model-ON branch can
 fire. A per-site patch is TEN patches, and the tenth is the one nobody will remember.
 
 A MEASURED TRAP, recorded because it cost a false negative here: a neuter that applied the
 fix by matching the identity literal with a plain string replacement patched the FIRST such
-literal in the file (:1515, link-session) and left the Gate 0 (:1899) untouched — and the
+literal in the file (:1519, link-session) and left the Gate 0 (:1907) untouched — and the
 test still PASSED, i.e. it could not tell the fixed site from the broken one. The identical
-literal appears six times, so a text-anchored edit silently picks the wrong one. Any
+literal appears NINE times in agents-core-service.ts (and the sessions-service sites add four more, of which :1271 is a DIFFERENT textual shape entirely), so a text-anchored edit silently picks the wrong one — and a cross-file plain replacement would additionally miss :1271, which binds no const at all. Any
 implementation must address the sites by their AUTHORIZE ACTION, not by their first textual
 match.
 
@@ -88,6 +88,7 @@ DORMANT-BUT-LIVE IS NOT THE SAME AS SAFE. The flag is one config flip away, and 
 - 2026-10-20T09:32:43+0200 — column → dev. the ten-site fix is in flight (worker afb31d1e)
 - 2026-10-20T10:15:00+0200 — TWELFTH ADVERSARIAL REVIEW, FIVE FINDINGS, FOUR APPLIED (two of them in the SCOPE and the acceptance box this card's own fix depends on). F2 (APPLIED — the claim was MINE and it was FALSE): the acceptance box said 'the literal is textually identical at all ten sites', and the SCOPE paragraph enumerated TWO source names. Both are wrong. MEASURED against the source: services/sessions-service.ts:1271 passes the identity INLINE inside the authorize() call with no named const at all (so a replacement keyed on the three-line const block — the exact shape the card's own MEASURED TRAP warns about — silently misses it), and :845 reads a THIRD source name, 'resolvedAuthContext.*', which the card never named. The box now enumerates the three shapes and the three source names, and names the two sites a named-const replacement misses. A card that warns about a trap must not walk into it. F1 (APPLIED): the Root cause section still opened with ONE file and ONE line, and the Proposed fix still opened with 'In services/agents-core-service.ts' before saying 'every other call site' — so a reader working Problem -> Root cause -> Proposed fix hits the singular framing FIRST, and box 1 could be satisfied by grepping one file. Both sections now carry the ten-across-two scope and point at the SCOPE section and the acceptance box for the per-site detail. F4 (APPLIED): the 09:40 entry's false clause is now marked in place with this repo's '[SUPERSEDED IN PART — see the 09:50 correction below]' form, so the correction travels with the text it corrects and a reader landing mid-log does not take the refuted claim as current. F6 (APPLIED): 'WHY IT IS DORMANT TODAY … off in this installation' was a MACHINE-LOCAL fact in a PROJECT-scope, publicly-pushed card — a reader on an installation with the model ON would read it as describing a dormant defect while their own deployment is live. It now states the machine-agnostic property: the model-ON branch is reachable BY CONFIGURATION, and the defect is dormant only while the flag is off. NOT APPLIED, with reason: the review's 'strongest reason NOT to make these changes' — that a card documenting a defect reduces the chance the fix happens — is a real observation about how boards are read, but it is an argument for PRIORITISING the card, not for not minting it: the alternative to a card is a live authorization bypass in a route that a reader believes is guarded, and TRDD-2GFGK1QZ's own body names the one-line fix. The card stays; the finding is recorded here as the reason to pick it up first.
 - 2026-10-20T09:40:32+0200 — column → planned by main-agent@ai-maestro. the ten-site fix is NOT in flight: measured 2026-10-20, the string 'userId: authContext.userId' appears ZERO times in services/agents-core-service.ts and services/sessions-service.ts, so none of the ten hand-built identity literals carries the field. The 'dev' column was set by commit 907366314 on the strength of the fix being 'in flight', and a work column that claims activity which is not happening hides the stall from the only view anyone checks
+- 2026-10-20T10:25:00+0200 — THIS CARD WAS INVISIBLE TO THE BOARD FOR A WINDOW, and the card did not say so. Recorded here so the fact travels with the text it concerns (the same shape as the F4 supersession marker). The `external-refs` value carried a colon-space, which made the FRONTMATTER UNPARSEABLE: `trddgrep validate` reported ERROR UNPARSEABLE on this card, and — the consequence that matters — every field read as ABSENT, so the board saw a card with NO column and NO title while the real ones sat in the file. The defect was introduced by commit a61d2fa8f (a REVIEW FORK's commit) and repaired in 5d931bf0f. The same commit also set this card to column: dev on the strength of the ten-site fix being 'in flight'; MEASURED at that moment, the string 'userId: authContext.userId' appeared ZERO times in services/agents-core-service.ts and services/sessions-service.ts, so no site carried the field and the fix did not exist. The column was corrected back to planned. NOTE THE MEASUREMENT'S OWN LIMIT, so a future reader does not over-trust it: a legitimate fix at :845 would have written 'userId: resolvedAuthContext.userId', which that exact-string grep would NOT have found — so the string is evidence that the fix is NOT in flight, not a general proof that no site carries the field.
 
 ## Problem
 
@@ -95,7 +96,7 @@ The service's Gate 0 drops `userId`/`userTitle` from the identity it passes to `
 
 ## Root cause
 
-TEN sites in TWO services rebuild the identity by hand and carry only `{agentId, governanceTitle, teamId}` — six in `services/agents-core-service.ts` (:1085, :1515, :1591, :1899, :2176, :2658) and four in `services/sessions-service.ts` (:845, :1271, :1392, :1490); the SCOPE section above lists them with their authorize ACTIONs. `lib/authorization.ts:378` refuses a non-maestro user only when `auth.userId` is present, and `lib/authorization.ts:386` grants any caller without an `agentId`. A dropped `userId` therefore converts a refusal into an allow. THE MEASURED SYMPTOM IS AT :1899 (delete-session), but the other NINE are the SAME defect on paths this card has not exercised. THE TEN ARE NOT ONE SHAPE: nine bind a named `authResult` const, `:1271` passes the identity INLINE inside the `authorize()` call, and the sites read THREE different source names (`body.authContext.*`, `authContext.*`, `resolvedAuthContext.*`) — so a fix keyed on one file, or on one literal, reaches fewer than ten.
+TEN sites in TWO services rebuild the identity by hand and carry only `{agentId, governanceTitle, teamId}` — six in `services/agents-core-service.ts` (:1087, :1519, :1597, :1907, :2186, :2670) and four in `services/sessions-service.ts` (:845, :1271, :1392, :1490); the SCOPE section above lists them with their authorize ACTIONs. THE LINE NUMBERS ARE AS OF 2026-10-20 AND THEY DRIFT — the anchor is the authorize ACTION, never the line. `lib/authorization.ts:378` refuses a non-maestro user only when `auth.userId` is present, and `lib/authorization.ts:386` grants any caller without an `agentId`. A dropped `userId` therefore converts a refusal into an allow. THE MEASURED SYMPTOM IS AT :1899 (delete-session), but the other NINE are the SAME defect on paths this card has not exercised. THE TEN ARE NOT ONE SHAPE: nine bind a named `authResult` const, `:1271` passes the identity INLINE inside the `authorize()` call, and the sites read THREE different source names (`body.authContext.*`, `authContext.*`, `resolvedAuthContext.*`) — so a fix keyed on one file, or on one literal, reaches fewer than ten.
 
 ## Proposed fix
 
@@ -126,12 +127,12 @@ Finding 1 previously rested on a throwaway probe that was deliberately not commi
 reader could check it; this file makes it checkable.
 
 The test is NON-VACUOUS, measured by applying the proposed fix: adding `userId`/`userTitle`
-to the Gate 0 literal at :1899 turns the first two tests RED (full mode and headless both
+to the Gate 0 literal at :1907 turns the first two tests RED (full mode and headless both
 stop allowing), while the third still passes. When this card is fixed, this file's
 expectations INVERT — both modes become 403 — and the file must be updated in the same
 change, or it will fail for the right reason and be read as a regression.
 
-A fix that touches only :1899 must NOT be accepted: the neuter above showed that patching
+A fix that touches only :1907 must NOT be accepted: the neuter above showed that patching
 one of the TEN identical literals can leave the tested site untouched while the test stays
 green. The fix must be verified per call site, by the action each one authorizes.
 
@@ -142,5 +143,5 @@ MEDIUM. `authorize()`'s user branch has never fired from this call site, so fixi
 
 ## Acceptance
 
-- [ ] EVERY ONE of the TEN hand-built identity literals carries userId and userTitle — verified by their authorize ACTION, and by the SOURCE-SHAPE each one reads, because the literal is NOT textually identical at all ten sites. THE THREE SHAPES, each of which a fix must cover: (a) NINE sites bind a named const of the form 'const authResult: import(...).AgentAuthResult = { agentId: ..., governanceTitle: ..., teamId: ... }' — services/agents-core-service.ts :1085 (reads body.authContext.*), :1515, :1591, :1899, :2176, :2658, and services/sessions-service.ts :845 (reads resolvedAuthContext.*), :1392, :1490 (read authContext.*); (b) services/sessions-service.ts :1271 passes the identity INLINE inside the authorize() call, with no named const at all — a replacement keyed on the three-line const block SILENTLY MISSES IT; (c) the :1085 site reads a DIFFERENT source (body.authContext.*) from the other eight agents-core sites (authContext.*), and :845 reads a THIRD name (resolvedAuthContext.*). AN IMPLEMENTER MUST NAME THE FILE AND THE SITE, NOT GREP ONE FILE FOR THE CONST.
+- [ ] EVERY ONE of the TEN hand-built identity literals carries userId and userTitle — verified by their authorize ACTION, and by the SOURCE-SHAPE each one reads, because the literal is NOT textually identical at all ten sites. THE THREE SHAPES, each of which a fix must cover, and the ten sites by ACTION (the authorize ACTION is the anchor; the line numbers below are as of 2026-10-20 and drift): (a) NINE sites bind a named const of the form 'const authResult: import(...).AgentAuthResult = { agentId: ..., governanceTitle: ..., teamId: ... }' — services/agents-core-service.ts: 'register-agent' (:1087, reads body.authContext.*), 'link-session' (:1519), the authAction family (:1597), 'delete-session'/'delete-agent' (:1907), 'wake-agent' (:2186), 'hibernate-agent' (:2670) — and services/sessions-service.ts: 'create-session' (:845, reads resolvedAuthContext.*), 'send-command' (:1392 and :1490, read authContext.*); (b) services/sessions-service.ts 'delete-session' (:1271) passes the identity INLINE inside the authorize() call, with no named const at all — a replacement keyed on the three-line const block SILENTLY MISSES IT; (c) the SITES READ THREE DIFFERENT SOURCE NAMES — body.authContext.* (:1087), authContext.* (the five agents-core sites plus :1392 and :1490), and resolvedAuthContext.* (:845) — so a fix that copies the field names from ONE site to the others will not compile at two of them. AN IMPLEMENTER MUST NAME THE FILE AND THE SITE, NOT GREP ONE FILE FOR THE CONST.
 - [ ] each of the four sessions-service sites is exercised by a test that fails before the fix and passes after it (create-session, delete-session, send-command, interrupt) — the six agents-core sites are already covered; the four sessions-service sites are NOT yet.

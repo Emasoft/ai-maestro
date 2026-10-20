@@ -313,33 +313,6 @@ describe('parity — same caller, same route, same authorization decision', () =
  * The deferral (HEADLESS_DEFER_TO_HANDLER) makes the headless central gate stop judging
  * DELETE /api/agents/[id]/session and lets the handler decide. The parity table above only
  * asserts that the two modes AGREE, which is vacuous for a caller whose verdict is an ALLOW:
- * a wrong allow passes in both modes. This block pins the ACTUAL decision for the four caller
- * classes the deferral touches, so the grant the deferral exists to enable is covered and a
- * regression in it is visible.
- *
- * MEASURED 2026-10-20 against HEAD (a throwaway probe, since this file's harness cannot
- * express a model-ON user or an IBCT credential):
- *  - own-team COS        -> 200 in BOTH modes. The grant the deferral enables.
- *  - model-ON non-owner USER -> 200 in BOTH modes. NOT a deferral regression: full mode's own
- *    session-only branch is equally permissive, because the service's Gate 0 rebuilds its
- *    authResult from {agentId, governanceTitle, teamId} only and so drops the userId that
- *    authorize() needs to refuse a non-owner user (lib/authorization.ts:378). Both modes agree,
- *    and the agreement is the point — the deferral makes headless match full mode.
- *  - IBCT credential     -> 401 in BOTH modes. The handler authenticates with the SYNC
- *    authenticateAgent, which has no IBCT branch (lib/agent-auth.ts:273-279 calls the sync
- *    function), so an `eyJ` token 401s on the handler in BOTH modes; the headless gate's ASYNC
- *    validation is the only place that understands it, and deferring means the handler's 401
- *    wins. Headless therefore 401s exactly where full mode 401s.
- *  - `?deleteAgent=true` -> the delegation to the full-mode twin is UNCHANGED by the deferral
- *    (it is a separate branch of the handler, services/headless-router.ts:1441), and the twin
- *    runs requireSudoToken itself, so the route stays gated.
- */
-/**
- * TRDD-FUAK2C18 — the DEFERRED route's own contract, pinned.
- *
- * The deferral (HEADLESS_DEFER_TO_HANDLER) makes the headless central gate stop judging
- * DELETE /api/agents/[id]/session and lets the handler decide. The parity table above only
- * asserts that the two modes AGREE, which is vacuous for a caller whose verdict is an ALLOW:
  * a wrong allow passes in both modes. This block pins the ACTUAL decision for the caller
  * classes the deferral touches, so the deferral's real effect is covered and a regression
  * in it is visible.

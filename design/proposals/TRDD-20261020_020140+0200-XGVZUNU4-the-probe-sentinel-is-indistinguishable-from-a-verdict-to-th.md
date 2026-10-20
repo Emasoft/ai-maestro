@@ -4,7 +4,7 @@ title: The probe sentinel is indistinguishable from a verdict to the human who m
 column: proposal
 status: proposed
 created: 2026-10-20T02:01:40+0200
-updated: 2026-10-20T02:37:08+0200
+updated: 2026-10-20T02:39:29+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -52,6 +52,7 @@ THE THIRD-PATH QUESTION, ANSWERED BY ENUMERATION (round 18 found the two-way spl
 THE `sh -c` COUNT CORRECTED AND THE BUCKETS MADE DISJOINT (round 18 found the cited 16 was not the total, and the two buckets did not sum): the tree does NOT contain 16 `sh -c` mentions — it contains 28 LINES carrying the text, and EVERY ONE IS NON-CODE. The disjoint buckets: 12 COMMENT-ONLY, 5 STRING-CONSTANT-ONLY, 0 IN BOTH, 0 LIVE CODE; the remaining 11 of the 28 are lines of a MULTI-LINE string constant, which the per-line classification attributes to neither bucket, and the per-line check that classifies a line as live code (not a comment, and not within a string constant's line span) returns ZERO across the tree. That is why the AST list-form check finds 0.
 THE SUBJECT, WHICH SETTLES THE QUESTION THIS CHAIN ASKED (round 19 moved it to the front, and that is right): lib/trdd-doctor.ts imports execFileSync (line 35) and CALLS IT EXACTLY ONCE, at line 1772 — `execFileSync('git', ['log', '--reverse', '--format=%aI', '--', filePath], { cwd: path.dirname(filePath), encoding: 'utf8', stdio: ['ignore','pipe','ignore'] })` — a LIST argv with NO shell option, so git parses the arguments itself and a card-derived path reaches git as a PATHSPEC, never as a command. THE DOCTOR HANDS NOTHING TO A SHELL. The janitor half that follows is CONTEXT — whether the sibling implementation also does not do it — not the claim the card exists to make.
 THE `sh -c` PARTITION, IN THREE BUCKETS THAT SUM TO 28 (round 19 found the earlier four-bucket presentation offered a partial sum as if it were a total): 12 COMMENT-ONLY, 16 STRING-CONSTANT CONTENT (5 single-line constants + 11 lines belonging to a MULTI-LINE string constant), and 0 LIVE CODE — 12 + 16 + 0 = 28. The 11 multi-line lines are NOT a residual the classifier failed on: they are the case a SPAN-AWARE classifier exists to handle — a line is live code only if it is neither a comment nor within a string constant's line span — and that check returns ZERO live lines across the tree.
+TWO CLAIMS, NOT ONE (round 20 found the subject-first restructure over-read): 'the doctor hands nothing to a shell' (settled by its one execFileSync call — the EXECUTION question) and 'the doctor never hands the stored `blocker-probe` VALUE to a shell' (the FIELD question — the doctor READS that key twice and EMITS messages about it four times, and never hands it to a shell) are DIFFERENT questions about a DIFFERENT field on the doctor's probe-machinery path. BOTH ARE NEEDED: the first for the security claim, the second for the probe recipe this proposal's subject depends on. The janitor's tree is the COMPARISON and is context; the field question is not context.
 
 ## Proposed fix
 

@@ -4,7 +4,7 @@ title: The probe sentinel is indistinguishable from a verdict to the human who m
 column: proposal
 status: proposed
 created: 2026-10-20T02:01:40+0200
-updated: 2026-10-20T02:07:19+0200
+updated: 2026-10-20T02:11:00+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -19,6 +19,7 @@ priority: 2
 
 ## Approval log
 APPROVER AND FALLBACK (recorded here, on the PROPOSAL, because a note on the blocked card that points at it is not where a board reader looks): this card sits in design/proposals/ at min-approval-requirement: manager. It must be approved by a MANAGER-title agent, and NO MANAGER HAS BEEN ASKED YET. FALLBACK IF NO MANAGER ACTS: the card stays a proposal and the work does not happen — and that is the CORRECT outcome, because the work changes lib/trdd-doctor.ts, a governance linter every cloner of a public repo depends on, and the objective floor puts that at manager tier precisely so it cannot be self-approved. The related work that does NOT need a manager is tracked separately in TRDD-9P0VEYZG (a TEST-file change, tier none), and it is not blocked by this card.
+ROUTE TO THE APPROVER (added 2026-10-20 after a review noted that naming a TITLE but no ROUTE leaves "no manager acts" indistinguishable from "nobody asked"): this card must be approved by a MANAGER-title agent, and the route is the project's AMP messaging path — a direct AMP message to the project's MANAGER, or via the team's CHIEF-OF-STAFF when the requesting agent is team-internal (R6 v3 routing). The card is in design/proposals/ and therefore VISIBLE to any manager who renders the board, so the proposal itself is also the notification. BEAT: the next idle-manager sweep, or the next board render, whichever comes first — whichever it is, the card must not sit unasked across a heartbeat, because the board's drain-by-default rule treats an unowned proposal as a defect.
 
 ## Problem
 

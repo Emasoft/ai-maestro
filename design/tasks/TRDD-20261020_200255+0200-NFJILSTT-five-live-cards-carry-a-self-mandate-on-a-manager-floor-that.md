@@ -1,7 +1,7 @@
 ---
 trdd-id: NFJILSTT
 title: Five live cards carry a self-mandate on a manager floor that no approver ever granted
-column: backburner
+column: todo
 status: tasked
 created: 2026-10-20T20:02:55+0200
 updated: 2026-10-20T20:04:26+0200
@@ -24,7 +24,10 @@ approval-datetime: 2026-10-20T20:02:55+0200
 ## Approval log
 
 - 2026-10-20T20:02:55+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
-- 2026-10-20T20:03:00+0200 — FILED by main-agent@ai-maestro from the ADVERSARIAL REVIEW of the #174/#176/#179/#171 dispositions, which found a MANDATE-FORGED finding parked inside another card's Review disposition where nothing tracked it. The finding was re-measured against the live corpus and is FIVE cards, not one. This card's own `min-approval-requirement` is 'none' (filing a finding is Tier 0), but every ACTION this card proposes — revoking a mandate, returning a card to design/proposals/, or editing a terminal card — is Tier 2 and needs a MANAGER ruling. No action has been taken.
+- 2026-10-20T20:03:00+0200 — FILED by main-agent@ai-maestro from the ADVERSARIAL REVIEW of the #174/#176/#179/#171 dispositions, which found a MANDATE-FORGED finding parked inside another card's Review disposition where nothing tracked it. The finding was re-measured against the live corpus and is FIVE cards, not one. This card's own `min-approval-requirement` is 'none' (filing a finding is Tier 0), and its own self-mandate is therefore CONFORMANT under the D4 predicate (issuer rank 0 >= floor rank 0) — unlike the five it names, whose floor is 'manager' (rank 3). Filing a finding is not the act that needs a ruling, and the card asks for none on its own filing; every ACTION it proposes is Tier 2 and is listed as such, but every ACTION this card proposes — revoking a mandate, returning a card to design/proposals/, or editing a terminal card — is Tier 2 and needs a MANAGER ruling. No action has been taken.
+
+## Resting state
+This card is in `column: todo`, and it DELIBERATELY does not carry a `blocked-by:`. It waits on a RULING, and a ruling is not a card: a `blocked-by:` entry must name a card that exists, and a pseudo-id naming the missing ruling would be an UNKNOWN-BLOCKER finding — a wait expressed as a broken reference. It is in `todo` rather than `backburner` because it is not deferred by choice: `backburner` means work the board has chosen to skip, and this is work that is READY and waiting on an answer, which is what `todo` is for. The wait itself is named in the Problem and Proposed fix sections and, once the ruling is made, it is recorded in this card's Approval log. If a future ruling wants a machine-checkable wait, the conforming shape is a card of its own carrying `decision:` (the legal non-mangling decision blocker) and this card's `blocked-by:` naming that card.
 
 ## Problem
 
@@ -36,7 +39,7 @@ Three tiers, in order of blast radius. (1) For the three cards in design/tasks/ 
 
 ## Verification
 
-A `trddgrep validate --rule MANDATE-FORGED` over the live corpus returns ZERO findings. For each of the five cards, the fix is verifiable by reading its frontmatter: `mandate:` is false OR the mandate was issued by a title that outranks the card's `min-approval-requirement` (the D4 predicate authority(mandated-by) >= authority(min-approval-requirement)). The two archived cards additionally need the ruling recorded in this card's Approval log before any edit.
+TWO SEPARATE ACCEPTANCE CRITERIA, because the single criterion previously written here passes whichever way the ruling goes and therefore verified nothing about the ruling. (1) THE RULING IS RECORDED: this card's Approval log carries an explicit written decision on the three questions the Problem raises — the conformant end state for each of the three open cards, whether a forged mandate on a TERMINAL card is correctable in place or must be corrected by a NEW card, and whether the D4 watchdog AUTO-CORRECTS or only REPORTS. A ruling that is not written down is not a ruling, whatever the tool's silence implies. (2) THE FIVE CARDS ARE CONFORMANT: `trddgrep validate --rule MANDATE-FORGED` over the live corpus returns ZERO findings, and for each of the five cards the fix is verifiable by reading its frontmatter: `mandate:` is false OR the mandate was issued by a title that outranks the card's `min-approval-requirement` (the D4 predicate authority(mandated-by) >= authority(min-approval-requirement)). The two archived cards additionally need criterion (1) recorded before any edit. NOTE: criterion (2) alone would also be satisfied by a watchdog that auto-corrects, which is exactly why it is stated second and paired with (1).
 
 ## Estimated risk
 

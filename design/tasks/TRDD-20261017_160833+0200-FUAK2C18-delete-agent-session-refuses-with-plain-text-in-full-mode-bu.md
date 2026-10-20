@@ -26,9 +26,10 @@ Found by the TRDD-HGE9T6VT parity test (tests/unit/headless-fullmode-strict-pari
 ## Verification — the adversarial review of f9113727, and what it found (2026-10-20)
 
 An adversarial REVIEW fork examined the fix and raised four findings. Each was MEASURED
-with a throwaway probe (kept at `tests_dev/probe-user-session-delete.test.ts`, outside the
-suite) that drives the real route module and the real headless router, in ONE process, with
-the defer set emptied in place for the OFF arm. Two findings are REFUTED by the measurement;
+with a throwaway probe (a vitest file that drives the real route module and the real
+headless router, in ONE process, with the defer set emptied in place for the OFF arm; it
+lives outside the committed suite, so the MEASUREMENTS below are the durable record and the
+probe itself is not recoverable from this repository) Two findings are REFUTED by the measurement;
 one is CONFIRMED and now fixed; one is CONFIRMED but already covered by existing tests.
 
 **Finding 1 — "the deferral makes headless MORE PERMISSIVE for a signed-in non-owner user" —

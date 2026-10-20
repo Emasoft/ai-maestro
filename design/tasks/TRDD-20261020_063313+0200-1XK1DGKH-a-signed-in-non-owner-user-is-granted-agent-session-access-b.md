@@ -23,7 +23,9 @@ approval-datetime: 2026-10-20T06:33:13+0200
 
 A signed-in non-owner user can unlink an agent's session in FULL mode, because the service's Gate 0 drops the identity authorize() needs to refuse them.
 
-MEASURED 2026-10-20 (throwaway probe, tests_dev/probe-user-session-delete.test.ts, driving the real route module with the model-ON authority semantics):
+MEASURED 2026-10-20 with a throwaway vitest probe driving the real route module under the
+model-ON authority semantics (the probe lived outside the committed suite, so the
+MEASUREMENTS below are the durable record):
 
   caller            full mode                          headless
   non-owner user    200 (session unlinked)             200 (session unlinked)

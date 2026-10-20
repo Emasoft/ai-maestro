@@ -27,7 +27,21 @@ import { TRDD_ZONES, listTrddFiles, parseTrddFile, type ParsedTrdd, type TrddZon
 // importing only @/types/task) so lib/trdd-edit-guard.ts can share this grammar without
 // closing a cycle back through trdd-store.ts. Re-exported here so every existing importer
 // of this module (and its own use below) is unaffected by the move.
-import { TERMINAL_DONE, V1_STATUS_TO_COLUMN } from '@/lib/trdd-vocabulary'
+// The flock gate's TWO SIDES live in the same leaf (ai-maestro#174): the completion-
+// claiming columns (the PARENT side) and the "is this child still open" / "is this child
+// the parent's recorded successor" predicates (the CHILD side). The linter, the graph and
+// every write path import them from there, so no second implementation of "what counts as
+// terminal" can drift.
+import {
+  TERMINAL_DONE,
+  V1_STATUS_TO_COLUMN,
+  COMPLETION_CLAIMING_COLUMNS,
+  isFlockChildOpen,
+  isRecordedSuccessor,
+  refValues,
+  isDecisionBlocker,
+  parseDecisionBlocker,
+} from '@/lib/trdd-vocabulary'
 export { TERMINAL_DONE, V1_STATUS_TO_COLUMN }
 
 export interface TrddNode {
@@ -48,6 +62,31 @@ export interface TrddNode {
    * spelling IS the information (TRDD-PTFPGSLV).
    */
   externalBlockers: string[]
+  /**
+   * The RAW `decision:` blockers — a pending HUMAN decision (`decision:<who>`). Real
+   * blockers the local graph cannot resolve, kept un-normalized because the raw
+   * spelling IS the information (the same contract as `externalBlockers`). They are
+   * SEPARATE from `externalBlockers` because they behave differently: a decision NEVER
+   * auto-clears, so nothing may treat it as a resolvable edge or as a release signal.
+   */
+  decisionBlockers: string[]
+  /**
+   * The ids this card SUPERSEDES — the REPLACEMENT side of a supersession.
+   *
+   * Recorded on the replacement, because an archived card is immutable (D8) and can no
+   * longer carry the pointer (TRDD-MQE5D28T, 2026-09-24). Read here so the flock gate can
+   * recognise a card that is a parent's SUCCESSOR WORK — a different line of work, not an
+   * unfinished child of the parent.
+   */
+  supersedes: string[]
+  /**
+   * The ids that SUPERSEDE this card — the SUPERSEDED side of a supersession.
+   *
+   * `superseded-by:` is the one carve-out a frozen card still carries (IND base §12:
+   * "only `updated:` and, when superseding, `superseded-by:` may change"), so a superseded
+   * card can always name its replacement.
+   */
+  supersededBy: string[]
 }
 
 export type ViolationKind =
@@ -68,6 +107,8 @@ export type ViolationKind =
   | 'unknownBlocker'
   | 'externalBlocker'
   | 'crossProjectBlocker'
+  | 'decisionBlocker'
+  | 'malformedDecisionBlocker'
 
 export interface TrddViolation {
   kind: ViolationKind
@@ -157,18 +198,34 @@ import { SHIPPED } from './trdd-vocabulary'
 const EXTERNAL_ISSUE_RE = /^gh:[^\s#]+#\d+$/i
 const CROSS_PROJECT_RE = /^[a-z0-9][a-z0-9-]*:TRDD-[A-Z0-9]{8}$/i
 
-export function classifyBlockerRef(raw: unknown): 'local' | 'external-issue' | 'cross-project' {
-  const s = String(raw ?? '').trim()
+export function classifyBlockerRef(raw: unknown): BlockerRefClass {
+  const s = refValues(raw)[0] ?? String(raw ?? '').trim()
+  if (isDecisionBlocker(s)) return 'decision'
   if (EXTERNAL_ISSUE_RE.test(s)) return 'external-issue'
   if (CROSS_PROJECT_RE.test(s)) return 'cross-project'
   return 'local'
 }
 
+/**
+ * The kinds of `blocked-by:` ref, and what each one means to the graph.
+ *
+ *   - `local`          — another card in this corpus. The only kind that carries an EDGE.
+ *   - `external-issue` — a GitHub issue (`gh:owner/repo#n`). Real, but not in this graph.
+ *   - `cross-project`  — a TRDD owned by another project's corpus. Real, but not here.
+ *   - `decision`       — a pending HUMAN decision (`decision:<who>`). Real, but not a card,
+ *                        and it NEVER auto-clears: only a human can make it.
+ *
+ * `decision` is its own class rather than a descriptive-token catch-all because the IND
+ * base rule (`trdd-design-tasks.md`, § `unblock-when:`) names `decision:` as a specific
+ * predicate kind, the only human-only one, and says a malformed predicate MUST fail OPEN.
+ * A catch-all class would accept a typo'd `decison:owner` as a decision and silently
+ * never clear it; naming the kind lets a MALFORMED one be reported.
+ */
+export type BlockerRefClass = 'local' | 'external-issue' | 'cross-project' | 'decision'
+
 /** The raw values of a ref field, before any normalization — shared by the two filters below. */
 function rawRefValues(v: unknown): string[] {
-  if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean)
-  if (typeof v === 'string' && v.trim() && v.trim() !== 'null') return [v.trim()]
-  return []
+  return refValues(v)
 }
 
 /**
@@ -186,9 +243,30 @@ export function localRefList(field: string, v: unknown): string[] {
     .filter(Boolean)
 }
 
-/** The RAW non-local refs of a `blocked-by:` value — never normalized. */
+/**
+ * The RAW non-local refs of a `blocked-by:` value — never normalized.
+ *
+ * NOT the decision kind: a `decision:` ref is non-local too, but it is a HUMAN-only
+ * blocker that never auto-clears, and the graph reports it under its own rule. The
+ * three lists partition the field exactly — `localRefList` + `externalRefList` +
+ * `decisionRefList` is every ref, with none in two and none dropped.
+ */
 export function externalRefList(v: unknown): string[] {
-  return rawRefValues(v).filter((s) => classifyBlockerRef(s) !== 'local')
+  return rawRefValues(v).filter((s) => {
+    const k = classifyBlockerRef(s)
+    return k === 'external-issue' || k === 'cross-project'
+  })
+}
+
+/**
+ * The RAW `decision:` refs of a `blocked-by:` value — never normalized.
+ *
+ * A decision is a real blocker, so it COUNTS as a blocker: a `column: blocked` card
+ * whose only blocker is a decision is blocked, not empty. It carries no graph EDGE
+ * (a decision is not a card), and it never auto-clears.
+ */
+export function decisionRefList(v: unknown): string[] {
+  return rawRefValues(v).filter((s) => classifyBlockerRef(s) === 'decision')
 }
 
 /**
@@ -268,6 +346,9 @@ export function toGraphNode(t: ParsedTrdd): TrddNode | null {
     eht: refList(fm.eht),
     blockedBy: localRefList('blocked-by', fm['blocked-by']),
     externalBlockers: externalRefList(fm['blocked-by']),
+    decisionBlockers: decisionRefList(fm['blocked-by']),
+    supersedes: refList(fm['supersedes']),
+    supersededBy: refList(fm['superseded-by']),
   }
 }
 
@@ -367,20 +448,43 @@ export function checkTrddInvariants(nodes: TrddNode[]): TrddViolation[] {
     // finding on an archived card as a WARN (history, D8), since it can no longer be repaired.
     const archived = n.zone === 'archived'
 
-    // The flock gate: a terminal parent whose child is still open has not finished
-    // — it shipped a change and left the hole it opened. Its honest column is
-    // `blocked`, on itself. A non-terminal parent claims nothing, so it is exempt.
-    if (TERMINAL_DONE.has(n.column)) {
+
+    // The flock gate: a parent that CLAIMS COMPLETION while its flock is still open has
+    // not finished — it shipped a change and left the hole it opened. Its honest column
+    // is `blocked`, on itself. A parent that claims nothing is exempt.
+    //
+    // THE PARENT SIDE is `COMPLETION_CLAIMING_COLUMNS`, NOT `TERMINAL_DONE` (ai-maestro#174).
+    // The rule gates ONE column — `column: complete` — and the completion-claiming set is
+    // that column's family. `superseded` is NOT in it: a superseded card is closed as
+    // REPLACED, it never claims completion, and supersession is DESIGNED to leave work
+    // behind. The implementation had used `TERMINAL_DONE` for BOTH sides of the rule, so a
+    // superseded parent tripped a completion gate it does not belong to — a divergence
+    // between the rule as WRITTEN and the rule as IMPLEMENTED. The CHILD side keeps
+    // `TERMINAL_DONE`, which INCLUDES `superseded`: a replaced child is finished, never
+    // open, exactly as the rule's own list says.
+    //
+    // The child is exempt from this gate in ONE further case, narrow and corpus-recorded
+    // (see `isFlockChildOpen` and `isRecordedSuccessor` in lib/trdd-vocabulary.ts — the
+    // SHARED predicates, so no second implementation of "is this terminal" can drift):
+    // it is a RECORDED SUCCESSOR of this parent (`superseded-by:` / `supersedes:`) — a
+    // DIFFERENT line of work the parent knowingly handed over, not a hole it opened.
+    if (COMPLETION_CLAIMING_COLUMNS.has(n.column)) {
       const open = [...n.npt, ...n.eht].filter((c) => {
         const k = byId.get(c)
-        return k && k.zone !== 'archived' && !TERMINAL_DONE.has(k.column)
+        if (!k) return false
+        if (!isFlockChildOpen(k.column, k.zone)) return false
+        // A RECORDED SUCCESSOR is not an unfinished child: the parent's own change is
+        // done and the work continues there. Read from the corpus's own supersession
+        // fields — `superseded-by:` on the parent, `supersedes:` on the child.
+        if (isRecordedSuccessor(n.id, k.id, n.supersededBy, k.supersedes)) return false
+        return true
       })
       if (open.length) v.push({ kind: 'falseComplete', id: n.id, detail: `column=${n.column} with open children: ${open}` })
     }
-
-    if (n.blockedBy.length || n.externalBlockers.length) {
+    if (n.blockedBy.length || n.externalBlockers.length || n.decisionBlockers.length) {
+      const allBlockers = [...n.blockedBy, ...n.externalBlockers, ...n.decisionBlockers]
       if (!archived && !TERMINAL_DONE.has(n.column) && n.column !== 'blocked') {
-        v.push({ kind: 'blockedNotBlocked', id: n.id, detail: `column=${n.column} with blocked-by=[${[...n.blockedBy, ...n.externalBlockers]}]` })
+        v.push({ kind: 'blockedNotBlocked', id: n.id, detail: `column=${n.column} with blocked-by=[${allBlockers}]` })
       }
       for (const b of n.blockedBy) {
         const bd = byId.get(b)
@@ -397,6 +501,26 @@ export function checkTrddInvariants(nodes: TrddNode[]): TrddViolation[] {
           classifyBlockerRef(e) === 'external-issue'
             ? { kind: 'externalBlocker', id: n.id, detail: `blocked-by ${e} — an external issue; the graph carries no edge for it` }
             : { kind: 'crossProjectBlocker', id: n.id, detail: `blocked-by ${e} — a cross-project TRDD, not locally resolvable; track it in the owning corpus` },
+        )
+      }
+      // A `decision:` blocker is a WARN for the same reason a `gh:` one is — the blocker is
+      // real, the graph carries no edge for it — and for one more: a decision NEVER
+      // auto-clears, so it can never be reported as resolved, stale or released. It is a
+      // HUMAN action, and the tooling says so instead of pretending it is an edge.
+      for (const d of n.decisionBlockers) {
+        const who = parseDecisionBlocker(d)?.who ?? ''
+        v.push(
+          who === ''
+            ? {
+                kind: 'malformedDecisionBlocker',
+                id: n.id,
+                detail: `blocked-by ${d} — a MALFORMED decision ref (no text after the colon). Name who owes the decision (\`decision:<who>\`); the card stays blocked until it is fixed, because a decision never auto-clears`,
+              }
+            : {
+                kind: 'decisionBlocker',
+                id: n.id,
+                detail: `blocked-by ${d} — a pending HUMAN decision (${who}); the graph carries no edge for it and it never auto-clears`,
+              },
         )
       }
     }

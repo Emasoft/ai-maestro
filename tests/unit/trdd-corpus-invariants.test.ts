@@ -46,6 +46,9 @@ function node(id: string, over: Partial<TrddNode> = {}): TrddNode {
     eht: [],
     blockedBy: [],
     externalBlockers: [],
+    supersedes: [],
+    supersededBy: [],
+    decisionBlockers: [],
     ...over,
   }
 }
@@ -335,5 +338,93 @@ describe('non-local blocked-by spellings (TRDD-PTFPGSLV)', () => {
     const nodes = [node('CARDDDDD', { column: 'dev', externalBlockers: ['gh:Emasoft/ai-maestro#9'] })]
     const vs = checkTrddInvariants(nodes)
     expect(vs.map((v) => v.kind)).toContain('blockedNotBlocked')
+  })
+})
+
+/**
+ * GRAPH-FALSE-COMPLETE — the flock gate, and the two shapes the rule as WRITTEN exempts
+ * (ai-maestro#174, janitor#320).
+ *
+ * THE RULE (`rules/aimaestro/aimaestro-trdd-approval.md`, § "A parent is COMPLETE only
+ * when its whole flock is"):
+ *
+ *     column: complete   requires  every id in (npt: ∪ eht:) sits in a terminal column
+ *                              (complete | published | live | superseded)
+ *
+ * Two lists, and the implementation had ONE set for both sides:
+ *
+ *   - the CHILD side INCLUDES `superseded` — a replaced child is done, never open. The
+ *     implementation was already right there.
+ *   - the PARENT side is the completion-CLAIMING columns. `superseded` is NOT one of
+ *     them: a superseded card is closed as REPLACED, it never claims completion, and
+ *     supersession is DESIGNED to leave work behind.
+ *
+ * Plus one further exemption, narrow and corpus-recorded: a child that is the parent's
+ * RECORDED SUCCESSOR (`superseded-by:` / `supersedes:`) is a DIFFERENT line of work the
+ * parent knowingly handed over — not an unfinished hole the parent opened.
+ */
+describe('GRAPH-FALSE-COMPLETE — the flock gate and its two exemptions', () => {
+  /** A parent claiming completion with one open child. */
+  const parentWithOpenChild = (over: Partial<TrddNode> = {}) => [
+    node('PARENT01', { column: 'complete', eht: ['CHILDE01'], ...over }),
+    node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+  ]
+
+  it('a completion-claiming parent with a genuinely OPEN child still fires (the positive control — the gate must not be weakened into uselessness)', () => {
+    expect(kinds(parentWithOpenChild())).toContain('falseComplete')
+  })
+
+  it('a SUPERSEDED parent tolerates open children: supersession is designed to leave work behind', () => {
+    // The shape the janitor board actually has (PH8SAQKS, K60FT7PJ): a superseded card
+    // with open children. It is closed-as-replaced, so it never claimed completion.
+    const nodes = [
+      node('PARENT01', { column: 'superseded', eht: ['CHILDE01'] }),
+      node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+    ]
+    expect(kinds(nodes)).not.toContain('falseComplete')
+  })
+
+  it('a SUPERSEDED CHILD is terminal — the rule as written lists `superseded` among the terminal columns', () => {
+    // The other half of the same rule: a replaced child is DONE, so a completion-claiming
+    // parent whose only child was superseded does not fire.
+    const nodes = [
+      node('PARENT01', { column: 'complete', eht: ['CHILDE01'] }),
+      node('CHILDE01', { column: 'superseded', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+    ]
+    expect(kinds(nodes)).not.toContain('falseComplete')
+  })
+
+  it('a child that is the parent\'s RECORDED SUCCESSOR (parent carries `superseded-by:`) does not fire', () => {
+    const nodes = [
+      node('PARENT01', { column: 'complete', eht: ['CHILDE01'], supersededBy: ['CHILDE01'] }),
+      node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+    ]
+    expect(kinds(nodes)).not.toContain('falseComplete')
+  })
+
+  it('a child that is the parent\'s RECORDED SUCCESSOR (child carries `supersedes:`) does not fire', () => {
+    const nodes = [
+      node('PARENT01', { column: 'complete', eht: ['CHILDE01'] }),
+      node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01', supersedes: ['PARENT01'] }),
+    ]
+    expect(kinds(nodes)).not.toContain('falseComplete')
+  })
+
+  it('a successor record for a DIFFERENT card does not exempt this child — the exemption is per-relationship, not a blanket one', () => {
+    const nodes = [
+      node('PARENT01', { column: 'complete', eht: ['CHILDE01'], supersededBy: ['OTHER001'] }),
+      node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+      node('OTHER001', { column: 'dev' }),
+    ]
+    expect(kinds(nodes)).toContain('falseComplete')
+  })
+
+  it('an UNDECLARED open child still fires even when the parent is superseded-by SOMETHING else — the positive control for the successor arm', () => {
+    const nodes = [
+      node('PARENT01', { column: 'complete', eht: ['CHILDE01'], supersededBy: ['OTHER001'] }),
+      node('CHILDE01', { column: 'dev', derived: true, derivedKind: 'eht', parent: 'PARENT01' }),
+      node('OTHER001', { column: 'dev' }),
+    ]
+    expect(kinds(nodes)).toContain('falseComplete')
   })
 })

@@ -1,10 +1,10 @@
 ---
 trdd-id: YNZO5DX4
 title: trdd-graph decision-only blocker has no legal non-mangling spelling
-column: backburner
+column: todo
 status: tasked
 created: 2026-10-08T22:18:53+0200
-updated: 2026-10-20T09:20:39+0200
+updated: 2026-10-20T14:53:51+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix

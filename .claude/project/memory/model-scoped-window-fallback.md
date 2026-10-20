@@ -8,7 +8,7 @@ metadata:
   type: project
   tier: component
   topic: reliability-patterns
-  globs: [lib/oauth-rotator/model-fallback*.ts, tests/unit/model-fallback*.test.ts]
+  globs: [lib/oauth-rotator/model-fallback*.ts, tests/unit/model-fallback*.test.ts, lib/context-limits.ts, rust-tools/aim-jsonl-reader/src/context.rs]
 publish-globally: false
 ---
 
@@ -176,6 +176,18 @@ Measured 2026-08-04: a sweep reporting "39 files / 154 hardcoded model ids" was 
 `.claude/chat_history/export-*.md` — TRANSCRIPTS, historical records that must never be edited —
 plus `lib/context-limits.ts` itself, where old ids are legitimate mapping-table DATA. The genuine
 targets of a model-id update are DEFAULTS and PINS, which are a small minority of any such count. [^4]
+
+
+^ATOM-0V96-FZ9S [desc: "Adding a natively-1M model needs its family in BOTH context-limits.ts and the Rust mirror plus a test in each; never relax the (?![0-9]) boundary to catch it", keywords: adding_a_new_claude_model natively_1m_family context_limit_200k_vs_1m context-limits.ts context_limit_for_model rust_mirror NATIVE_1M_FAMILY_RE version_boundary_guard claude-opus-50_must_stay_200k both_implementations_must_change 1m_tag_substring model_window_wrong_after_adding_a_model, type: reference, ocd: 2026-10-20, lmd: 2026-10-20]
+
+A new natively-1M model needs its family added to **both** implementations plus a test in each.
+
+The two implementations are `lib/context-limits.ts` (`contextLimitForModel`) and
+`rust-tools/aim-jsonl-reader/src/context.rs` (`context_limit_for_model`), which
+carries an explicit MUST-match contract in its header.
+
+**Never relax the `(?![0-9])` boundary** to catch one: that guard is what stops
+a future `claude-opus-50` (major v50) from inheriting a window it does not have.
 
 ## See also
 

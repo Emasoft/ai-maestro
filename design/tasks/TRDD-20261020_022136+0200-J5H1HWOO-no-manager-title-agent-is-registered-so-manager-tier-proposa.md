@@ -4,7 +4,7 @@ title: No MANAGER-title agent is registered, so manager-tier proposals have no a
 column: planned
 status: tasked
 created: 2026-10-20T02:21:36+0200
-updated: 2026-10-20T02:21:57+0200
+updated: 2026-10-20T02:25:43+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -30,6 +30,7 @@ priority: 1
 
 MEASURED 2026-10-20: the ai-maestro agent registry (12 agents) contains NO agent with the `manager` governance title. The only agent carrying any title is 'frank' (autonomous). The server is also STOPPED (pm2 reports ai-maestro status 'stopped'), so the AMP messaging path has no transport even where a recipient existed. CONSEQUENCE: every card minted at `min-approval-requirement: manager` is UN-APPROVABLE — there is no titled agent whose authority can satisfy the floor, so the card sits in design/proposals/ forever, and the board's drain-by-default rule is unsatisfiable for it. TRDD-XGVZUNU4 is the first card in this project to reach that state: it proposes changing lib/trdd-doctor.ts, a governance linter every cloner of a public repo depends on, and the objective floor puts that at manager tier precisely so it cannot be self-approved — so it is correct that it waits, and it is also true that it can never be approved as the fleet currently stands.
 WHY THIS IS A CARD AND NOT A NOTE: the prerequisite was previously recorded only in a card's Approval log and in a conversation with the owner, which means it was in no QUEUE — a parked card behind a prerequisite that exists in nothing is a board defect by the governance rules' own reading, and the prerequisite would have been re-discovered rather than resolved. This card puts it on the board where the drain-by-default rule can reach it.
+TIER, DISCLOSED (round 15 noted the commit body did not state it): this card is self-mandated at tier `none`, because DESCRIBING a governance question is not itself a governance change — it asks the question, it does not answer it. What it asks IS a change to the approval ladder, and the ANSWER is what lands at the tier the answer requires: if the owner is ruled to satisfy the manager tier directly, that is a change to how approval works and belongs at the tier the owner's ruling carries; if a fleet MANAGER agent is registered instead, that is fleet configuration, and the rule itself does not move. THIS IS THE CHAIN'S FIRST CARD THAT PUTS A GOVERNANCE QUESTION TO THE OWNER — and the owner's answer here unblocks every manager-tier card in the project, not just this one.
 
 ## Proposed fix
 

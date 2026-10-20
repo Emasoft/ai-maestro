@@ -1,10 +1,10 @@
 ---
 trdd-id: FUAK2C18
 title: DELETE agent session refuses with plain text in full mode but an error code in headless
-column: todo
+column: dev
 status: tasked
 created: 2026-10-17T16:08:33+0200
-updated: 2026-10-17T16:08:33+0200
+updated: 2026-10-20T05:44:03+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix

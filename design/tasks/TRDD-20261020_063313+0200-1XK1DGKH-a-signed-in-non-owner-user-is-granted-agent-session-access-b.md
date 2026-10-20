@@ -52,7 +52,8 @@ SCOPE — SIX CALL SITES IN ONE SERVICE, NOT ONE ROUTE. COUNTED 2026-10-20, not 
   services/agents-core-service.ts:2658  authorize(authResult, 'hibernate-agent', agentId)
 
 These are the line numbers as of 2026-10-20 in this tree; an earlier draft of this card
-carried them stale (by 5 at five of the six, by 6 at the delete-session site). A line number in a 2700-line file that is edited drifts, so the
+carried them stale (by 5 at five of the six, by 6 at the delete-session site).
+A line number in a 2700-line file that is edited drifts, so the
 ANCHOR for each site is its authorize ACTION, not its line.
 
 all six carrying only `{agentId, governanceTitle, teamId}`. THEY DO NOT ALL READ THE SAME SOURCE: the :1085 site (register-agent) reads

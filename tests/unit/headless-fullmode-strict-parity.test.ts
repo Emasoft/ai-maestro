@@ -375,23 +375,6 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     { caller: CALLERS.find((c) => c.who.agentId === AUTO_ID)!, reason: 'autonomous cannot delete-session other agents' },
     { caller: CALLERS.find((c) => c.who.agentId === MEMBER_ID)!, reason: 'No agent can modify itself via the AI Maestro API' },
   ]
-  // The RESOLUTION check, and it is the ONLY one: the array is a literal of three entries, so
-  // its length is always 3, and any assertion about WHICH ids came out is constant-true by
-  // construction (the derivation looks those ids up). What can actually fail is resolution: a
-  // renamed or removed fixture leaves `caller` undefined. It lives INSIDE an `it` on purpose:
-  // at describe level it would run at COLLECTION time, and a failure there aborts the whole
-  // file's collection instead of reporting a named test failure — the other ~198 tests in this
-  // file would be reported as not run, and a reader would have to diff the file to find which
-  // of the three ids broke.
-  // WHAT IT COVERS: the id RESOLVES to a caller in CALLERS. It does NOT cover a fixture whose
-  // id survived but whose `who` changed (a different title or team at the same id) — that
-  // drift surfaces as the message assertion going red, not as this check.
-  it('the three refused callers RESOLVE in CALLERS (a renamed or removed fixture id is caught here, not as a crash)', () => {
-    expect(
-      REFUSED_CALLERS.every((r) => r.caller !== undefined),
-      'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
-    ).toBe(true)
-  })
   it('the own-team COS is ALLOWED in both modes — the table grants cosOwnTeam, so the gate allowed it too', async () => {
     // NOT the deferral's effect: the deferral does not grant anything. This pins the ABSOLUTE
     // verdict for the one caller on this route whose verdict is an allow, which the parity
@@ -408,6 +391,21 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
   it('the deferral is LOAD-BEARING for the refusal ENVELOPE, and the three callers\' refusal REASONS differ (three authorize() branches)', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const key = 'DELETE /api/agents/[id]/session'
+    // RESOLUTION, asserted HERE and not in a separate test: `REFUSED_CALLERS` is built at
+    // MODULE scope (CALLERS.find runs when the const is initialised), so a renamed or removed
+    // fixture id yields `caller: undefined` BEFORE any test body runs. Asserting it in a
+    // separate `it` would make the diagnostic depend on REGISTRATION ORDER — that test would
+    // report first only while it stays registered above this one, and a reordering would turn
+    // the diagnostic back into a TypeError from the `.caller.who` dereference below, with no
+    // pointer to the renamed fixture. Asserting it HERE makes the failure a named assertion
+    // failure in the test that actually dereferences the value, whatever the order.
+    // WHAT IT COVERS: the id RESOLVES to a caller in CALLERS. It does NOT cover a fixture whose
+    // id survived but whose `who` changed (a different title or team at the same id) — that
+    // drift surfaces as the message assertion going red, not as this check.
+    expect(
+      REFUSED_CALLERS.every((r) => r.caller !== undefined),
+      'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
+    ).toBe(true)
     expect(gate.HEADLESS_DEFER_TO_HANDLER.has(key)).toBe(true)
     // The SAME input, with and without the defer entry: the deferral is what turns the gate's
     // code envelope into "the handler decides". A regression that restored the gate's code for
@@ -422,6 +420,7 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     // messages differ. The per-caller `toBe(reason)` assertions below are what prove the
     // distinctness: they compare the RUNTIME message against each caller's own expected one.
     //
+
     // HOW TO PROVE THIS ASSERTION IS NOT VACUOUS (the neuter recipe; measured 2026-10-20).
     // There is deliberately NO "POSITIVE CONTROL" test beside this one: a control that injects a
     // constant message and asserts the injection took effect proves the INJECTION, not that
@@ -432,10 +431,14 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     //     `const { status, ...body } = denial`
     //   with
     //     `const { status, ...body } = { ...denial, message: 'NEUTER_CONSTANT' }`
-    // Then: THIS test goes red (its per-caller message no longer matches), and every test that
-    // pins only `status`/`body.error` stays GREEN. That difference is the proof that the
-    // message assertion is load-bearing and the code assertion is not.
-
+    // Then: THIS test goes red (its per-caller message no longer matches) — and so do NINE
+    // OTHERS, the W5 body-parity tests on POST /api/agents/cemetery and POST /api/agents/import
+    // (4 + 5). They go red because a constant message also breaks their "both modes' response
+    // bodies are identical" comparison, so they ARE message-sensitive; what they do NOT assert
+    // is WHICH authorize() branch refused, which is what distinguishes this test. So the
+    // discriminating property is NOT "the other tests stay green" — it is "this is the only
+    // test among these two files that pins a per-caller REASON". (Measured 2026-10-20: 10
+    // failures, 1 here + 9 W5.)
     // The deferral is a ROUTE-level property: the gate's defer lookup is keyed by the route
     // (lib/headless-strict-gate.ts: `tables.deferToHandler.has(key)`), not by the caller, so
     // every caller on this route defers. Asserted ONCE, here, for ONE caller — the subject is
@@ -466,6 +469,13 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
         ...gate.REAL_HEADLESS_STRICT_TABLES,
         deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
       }
+      // The filter removes EXACTLY ONE entry: if the set held a second entry spelled the same
+      // way, the removal would silently broaden and the comment above would be false. The
+      // count makes the comment checkable, in the same style as the file's other pinned counts.
+      expect(
+        gate.HEADLESS_DEFER_TO_HANDLER.size - noDefer.deferToHandler.size,
+        'removing the defer entry of this route must remove exactly one entry',
+      ).toBe(1)
       const denied = gate.headlessStrictDecision(input, noDefer)
       expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
       expect(denied!.status, c.name).toBe(403)

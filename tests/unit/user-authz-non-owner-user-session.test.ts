@@ -20,10 +20,9 @@
  * (both modes become 403) and it must be updated in the same change. Until then it pins the
  * CURRENT state, which is what the refutation rests on. THE ACCEPTANCE CRITERION for that
  * card is therefore the INVERSION of the two green assertions below — not a skipped
- * placeholder — so there is nothing to un-skip when the fix lands. The CARD is the durable
- * statement of this (TRDD-1XK1DGKH, `## Verification`: "When this card is fixed, this
- * file's expectations INVERT — both modes become 403 — and the file must be updated in the
- * same change"); this comment points at it so the two cannot drift apart silently.
+ * placeholder — so there is nothing to un-skip when the fix lands. THE CARD IS THE SINGLE
+ * SOURCE for that criterion (TRDD-1XK1DGKH, `## Verification`); this comment names it and
+ * does not restate it, so a reworded card cannot leave a stale copy behind here.
  *
  * The mechanism: the service's Gate 0 (services/agents-core-service.ts:1891-1897) rebuilds the
  * identity it hands authorize() from only {agentId, governanceTitle, teamId}, dropping the
@@ -144,6 +143,11 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink
       ...gate.REAL_HEADLESS_STRICT_TABLES,
       deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
     }
+    // The filter removes EXACTLY ONE entry (see the sibling file for the full rationale).
+    expect(
+      gate.HEADLESS_DEFER_TO_HANDLER.size - noDefer.deferToHandler.size,
+      'removing the defer entry of this route must remove exactly one entry',
+    ).toBe(1)
     const denied = gate.headlessStrictDecision(input, noDefer)
     expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()
     expect(denied!.status).toBe(403)

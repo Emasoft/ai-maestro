@@ -3666,7 +3666,13 @@ const routes: Route[] = [
     const body = await readJsonBody(req).catch(() => ({}))
     const { DeleteTeam } = await import('@/services/element-management-service')
     const delResult = await DeleteTeam(params.id, {
-      authContext: { agentId: auth.agentId, isSystemOwner: !auth.agentId, governanceTitle: auth.governanceTitle, teamId: auth.teamId },
+      // TRDD-2GFGK1QZ: buildAuthContext(auth) is the ONE place the isSystemOwner flip lives
+      // (lib/agent-auth.ts:401). The hand-built literal this replaced asserted
+      // isSystemOwner: !auth.agentId — the FLAG-OFF meaning — which under the
+      // user-authority model (R36/R37) hands system-owner to ANY signed-in user, and
+      // gate0Auth short-circuits on that flag BEFORE authorize() is reached. The
+      // full-mode twin already did this (app/api/teams/[id]/route.ts:264).
+      authContext: buildAuthContext(auth),
       password: body?.password,
     })
     sendServiceResult(res, delResult.success

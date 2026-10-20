@@ -4,7 +4,7 @@ status: tasked
 title: Authentication is substituting for authorization — the headless router must be driven by the same table as the guard and fail closed
 column: dev
 created: 2026-07-14T15:52:55+0200
-updated: 2026-10-17T16:08:34+0200
+updated: 2026-10-20T02:04:21+0200
 current-owner: claude-opus-session
 created-by: claude-opus-session
 task-type: security
@@ -231,3 +231,10 @@ INCREMENT A SPEC (revised after MEASURE reports/trdd-hge9t6vt/20261017_133850+02
 - 2026-10-17 item (a) CLOSED: self-restart foreign-target neuter run in a scratch copy (git archive of HEAD, outside the repo): reading the target from the query reddened tests A and B; from the body reddened A, B (plus one side-effect 404 test); restored 21/21 green. Test A pins tmuxChecks toEqual ['alpha'] and test B toContain 'alpha', so at least one caller probe is required (no zero-call vacuity). Report reports/trdd-hge9t6vt/20261017_153313+0200-selfrestart-neuter.md.
 - 2026-10-17 item (b) CLOSED: clean full-suite run on 6eea30f60, see STATE (one run; the 4 failures matched the pre-existing set by file and per-file count).
 - 2026-10-17 BOX 6 STATUS: parity now spans every strict route. Landed f68d79d8f (6a, 18 non-delegated rows), 5c3f0e6c7 (cemetery revive message aligned to full mode), 9d06fa23b (exact refusal matcher with no-401 pin, gate attribution on more than 40 rows, 6b one comparison per delegated route, the 25 strict routes headless does not serve pinned as an expected list: served by full mode only, by design). Reports reports/trdd-hge9t6vt/20261017_155604+0200-box6-worker.md and 20261017_160652+0200-box6-fixforward.md; neuter counts there are WORKER-REPORTED. Pinned divergences and their trackers: 18 owner-without-sudo rows -> TRDD-OCVO05B4; 4 PATCH [id] plain-field rows plus the 4 PATCH category rows -> increment B; 3 DELETE agent-session category rows -> TRDD-FUAK2C18. Box 6 stays OPEN until those three trackers clear or the owner accepts them as permanent. Process note: f68d79d8f's first draft was written with heredoc+cp before fastedit, against the edit rule.
+
+## Increment B — full-mode PATCH /api/agents/[id] measured
+
+MEASURED 2026-10-20 by reading the enforcement site (app/api/agents/[id]/route.ts PATCH, services/agents-core-service.ts). Three facts increment B needed, none of which was measured before.
+1. RESPONSE SHAPE: `NextResponse.json(result.data)`, where result.data is `{ agent: Agent, restartNeeded?: boolean, warnings?: string[] }`. The two side-channel fields are present ONLY when a Change* pipeline emitted them (currently only ChangeClient). For a simple-field PATCH (label, model, tags, preferences, metadata, documentation) the body is exactly `{ agent }`. Failure shape: `{ error: result.error }` with `status: result.status`.
+2. OWNER SUDO: the sudo gate fires on `bodyHasChangeableField(body)` — i.e. on the PRESENCE of any of the 7 CHANGEABLE_FIELDS (governanceTitle, name, workingDirectory, avatar, programArgs, program, githubRepo) or their alias (alias). The gate is `requireSudoToken(request, 'PATCH', '/api/agents/[id]')` — the REAL request-path template, per the SCEN-016 fix. A body carrying NO changeable field gets NO sudo requirement: it is a plain registry write behind identity auth only.
+3. THE GOVERNANCE TITLE PIPELINE: governanceTitle IS one of the 7 CHANGEABLE_FIELDS, so a body carrying it takes the sudo gate AND is dispatched through a Change* pipeline inside updateAgentById (not the generic updateAgent path). The service's own docstring names the sudo requirement as a maintainer contract step 4 for any new field: 'If the transition is destructive, add a sudo gate in app/api/agents/[id]/route.ts PATCH'.

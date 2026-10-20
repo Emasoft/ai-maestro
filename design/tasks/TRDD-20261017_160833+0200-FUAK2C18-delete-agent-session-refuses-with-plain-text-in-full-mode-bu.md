@@ -66,30 +66,48 @@ of it is what the deferral removed. The branch itself is already covered by two 
 `0SRD09AX` describes in the parity file (same decision in both modes; the DeleteAgent
 pipeline is reached, not the session path), so no new test was needed for it.
 
-**Finding 4 — "the fix's own success case has no test" — CONFIRMED, NOW FIXED.** Commit
-ed27f903 adds three tests to `tests/unit/headless-fullmode-strict-parity.test.ts`: the
-own-team COS is GRANTED in both modes (the effect the deferral exists to enable); the
-deferral is LOAD-BEARING for the refusal ENVELOPE (with the entry removed in place the
-gate answers 403 `aid_title_forbidden`; with it present the gate returns null and lets the
-handler decide); and every defer entry has a `STRICT_AGENT_RULES` entry, so a deferral can
-never be inert. The first version of the load-bearing test asserted the gate would REFUSE
-the own-team COS without the deferral. IT FAILED, AND THE FAILURE WAS CORRECT: the table's
-`delete-session` policy grants `cosOwnTeam`, so the gate allows the COS either way — the
-deferral changes the ENVELOPE of a refusal, not the COS's DECISION. The test was rewritten
-to pin the truth. NEUTER, MEASURED: removing the defer set entry reddens EXACTLY 4 tests
-(the two pre-existing pins, the new envelope test, and the pre-existing categorisation
-assertion). `npx tsc --noEmit` exits 0. THE FULL SUITE IS UNCHANGED: 12 files / 88 tests
-fail before and after, with an IDENTICAL failing-file set (diffed with the vitest JSON
-reporter); a 13th file appeared in one run and PASSES in isolation both with the change
-stashed and applied, so it is a flake.
+**Finding 4 — "the fix's own success case has no test" — CONFIRMED, NOW FIXED, BUT THE
+FINDING'S FRAMING WAS WRONG.** The finding said the deferral's purpose is that the headless
+own-team COS "now reaches the service and is granted". IT IS NOT: the table's
+`delete-session` policy grants `cosOwnTeam` (lib/authorization.ts:310), so the gate allowed
+the own-team COS too, and the deferral changes NO grant. MEASURED: with the defer entry
+removed, the own-team COS is still allowed. What the deferral changes is the ENVELOPE of a
+REFUSAL — the gate answers `{error:'aid_title_forbidden'}`, the handler answers the
+authorize() reason as the error string — and the callers whose refusals moved are exactly
+the three this card is about (COS-other-team, AUTONOMOUS, MEMBER(self)). The first version
+of my load-bearing test asserted the gate would REFUSE the own-team COS without the
+deferral; IT FAILED, AND THE FAILURE WAS CORRECT, and its fix exposed the false framing
+rather than the false test. The card text and the test block then CONTRADICTED each other
+in the same commit: the card said the deferral changes the ENVELOPE and not the DECISION,
+while the test block's comment said "the grant the deferral enables" and titled the test
+"the deferral's own effect". Both are corrected.
 
-**The card's remaining gap is CLOSED.** The own-team COS path is now exercised and pinned.
+WHAT IS NOW PINNED (`tests/unit/headless-fullmode-strict-parity.test.ts`): the own-team
+COS is ALLOWED in both modes (the ABSOLUTE verdict for the one allow-class caller on this
+route, which the parity loop's agreement-only assertion cannot express — it would pass if
+BOTH modes refused); the refusal ENVELOPE is pinned for ALL THREE refused callers, with
+and without the defer entry, so a regression that restored the gate's code for one of them
+while leaving the others on the handler path cannot pass; and every defer entry has a
+`STRICT_AGENT_RULES` entry, so a deferral can never be inert.
+
+NEUTER, MEASURED: removing the defer set entry reddens EXACTLY 4 tests (the two
+pre-existing pins, the new envelope test, and the pre-existing categorisation assertion).
+The own-team COS test is NOT among them — correct, because the grant is independent of the
+deferral. `npx tsc --noEmit` exits 0; the 4 headless test files pass (239 tests). THE FULL
+SUITE IS UNCHANGED: 12 files / 88 tests fail before and after, with an IDENTICAL
+failing-file set (diffed with the vitest JSON reporter); a 13th file appeared in one run
+and PASSES in isolation both with the change stashed and applied, so it is a flake.
+
+**The card's remaining gap is CLOSED — with the gap restated correctly.** The gap was
+never "the own-team COS is unexercised"; it was that the deferral's actual effect, the
+refusal envelope for the three originally-diverging callers, was unpinned. It is pinned for
+all three now.
 
 ## Approval log
 
 - 2026-10-17T16:08:33+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 
 
-## Verification
+## Verification — the implementation (commit f9113727, 2026-10-20)
 
-IMPLEMENTED (commit f9113727, 2026-10-20). The headless-side fix the measurement pointed to: `DELETE /api/agents/[id]/session` added to `HEADLESS_DEFER_TO_HANDLER` in `lib/headless-strict-gate.ts:61`, with the cited WHY in the constant's doc comment (:44-53). The three parity rows for this route (COS of another team, AUTONOMOUS, MEMBER(self)) are gone from `UNEXPECTED_CATEGORY_DIVERGENCES`; the count pin drops from 7 to 4. The `?deleteAgent=true` branch is untouched — it delegates to the full-mode route and is a different code path. NEUTER RUN, MEASURED: removing the defer key (the single set entry at lib/headless-strict-gate.ts:61) reddens EXACTLY 3 tests — the parity assertion `both modes categorise a shared refusal the same way (code vs pinned message)`, the defer-set pin `pins the exact defer set and that every member has an agent rule`, and the coverage pin `pins the strict routes served headless that the CENTRAL GATE judges`. The red is on the CATEGORISATION — on the two modes disagreeing about the refusal's SHAPE — not on an unrelated precondition. Restored: 215/215 green in those 3 files. A FIRST NEUTER ATTEMPT REDDENED NOTHING, and the reason is worth recording: the deletion targeted a DOC-COMMENT line (the WHY bullet at :44) rather than the set entry, because the bullet was the more findable occurrence of the route string. The parity test correctly stayed green — a neuter that changes nothing proves nothing, and the false negative was caught only by re-reading the file after the edit rather than trusting the green. `npx tsc --noEmit` exits 0. The 4 affected test files pass (236 tests). THE FULL SUITE IS UNCHANGED BY THIS FIX: 12 test files / 88 tests fail both BEFORE and AFTER the change — measured by stashing the diff and re-running the same 12 files (identical counts: 12 failed, 88 failed, 240 passed). Every one of them is pre-existing; none is caused by this card. STILL OPEN: the own-team COS (whose verdict is an ALLOW, so the refusal path never runs) is not exercised by the three rows above and has no dedicated test — that is the remaining gap in this card's verification.
+The headless-side fix the measurement pointed to: `DELETE /api/agents/[id]/session` added to `HEADLESS_DEFER_TO_HANDLER` in `lib/headless-strict-gate.ts:61`, with the cited WHY in the constant's doc comment (:44-53). The three parity rows for this route (COS of another team, AUTONOMOUS, MEMBER(self)) are gone from `UNEXPECTED_CATEGORY_DIVERGENCES`; the count pin drops from 7 to 4. The `?deleteAgent=true` branch's DELEGATION is untouched — it delegates to the full-mode route and is a different code path. (The gate's refusal previously sat IN FRONT of that delegation, so the headless refusal's PRODUCER changed even though the outcome did not; the delegation itself is unchanged.) NEUTER RUN, MEASURED: removing the defer key (the single set entry at lib/headless-strict-gate.ts:61) reddens EXACTLY 3 tests — the parity assertion `both modes categorise a shared refusal the same way (code vs pinned message)`, the defer-set pin `pins the exact defer set and that every member has an agent rule`, and the coverage pin `pins the strict routes served headless that the CENTRAL GATE judges`. The red is on the CATEGORISATION — on the two modes disagreeing about the refusal's SHAPE — not on an unrelated precondition. Restored: 215/215 green in those 3 files. A FIRST NEUTER ATTEMPT REDDENED NOTHING, and the reason is worth recording: the deletion targeted a DOC-COMMENT line (the WHY bullet at :44) rather than the set entry, because the bullet was the more findable occurrence of the route string. The parity test correctly stayed green — a neuter that changes nothing proves nothing, and the false negative was caught only by re-reading the file after the edit rather than trusting the green. `npx tsc --noEmit` exits 0. The 4 affected test files pass (236 tests). THE FULL SUITE IS UNCHANGED BY THIS FIX: 12 test files / 88 tests fail both BEFORE and AFTER the change — measured by stashing the diff and re-running the same 12 files (identical counts: 12 failed, 88 failed, 240 passed). Every one of them is pre-existing; none is caused by this card. That gap is closed by the review round recorded above.

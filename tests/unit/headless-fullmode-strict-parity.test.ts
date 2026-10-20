@@ -334,40 +334,88 @@ describe('parity — same caller, same route, same authorization decision', () =
  *    (it is a separate branch of the handler, services/headless-router.ts:1441), and the twin
  *    runs requireSudoToken itself, so the route stays gated.
  */
+/**
+ * TRDD-FUAK2C18 — the DEFERRED route's own contract, pinned.
+ *
+ * The deferral (HEADLESS_DEFER_TO_HANDLER) makes the headless central gate stop judging
+ * DELETE /api/agents/[id]/session and lets the handler decide. The parity table above only
+ * asserts that the two modes AGREE, which is vacuous for a caller whose verdict is an ALLOW:
+ * a wrong allow passes in both modes. This block pins the ACTUAL decision for the caller
+ * classes the deferral touches, so the deferral's real effect is covered and a regression
+ * in it is visible.
+ *
+ * WHAT THE DEFERRAL ACTUALLY DOES — MEASURED, and NOT what a first reading suggests:
+ * it does NOT enable any grant. The table's `delete-session` policy grants `cosOwnTeam`
+ * (lib/authorization.ts:310), so the own-team COS was allowed by the GATE too, before the
+ * deferral: removing the defer entry does NOT change the COS's decision. What the deferral
+ * changes is the ENVELOPE of a REFUSAL — the gate answers {error:'aid_title_forbidden'},
+ * the handler answers the authorize() reason as the error string. The three callers the
+ * card is about (COS-other-team, AUTONOMOUS, MEMBER(self)) are exactly the ones whose
+ * refusals moved from the gate's code to the handler's text, so the envelope is pinned for
+ * ALL THREE, not for one.
+ *
+ * The other caller classes, measured 2026-10-20 with a throwaway probe (this file's harness
+ * cannot express a model-ON user or an IBCT credential):
+ *  - model-ON non-owner USER -> 200 in BOTH modes. NOT a deferral regression: full mode's own
+ *    session-only branch is equally permissive, because the service's Gate 0 rebuilds its
+ *    authResult from {agentId, governanceTitle, teamId} only and so drops the userId that
+ *    authorize() needs to refuse a non-owner user (lib/authorization.ts:379). Both modes agree,
+ *    and the agreement is the point — the deferral makes headless match full mode. The
+ *    underlying permissiveness is a pre-existing defect of the service, filed as
+ *    TRDD-1XK1DGKH; it is not what this block tests.
+ *  - IBCT credential     -> 401 in BOTH modes. The handler authenticates with the SYNC
+ *    authenticateAgent, which has no IBCT branch (lib/agent-auth.ts:273-279 calls the sync
+ *    function), so an `eyJ` token 401s on the handler in BOTH modes; the headless gate's ASYNC
+ *    validation is the only place that understands it, and deferring means the handler's 401
+ *    wins. Headless therefore 401s exactly where full mode 401s.
+ *  - `?deleteAgent=true` -> the delegation to the full-mode twin is UNCHANGED by the deferral
+ *    (it is a separate branch of the handler, services/headless-router.ts:1441), and the twin
+ *    runs requireSudoToken itself, so the route stays gated.
+ */
 describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per caller class', () => {
-  const COS_OWN_TEAM: Caller = { name: 'COS-own-team', who: { agentId: COS_ID, governanceTitle: 'chief-of-staff', teamId: TEAM }, sudo: false }
+  /** The three callers whose refusal moved from the gate's code to the handler's text. */
+  const REFUSED_CALLERS: Caller[] = [
+    { name: 'COS-other-team', who: { agentId: OTHER_COS_ID, governanceTitle: 'chief-of-staff', teamId: OTHER_TEAM }, sudo: false },
+    { name: 'AUTONOMOUS', who: { agentId: AUTO_ID, governanceTitle: 'autonomous' }, sudo: false },
+    { name: 'MEMBER(self)', who: { agentId: MEMBER_ID, governanceTitle: 'member' }, sudo: false },
+  ]
 
-  it('the own-team COS is GRANTED in both modes — the deferral\'s own effect, not just its agreement', async () => {
-    const { full, headless } = await observe(byId(9), COS_OWN_TEAM)
+  it('the own-team COS is ALLOWED in both modes — the table grants cosOwnTeam, so the gate allowed it too', async () => {
+    // NOT the deferral's effect: the deferral does not grant anything. This pins the ABSOLUTE
+    // verdict for the one caller on this route whose verdict is an allow, which the parity
+    // loop's agreement-only assertion cannot express (it would pass if BOTH modes refused).
+    const { full, headless } = await observe(byId(9), CALLERS[3])
     expect({ full: full.decision, headless: headless.decision }).toEqual({ full: 'passed', headless: 'passed' })
   })
 
-  it('the deferral is LOAD-BEARING for the refusal ENVELOPE: without it the gate answers aid_title_forbidden', async () => {
+  it('the deferral is LOAD-BEARING for the refusal ENVELOPE of ALL THREE refused callers', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const key = 'DELETE /api/agents/[id]/session'
     expect(gate.HEADLESS_DEFER_TO_HANDLER.has(key)).toBe(true)
-    // MEASURED: the deferral does NOT change the own-team COS's DECISION — the table's
-    // `delete-session` policy grants cosOwnTeam, so the gate allows it either way. What the
-    // deferral changes is the SHAPE of a refusal: the gate answers {error:'aid_title_forbidden'}
-    // while the handler answers the authorize() reason as the error string.
-    const refusedCaller = { agentId: '22222222-2222-4222-8222-222222222222', governanceTitle: 'member' } as any
-    const input = {
-      auth: refusedCaller, method: 'DELETE', template: '/api/agents/[id]/session',
-      rawPathname: `${A}/session`, delegated: false,
-    }
-    // WITH the deferral: the gate lets the handler decide.
-    expect(gate.headlessStrictDecision(input)).toBeNull()
-    // WITHOUT it: the gate decides, and its envelope is the code, not the handler's text.
-    ;(gate.HEADLESS_DEFER_TO_HANDLER as any).delete(key)
-    try {
-      const denied = gate.headlessStrictDecision(input)
-      expect(denied, 'without the defer entry the gate must decide the refusal itself').not.toBeNull()
-      expect(denied!.status).toBe(403)
-      expect(denied!.body.error).toBe('aid_title_forbidden')
-    } finally {
-      ;(gate.HEADLESS_DEFER_TO_HANDLER as any).add(key)
+    // The SAME input, with and without the defer entry: the deferral is what turns the gate's
+    // code envelope into "the handler decides". A regression that restored the gate's code for
+    // ONE of the three callers while leaving the others on the handler path would pass a
+    // single-caller test; this asserts all three.
+    for (const c of REFUSED_CALLERS) {
+      const input = {
+        auth: c.who as any, method: 'DELETE', template: '/api/agents/[id]/session',
+        rawPathname: `${A}/session`, delegated: false,
+      }
+      // WITH the deferral: the gate lets the handler decide.
+      expect(gate.headlessStrictDecision(input), `${c.name}: with the deferral the gate must defer`).toBeNull()
+      // WITHOUT it: the gate decides, and its envelope is the code, not the handler's text.
+      ;(gate.HEADLESS_DEFER_TO_HANDLER as any).delete(key)
+      try {
+        const denied = gate.headlessStrictDecision(input)
+        expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
+        expect(denied!.status, c.name).toBe(403)
+        expect(denied!.body.error, c.name).toBe('aid_title_forbidden')
+      } finally {
+        ;(gate.HEADLESS_DEFER_TO_HANDLER as any).add(key)
+      }
     }
   })
+
   it('the deferral is conditional on the route having an agent rule — a defer entry without one fails closed', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const { STRICT_AGENT_RULES } = await import('@/lib/sudo-guard')

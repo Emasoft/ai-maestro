@@ -1,10 +1,10 @@
 ---
 trdd-id: QJYKURIL
 title: The probe's sentinel is indistinguishable from a verdict to the human who must run it
-column: planned
-status: tasked
+column: superseded
+status: archived
 created: 2026-10-20T01:50:42+0200
-updated: 2026-10-20T01:56:07+0200
+updated: 2026-10-20T02:02:05+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T01:50:42+0200
+superseded-by: [TRDD-XGVZUNU4]
 ---
 
 # The liveness predicate cannot distinguish an unavailable probe from a held block
@@ -24,6 +25,7 @@ approval-datetime: 2026-10-20T01:50:42+0200
 ## Approval log
 
 - 2026-10-20T01:50:42+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-20T02:02:05+0200 — SUPERSEDED by main-agent@ai-maestro. Re-minted as TRDD-XGVZUNU4 at min-approval-requirement: manager. This card was self-minted at tier none, and a hand-raise of its floor made the tool report MANDATE-FORGED (a self-mandate at rank 0 cannot outrank a manager floor) — the rules forbid hand-editing mandate fields, so the correct repair is a re-mint, not an edit. Its body is carried over verbatim in the new proposal..
 
 ## Problem
 

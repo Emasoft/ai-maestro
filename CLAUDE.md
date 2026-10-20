@@ -132,7 +132,7 @@ hook run overwrites it.
      author the PR / generate it here with tldr / ship it labelled scripts-only. A map of the
      wrong 1% under the heading "project map" is worse than no map. -->
 
-<+-+-JANITOR-WIKIMEM-INDEX-START-(do-not-modify)-+-+> v1 digest=a2f6db768759 generated=2026-10-17T02:45:43+0200
+<+-+-JANITOR-WIKIMEM-INDEX-START-(do-not-modify)-+-+> v1 digest=05af58173e45 generated=2026-10-20T02:29:00+0200
 ## Wikimem index (PROJECT scope) — recall by symptom, read on demand
 
 Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "<symptom>" .claude/project/memory`.
@@ -157,7 +157,6 @@ Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "
 **architecture-and-runtime**
 - [custom-server-and-websocket-pty](.claude/project/memory/custom-server-and-websocket-pty.md) — why does server.mjs exist
 - [dashboard-ui-patterns](.claude/project/memory/dashboard-ui-patterns.md) — how are agent category colors assigned in the sidebar
-- [model-context-window-classification](.claude/project/memory/model-context-window-classification.md) — the context percentage is wrong
 - [nextjs-full-route-cache-freezes-api-responses](.claude/project/memory/nextjs-full-route-cache-freezes-api-responses.md) — an API endpoint returns stale or frozen data
 - [pm2-boot-persistence](.claude/project/memory/pm2-boot-persistence.md) — server did not come back after a reboot
 - [repo-file-structure](.claude/project/memory/repo-file-structure.md) — where should I put a new component or hook in this repo
@@ -197,7 +196,7 @@ Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "
 - [janitor-chore-absorbability-ownership-and-liveness-signals](.claude/project/memory/janitor-chore-absorbability-ownership-and-liveness-signals.md) — a chore runs on both sides
 - [janitor-chore-absorbability-test-and-handover](.claude/project/memory/janitor-chore-absorbability-test-and-handover.md) — can the ai-maestro server take over this janitor chore
 - [lenient-json-reader-destroys-the-file](.claude/project/memory/lenient-json-reader-destroys-the-file.md) — my settings.json
-- [model-scoped-window-fallback](.claude/project/memory/model-scoped-window-fallback.md) — the Fable window is exhausted but the account still has 5h/7d headroom
+- [model-scoped-window-fallback](.claude/project/memory/model-scoped-window-fallback.md) — the Fable window is exhausted but the account still has 5h
 - [persistent-state-shaped-by-the-caller-oscillates](.claude/project/memory/persistent-state-shaped-by-the-caller-oscillates.md) — two tools keep overwriting each other's config and both report success
 - [server-oauth-token-continuity-design](.claude/project/memory/server-oauth-token-continuity-design.md) — how does the ai-maestro server keep agents running across OAuth/API token expiry — rotate
 - [settings-file-watcher-ledger](.claude/project/memory/settings-file-watcher-ledger.md) — who changed my settings.json
@@ -233,5 +232,6 @@ Deep knowledge lives in these pages, not in this file. Search: `memgrep recall "
 **Other topics**
 - [memory-scope-leak](.claude/project/memory/wikimem/memory-scope-leak.md) — the janitor's memory-scope-leak detector flagged PROJECT pages for machine-host or PII — is this finding real…
 - [memory-scope-leak-proposed](.claude/project/memory/memory-scope-leak-proposed.md)
+- [model-context-window-classification](.claude/project/memory/model-context-window-classification.md) — Merged into model-scoped-window-fallback
 - [trdd-doctor-lint-rules](.claude/project/memory/trdd-doctor-lint-rules.md) — why does trddgrep validate warn on a card
 <+-+-JANITOR-WIKIMEM-INDEX-END-(do-not-modify)-+-+>

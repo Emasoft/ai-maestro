@@ -2,7 +2,7 @@
 name: agent-workdir-invariants-and-policy
 description: "why did my agent's shipped rule file come back / why is aimaestro-rules.md read-only / where are agent workdir guarantees declared / why can't this agent use this directory / can an agent adopt an existing project folder / what does checkAuthorizedAgentWorkdir do / is the workdir policy a security sandbox / why is core-plugin invariant wake-only / which workdir check do I use when creating an agent / checkAdoptableWorkdir vs checkAuthorizedAgentWorkdir / creation-time vs runtime workdir gate / an agent got created outside the agents folder / why does element-management hand-roll its own agentsRoot check"
 ocd: 2026-08-02
-lmd: 2026-08-22
+lmd: 2026-10-19
 metadata:
   node_type: memory
   type: reference
@@ -93,7 +93,7 @@ workdirs are now sandboxed".
 - Deletion semantics: SOFT delete keeps the folder and the registry tombstone (re-adoption over a tombstone works); HARD delete (`?hard=true&deleteFolder=true`) honors `deleteFolder` and removes both — folder removal only ever applies under `~/agents/` (G03-SAFETY guard).
 
 
-^ATOM-P185-1V0S [desc: "TWO workdir questions, not one: checkAdoptableWorkdir is CREATION (path policy only), checkAuthorizedAgentWorkdir is RUNTIME and ALLOWS an external dir a live agent already owns", keywords: which_workdir_check_do_I_use checkAdoptableWorkdir_vs_checkAuthorizedAgentWorkdir creation_time_vs_runtime_workdir_gate agent_created_outside_the_agents_folder routing_a_creation_gate_through_the_runtime_verb hand-rolled_agentsRoot_prefix_check wizard_containment_gate, ocd: 2026-08-22, lmd: 2026-08-22]
+^ATOM-P185-1V0S [desc: "TWO workdir questions, not one: checkAdoptableWorkdir is CREATION (path policy only), checkAuthorizedAgentWorkdir is RUNTIME and ALLOWS an external dir a live agent already owns", keywords: which_workdir_check_do_I_use checkAdoptableWorkdir_vs_checkAuthorizedAgentWorkdir creation_time_vs_runtime_workdir_gate agent_created_outside_the_agents_folder routing_a_creation_gate_through_the_runtime_verb wizard_containment_gate two_workdir_questions_in_one_module checkAdoptableWorkdir_CREATION_vs_RUNTIME checkAuthorizedAgentWorkdir_allows_registered_external_dir agent_workdir_policy_two_verbs, ocd: 2026-08-22, lmd: 2026-10-19]
 
 `lib/agent-workdir-policy.ts` answers TWO DIFFERENT QUESTIONS and picking the wrong one is a
 security regression, not a style choice:
@@ -108,6 +108,9 @@ security regression, not a style choice:
 agent's adopted external folder would authorize a NEW agent there.** Pick the verb per CALLER,
 never per file — the same shape as a function that is both an operation and a compensation, where
 a verdict correct for one caller is catastrophic for the other.
+
+
+^ATOM-FFTO-U8G4 [desc: "the RUNTIME verb checkAuthorizedAgentWorkdir has 7 production importers but checkAdoptableWorkdir has ZERO — element-management-service still hand-rolls the check in 5 places", keywords: checkAdoptableWorkdir_zero_importers element_management_service_hand_rolled_workdir_check createSession_ChangeFolder_importAgent_hand_rolled_check TRDD-WLWHVMKT_box1_wrong route_creation_sites_one_at_a_time importer_census_measured_2026-08-22 who_calls_checkAdoptableWorkdir workdir_policy_module_never_imported five_hand_rolled_predicates_in_element-management-service resolve_vs_join_HOME_agents_path_builders, ocd: 2026-10-19, lmd: 2026-10-19]
 
 **Measured 2026-08-22** (production callers only, `.test.` and the defining file excluded;
 positive control: a widely-used symbol returns 14 files, so a zero here is real absence):

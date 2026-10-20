@@ -7,13 +7,13 @@ updated: 2026-07-22T10:32:00+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 derived-from:
-  - "tests/scenarios/SCENARIOS_TESTS_RULES.md — the 15-rule RULE FILE (Rule 0-14), loaded into the runner via the scenarios-rules skill; STAYS there, this SPEC captures it clause-for-clause"
-  - ".claude/agents/scenario-runner.md — the single-scenario runner-agent definition"
-  - ".claude/agents/scenario-improvement-implementer.md — the Phase-3 proposal implementer"
-  - ".claude/agents/parallel-tester-agent.md, .claude/agents/parallel-worker-agent.md — the sibling-feature workflow agents"
+  - "tests/scenarios/SCENARIOS_TESTS_RULES.md — the 15-rule RULE FILE (Rule 0-14), loaded into the runner via the amwst-scenarios-rules plugin skill; STAYS there, this SPEC captures it clause-for-clause"
+  - "Emasoft/ai-maestro-web-scenario-tester plugin — the amwst-scenario-runner agent (the single-scenario runner-agent definition)"
+  - "Emasoft/ai-maestro-web-scenario-tester plugin — the amwst-scenario-improvement-implementer agent (the Phase-3 proposal implementer)"
+  - "Emasoft/ai-maestro-web-scenario-tester plugin — the amwst-parallel-tester-agent and amwst-parallel-worker-agent (the sibling-feature workflow agents)"
 implementations:
   - "Emasoft/ai-maestro-web-scenario-tester — its agents/skills/scripts/commands MUST validate against this spec (STS-VAL)"
-  - "ai-maestro in-repo — tests/scenarios/, .claude/agents/scenario-runner.md, the run-scenarios-batch skill, tests/scenarios/scripts/"
+  - "ai-maestro in-repo — tests/scenarios/, the RULE FILE tests/scenarios/SCENARIOS_TESTS_RULES.md, tests/scenarios/scripts/ (the runner agents and the amwst- skills live in the web-scenario-tester plugin)"
 validated-by:
   - "the web-scenario-tester plugin's self-validation (each STS-VAL-NN check)"
   - "the authoring-bug override (STS-VAL-08) — no forbidden mutation token in any scenario step"
@@ -24,7 +24,7 @@ validated-by:
 **This file is the SPEC, not a rule.** It is the single, versioned, normative capture of the
 scenario-test rules, the runner-agent contract, and the test procedures. The RULE FILE
 `tests/scenarios/SCENARIOS_TESTS_RULES.md` (discursive prose, loaded into the runner's context
-via the `scenarios-rules` skill) and the runner-agent definitions are the IMPLEMENTATIONS; this
+via the `amwst-scenarios-rules` plugin skill) and the runner-agent definitions are the IMPLEMENTATIONS; this
 file carries the testable clauses. On any disagreement the SPEC is the arbiter of the
 machine-checkable shape; the RULE FILE is authoritative for rule MEANING.
 
@@ -53,7 +53,7 @@ scenario-test implementation MUST be; where an implementation and this spec disa
 the spec wins; the RULE FILE is authoritative for rule MEANING.
 
 `STS-META-02` **derived-not-moved** — `SCENARIOS_TESTS_RULES.md` is a Claude Code RULE FILE
-loaded into the runner via the `scenarios-rules` skill; it STAYS at
+loaded into the runner via the `amwst-scenarios-rules` plugin skill; it STAYS at
 `tests/scenarios/SCENARIOS_TESTS_RULES.md` (+ its auto-load symlink
 `.claude/rules/SCENARIOS_TESTS_RULES.md`, which cannot drift). This SPEC captures it; it does not
 replace or relocate it. A SPEC and a RULE FILE are different artefacts (`design/specs/README.md`).
@@ -267,7 +267,7 @@ exception: git-tracked TRDDs in `design/proposals/`, not reports.
 CANNOT launch (the forked floor — project CLAUDE.md + global rules + the loaded rules doc + the dev-browser skill —
 alone exceeds 200K). `STS-RUN-02` **no-mcp** — curated native tools only (`Bash, Read, Write, Edit, Glob, Grep, Skill`)
 with ZERO MCP servers (MCP schemas cost ~80-120K re-read every turn). `STS-RUN-03` **skills** — declares the scenario
-skills it loads: the rules skill (`scenarios-rules`), `dev-browser:dev-browser`, a region-capture skill, a step-batch
+skills it loads: the rules skill (`amwst-scenarios-rules`), `dev-browser:dev-browser`, a region-capture skill, a step-batch
 skill. `STS-RUN-04` **write-guard** — carries a `PreToolUse` hook
 (`Write|Edit|MultiEdit|NotebookEdit|Bash`) restricting writes to the project + `/tmp` (project-scoped agent,
 bare-name spawn — a plugin-shipped agent's `hooks:` field is ignored by the harness). `STS-RUN-05` **memory** — uses

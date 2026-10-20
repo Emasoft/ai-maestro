@@ -1151,7 +1151,7 @@ An autonomous scenario batch has **three distinct phases**, and only Phase 1 run
 |---|---|---|---|---|
 | **Phase 1 — Scenario execution** | Overnight, unattended | cron fires, spawns the `scenario-runner` AGENT per scenario (via the Agent tool — see the note below on the retired `run-scenario-test` skill) | Edit source files to fix bugs **in place on the current branch** (Rule 4 FIX-AS-YOU-GO). Commit fixes per scenario. Author each improvement suggestion as its own TRDD-proposal file (Rule 11) and commit those too. | Each scenario commits bug fixes + its `design/proposals/TRDD-*.md` proposal files on the current branch, and writes `SCEN-NNN_<ts>.report.md` (gitignored evidence). Master cleanup writes a lightweight `BATCH_SUMMARY_<batch_id>.md` index. |
 | **Phase 2 — Proposal screening** | When the user wakes up | Standard TRDD approval flow (`~/.claude/rules/trdd-approval-tiers.md`) | Review `design/proposals/` (the batch summary lists this batch's TRDD ids). Approve/refuse per proposal — batch syntax `approved: n,n` / `refused: n,n` (amama-proposal-approvals) or manual `git mv` + `column:` edit. | Approved proposals: `column: planned`, moved to `design/tasks/`. Refused: `column: refused`, moved to `design/refused/`. Unreviewed proposals simply stay PENDING in `design/proposals/`. |
-| **Phase 3 — Proposal implementation** | After approval, unattended but fast | The user invokes `/run-scenarios-batch --improve <batch_id\|range>` OR `/implement-scenarios-proposals`. The `scenario-improvement-implementer` agent runs in `isolation: worktree` for each approved proposal TRDD. | Worktree-isolated edits for APPROVED proposal TRDDs only. Each proposal gets its own commit citing `TRDD-<id8>`; the implementer appends the SHAs to the TRDD's `implementation-commits:`. Returns worktree branch name. | Each worktree branch becomes a draft PR (or the user merges the worktree back directly). Because Phase 1 already landed bug fixes on the current branch, the implementer sees a clean bug-free codebase and conflicts are minimal. |
+| **Phase 3 — Proposal implementation** | After approval, unattended but fast | The user invokes `/amwst-run-scenarios-batch --improve <batch_id\|range>` OR `/amwst-implement-scenarios-proposals`. The `amwst-scenario-improvement-implementer` agent runs in `isolation: worktree` for each approved proposal TRDD. (Both slash commands come from the `web-scenario-tester` plugin — registered in the `ai-maestro-plugins` marketplace and installed at user scope, v0.1.11.) | Worktree-isolated edits for APPROVED proposal TRDDs only. Each proposal gets its own commit citing `TRDD-<id8>`; the implementer appends the SHAs to the TRDD's `implementation-commits:`. Returns worktree branch name. | Each worktree branch becomes a draft PR (or the user merges the worktree back directly). Because Phase 1 already landed bug fixes on the current branch, the implementer sees a clean bug-free codebase and conflicts are minimal. |
 
 **The overnight cron does Phase 1 ONLY.** No worktrees. No PR creation. No fork pushes. No implementer spawning. The ONLY output of Phase 1 is bug-fix commits + committed proposal TRDDs on the current branch + gitignored report files + the batch-summary index.
 
@@ -1393,8 +1393,8 @@ standard TRDD approval flow — batch syntax per amama-proposal-approvals
 
 ## Phase 3 — implement approved proposals
 
-After approving, run /run-scenarios-batch --improve <batch_id> (or
-/implement-scenarios-proposals). One worktree per approved proposal TRDD; each
+After approving, run /amwst-run-scenarios-batch --improve <batch_id> (or
+/amwst-implement-scenarios-proposals). One worktree per approved proposal TRDD; each
 commit cites TRDD-<id8>; the implementer appends implementation-commits: to the TRDD.
 
 ## Failed / stuck scenarios (investigate manually)

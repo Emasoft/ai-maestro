@@ -1,33 +1,52 @@
 # tests/scenarios/agents/ — spec docs for scenario-driving agents
 
-This folder contains architecture notes for the agents the AI Maestro scenario harness uses. **The executable definitions live directly in the project under `.claude/`** and are git-tracked, so they ship with every clone of the repo — no plugin install required.
+This folder contains architecture notes for the agents the AI Maestro scenario harness uses.
 
-## Canonical source: project-scoped `.claude/` definitions
+**As of 2026-10-20 the executable definitions no longer live in this repo.** They were moved into the `web-scenario-tester` plugin (marketplace `ai-maestro-plugins`), where every skill and agent carries an `amwst-` prefix. The plugin is a **prerequisite** of the harness: a clone that has not installed it has no scenario skills or agents at all.
 
-The scenario runner, improvement implementer, and their supporting skills/scripts/rules are all project-scope artifacts under `.claude/`, shared across all developers via git:
+## Prerequisite: install the plugin
 
-| Component | Path |
-|-----------|------|
-| **Agents** (2) | `.claude/agents/scenario-runner.md`, `.claude/agents/scenario-improvement-implementer.md` |
-| **Skills** (6) | `.claude/skills/run-scenarios-batch/`, `create-scenario/`, `edit-scenario/`, `improve-scenario/`, `implement-scenarios-proposals/`, `scenarios-rules/` |
-| **Scripts** (2) | `.claude/scripts/subagent-write-guard.sh`, `.claude/scripts/test-subagent-write-guard.sh` |
-| **Rules** (2) | `.claude/rules/prevent-subagents-to-write-outside.md`, `.claude/rules/SCENARIOS_TESTS_RULES.md` (symlink → `tests/scenarios/SCENARIOS_TESTS_RULES.md`) |
-| **Settings** | `.claude/settings.json` (project-scope permissions + `$schema`) |
+```bash
+claude plugin marketplace add Emasoft/ai-maestro-plugins
+claude plugin install web-scenario-tester ai-maestro-plugins
+```
 
-Project-scope placement means: any developer who clones ai-maestro gets the full scenario harness automatically, and Claude Code auto-loads these definitions when invoked inside the repo.
+The marketplace entry for `web-scenario-tester` currently resolves to **v0.1.11** (the `version` field in `ai-maestro-plugins/.claude-plugin/marketplace.json` is kept in sync by that marketplace's `update-plugin-version` workflow). The plugin's own releases are tagged `v0.1.x` in `Emasoft/ai-maestro-web-scenario-tester`.
+
+## Canonical source: the `web-scenario-tester` plugin
+
+The scenario runner, improvement implementer, and their supporting skills/scripts/rules ship in the `web-scenario-tester` plugin, under `amwst-`-prefixed names:
+
+| Component | Where it lives now |
+|-----------|--------------------|
+| **Agents** | plugin agents `amwst-scenario-runner`, `amwst-scenario-improvement-implementer`, `amwst-scenario-proposer`, `amwst-parallel-worker-agent`, `amwst-parallel-tester-agent` |
+| **Skills** | plugin skills `amwst-run-scenarios-batch`, `amwst-run-scenario`, `amwst-create-scenario`, `amwst-edit-scenario`, `amwst-validate-scenario`, `amwst-improve-scenario`, `amwst-implement-scenarios-proposals`, `amwst-scenarios-rules`, `amwst-step-batch`, `amwst-region-capture` (plus the run-time phase skills `amwst-phase-execute`, `amwst-phase-fixasyougo`, `amwst-phase-proposals`) |
+| **Write-guard** | plugin `hooks/hooks.json` → `${CLAUDE_PLUGIN_ROOT}/scripts/amwst_subagent-write-guard.sh` (plugin-scoped `PreToolUse` hook) |
+| **Rules** | plugin `references/write-guard-rule.md`, plugin `references/SCENARIOS_TESTS_RULES.md` (the bundled text — currently BEHIND this repo's copy, see below) |
+| **Engine scripts** | plugin `scripts/` — seeded/copied into `tests/scenarios/scripts/` by the plugin's `init-scenarios-folder.sh` |
+
+The plugin ships the rules doc as `${CLAUDE_PLUGIN_ROOT}/references/SCENARIOS_TESTS_RULES.md`, and `amwst-scenarios-rules` reads that bundled copy; a consuming project may override it with its own `tests/scenarios/SCENARIOS_TESTS_RULES.md`. This repo keeps one, and it is currently AHEAD of the bundled copy — the bundled v0.1.11 copy lacks Rule 0.b ("OBSERVE, DON'T DRIVE"), which the repo's copy carries. So the two texts are NOT interchangeable: refreshing this repo's copy from the plugin would DROP Rule 0.b. Reconcile by pushing the repo's text INTO the plugin, never by pulling the plugin's text down.
 
 ## Invocation from the main Claude Code session
 
 ```text
-/run-scenarios-batch 16-20                    # via the skill (preferred)
-/run-scenarios-batch 16-20 --improve          # run + promote this batch's P0 proposal TRDDs (design/proposals/ -> planned) + implement in worktree
-"Create a new scenario for <feature>"         # triggers create-scenario skill
-"Edit SCEN-018 to add a cleanup step"         # triggers edit-scenario skill
-"Improve SCEN-016"                            # triggers improve-scenario skill
-"Implement proposals from scenario 18"        # triggers implement-scenarios-proposals skill
+/amwst-run-scenarios-batch 16-20              # via the plugin skill
+/amwst-run-scenarios-batch 16-20 --improve    # run + implement this batch's approved P0 proposals in worktrees
+"Create a new scenario for <feature>"         # triggers the amwst-create-scenario skill
+"Edit SCEN-018 to add a cleanup step"         # triggers the amwst-edit-scenario skill
+"Improve SCEN-016"                            # triggers the amwst-improve-scenario skill
+"Implement proposals from scenario 18"        # triggers the amwst-implement-scenarios-proposals skill
 ```
 
-Sub-agents are spawned via the Agent tool (not `claude -p`), inheriting the parent Claude Code session. Hooks (PreToolUse write-guard) live in each agent's frontmatter — see `.claude/rules/prevent-subagents-to-write-outside.md` for why this placement is mandatory for security.
+Sub-agents are spawned via the Agent tool (not `claude -p`), inheriting the parent Claude Code session.
+
+## The write-guard DOES travel with the plugin
+
+The plugin ships a **plugin-scoped `PreToolUse` hook** (`hooks/hooks.json` → `scripts/amwst_subagent-write-guard.sh`) that confines scenario subagents to the project root, the system scratch dirs, and any root listed in `scenarios.config.json` → `writeGuardAllowlist`. It covers `Bash|Write|Edit|MultiEdit|NotebookEdit`.
+
+**It is SENTINEL-GATED, and that gate is what makes a plugin-scoped hook safe.** The guard is inert unless `${CLAUDE_PROJECT_DIR}/.claude/scenario_is_running.json` exists: the run owner (`amwst-run-scenario` / `amwst-run-scenarios-batch`) writes that sentinel when a run STARTS and deletes it when the run COMPLETES. With no sentinel the hook exits 0 immediately, so ordinary non-scenario work in any project with the plugin enabled is untouched. The sentinel must be gitignored — the plugin's `init-scenarios-folder.sh` adds it.
+
+Why the gate is needed: plugin-shipped agents cannot carry a `hooks:` field in their frontmatter (Claude Code ignores it — see `.claude/rules/prevent-subagents-to-write-outside.md`). A plugin-level `hooks/hooks.json` is a different mechanism and IS honoured, so the plugin enforces the guard without needing a project-scoped agent shadow.
 
 ## Per-project fixture scripts
 
@@ -45,6 +64,6 @@ These are pre-approved in `.claude/settings.json` `permissions.allow` so the sce
 
 ## Related documents
 
-- `tests/scenarios/SCENARIOS_TESTS_RULES.md` — the 13 scenario execution rules (Rule 6 STICK-TO-UI, Rule 13 AUTONOMOUS-PROTOCOL, etc.)
+- `tests/scenarios/SCENARIOS_TESTS_RULES.md` — the 15 scenario execution rules (Rule 6 STICK-TO-UI, Rule 13 AUTONOMOUS-PROTOCOL, etc.)
 - `tests/scenarios/scripts/README.md` — fixture script architecture and per-scenario pattern
-- `.claude/rules/prevent-subagents-to-write-outside.md` — why hooks live in agent frontmatter, not `settings.json`
+- `.claude/rules/prevent-subagents-to-write-outside.md` — why hooks live in agent frontmatter, and the plugin-hook alternative the scenario harness now uses

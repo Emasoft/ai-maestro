@@ -1,6 +1,13 @@
 # Pre-Flight Audit for SCEN-001..023 Batch Run (2026-04-19)
 
-Answers the 15-point checklist before kicking off the long unattended run.
+> **⚠ SUPERSEDED (2026-10-20).** The scenario skills and agents this audit
+> examines were removed from `.claude/skills/` and `.claude/agents/` in this repo on
+> 2026-10-20. They now live in the `web-scenario-tester` plugin (marketplace
+> `ai-maestro-plugins`) under `amwst-`-prefixed names, so every skill path and
+> command name below is HISTORICAL. The live batch skill is
+> `amwst-run-scenarios-batch`, and the plugin is a PREREQUISITE: install it with
+> `claude plugin install web-scenario-tester ai-maestro-plugins` before the
+> `/amwst-*` commands exist. The audit's findings themselves are left as written.
 
 ## TL;DR
 

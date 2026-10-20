@@ -3,11 +3,22 @@
 
 # Owner ruling 2026-10-09: "leave them as they are, since they are vital to run the scenario
 # testing without errors. just ignore those in the scan."
-# The agent-context-integrity scan flags five lines of the owner's own scenario-testing and
+# The agent-context-integrity scan flags lines of the owner's own scenario-testing and
 # approval rules as injection/authority patterns. They are rules, not attacks.
 # Flagged when recorded: scenario-runner.md:60, aimaestro-trdd-approval.md:1023,
 # scenarios-rules/references/rules.md:21 and :47 (authority-override), rules.md:145
 # (cross-skill-shadowing).
+#
+# 2026-10-20: the scenario harness moved to the `web-scenario-tester` plugin, so
+# `.claude/agents/scenario-runner.md` and `.claude/skills/scenarios-rules/` no longer
+# exist and their suppression paths were repointed at the surviving copies:
+#   - `.claude/agents/scenario-runner.md`        -> the rule file's only surviving
+#     project-scoped copy of the scenario rules is `tests/scenarios/SCENARIOS_TESTS_RULES.md`
+#     (also reachable as the tracked symlink `.claude/rules/SCENARIOS_TESTS_RULES.md`).
+#     The plugin's own copy lives outside this repo, so it is not scanned here.
+#   - `.claude/skills/scenarios-rules/references/rules.md` -> the same rule file.
+# The `cross-skill-shadowing` rule was recorded against the skill's reference copy; the
+# surviving path is the same text, so it carries the same suppression.
 #
 # No `expires`: the ruling is standing. These entries are path-wide, so they also cover a NEW
 # finding of the same rule in the same file; narrow them to a content hash once the scanner
@@ -19,13 +30,16 @@
 [[suppress]]
 rule_id = "authority-override"
 paths = [
-  ".claude/agents/scenario-runner.md",
   ".claude/rules/aimaestro-trdd-approval.md",
-  ".claude/skills/scenarios-rules/references/rules.md",
+  ".claude/rules/SCENARIOS_TESTS_RULES.md",
+  "tests/scenarios/SCENARIOS_TESTS_RULES.md",
 ]
 reason = "owner's own scenario-testing and approval rules; owner ruling 2026-10-09"
 
 [[suppress]]
 rule_id = "cross-skill-shadowing"
-paths = [".claude/skills/scenarios-rules/references/rules.md"]
+paths = [
+  ".claude/rules/SCENARIOS_TESTS_RULES.md",
+  "tests/scenarios/SCENARIOS_TESTS_RULES.md",
+]
 reason = "owner's own scenario-testing rules; owner ruling 2026-10-09"

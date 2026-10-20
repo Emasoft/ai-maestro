@@ -169,7 +169,7 @@ SCOPE_LABEL="batch ${BATCH_ID}"
     echo "Then implement the approved ones (Phase 3):"
     echo
     echo '```bash'
-    echo "/run-scenarios-batch --improve ${BATCH_ID}"
+    echo "/amwst-run-scenarios-batch --improve ${BATCH_ID}"
     echo '```'
     echo
   fi

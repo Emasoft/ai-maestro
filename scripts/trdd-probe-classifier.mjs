@@ -29,6 +29,24 @@
  *
  * The UNCLASSIFIED counter proves only that no matched node was DISCARDED; the
  * per-ancestor table is what proves counted-once and placed-correctly.
+ *
+ * WHAT A GREEN RUN MEANS, and what it does not: the expected constants below
+ * ARE the card's published numbers, so this gate and the card CANNOT DISAGREE —
+ * if the file changes, the counts change, and the only way to make the gate
+ * pass is to update the constants, which are the numbers the card cites. It
+ * therefore CANNOT DISPROVE the card; it confirms that the INSTRUMENT and the
+ * card agree, and that every matched node lands in exactly one bucket. ONLY A
+ * FRESH MEASUREMENT can re-derive the truth about the file. A GREEN GATE MEANS
+ * THE INSTRUMENT AND THE CARD AGREE — NOT THAT THE FILE IS UNCHANGED.
+ *
+ * When a count changes, RE-READ THE CLAIM, do not just re-tabulate the
+ * numbers: a new `blocker-probe` site that is a READ where the old ones were
+ * EMITS is a different fact about the doctor, not a different number.
+ *
+ * It exits non-zero on THREE conditions: an UNCLASSIFIED node (a matched node
+ * that landed in no bucket — the most serious, it means the rule under-reached),
+ * an OVER-COUNT (an ancestor absorbing more than one matched node), and any
+ * COUNT MISMATCH against the expected 2/4/3/0/1.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';

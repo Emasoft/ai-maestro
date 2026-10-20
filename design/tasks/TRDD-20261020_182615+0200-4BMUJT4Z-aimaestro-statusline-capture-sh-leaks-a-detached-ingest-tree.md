@@ -63,7 +63,7 @@ On the same host, 8 concurrent Claude Code sessions plus an Xcode build pushed t
 
 ## Scope note — where the script lives
 
-The script is at `~/.local/bin/aimaestro-statusline-capture.sh`, which is OUTSIDE this repository. This card covers the FIX; the file it edits is the installed one. The source of truth for that script is the janitor plugin's repository, so the change must be made there and the installed copy refreshed — this card is the RECORD and the ACCEPTANCE CRITERIA, and the implementing agent must state plainly which repository the code change lands in.
+An earlier version of this section said the script lives only at `~/.local/bin/aimaestro-statusline-capture.sh`, OUTSIDE this repository, and that the fix would land in the janitor plugin's repository. **That was WRONG, and it was written without measuring it.** MEASURED: the SOURCE OF TRUTH IS THIS REPOSITORY — `scripts/aimaestro-statusline-capture.sh`, alongside `scripts/aimaestro-statusline.sh` (the ingest CLI it forks), with its ingest endpoint at `app/api/statusline/ingest/route.ts` and its tests at `tests/unit/statusline-capture-wrapper.test.ts` and `tests/unit/statusline-cli.test.ts`. The copy at `~/.local/bin/` is the INSTALLED one; the fix lands in THIS repo's `scripts/` and the installed copy is refreshed from it.
 
 ## Verification
 

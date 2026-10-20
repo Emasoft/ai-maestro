@@ -4,6 +4,10 @@ description: "the context percentage is wrong / a session shows 200K when the mo
 ocd: 2026-08-04
 lmd: 2026-10-20
 publish-globally: false
+metadata:
+  node_type: memory
+  type: project
+  tier: component
 ---
 
 # model-context-window-classification

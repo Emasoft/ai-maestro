@@ -42,7 +42,29 @@ The comment at lib/authorization.ts:365-380 says this exact hazard ("a userId-be
 
 WHY IT IS DORMANT TODAY. `userAuthorityModelEnabled` is off in this installation, so a signed-in web session resolves to `{}` (no userId) and takes the legacy system-owner path — byte-equivalent to pre-model behaviour. The hole opens when the flag is switched on.
 
-SCOPE — WIDER THAN ONE ROUTE. Gate 0 in that service is the authorization for every operation it performs, so every authorize() call site in the service that rebuilds the identity by hand is affected, not only delete-session. The fix must be at the ROOT: carry userId and userTitle into the authResult, so the model-ON branch can fire. A per-route patch would leave the other call sites exposed.
+SCOPE — SIX CALL SITES IN ONE SERVICE, NOT ONE ROUTE. COUNTED 2026-10-20, not assumed: `services/agents-core-service.ts` contains SIX `authorize()` call sites that rebuild the identity by hand, and EVERY ONE of them drops the same two fields —
+
+  services/agents-core-service.ts:1080  authorize(authResult, 'register-agent')
+  services/agents-core-service.ts:1510  authorize(authResult, 'link-session', agentId)
+  services/agents-core-service.ts:1586  authorize(authResult, authAction, agentId)
+  services/agents-core-service.ts:1893  authorize(authResult, action, agentId)      <- delete-session / delete-agent
+  services/agents-core-service.ts:2171  authorize(authResult, 'wake-agent', agentId)
+  services/agents-core-service.ts:2653  authorize(authResult, 'hibernate-agent', agentId)
+
+all six carrying only `{agentId, governanceTitle, teamId}`. The measured symptom above is the
+:1893 one (delete-session); the other five are the SAME defect on paths this card has not
+exercised — register-agent, link-session, the authAction family, wake-agent and
+hibernate-agent. A fix that touches only :1893 leaves five exposed. The fix must be at the
+ROOT: carry userId and userTitle into every one of these literals, so the model-ON branch can
+fire. A per-site patch is six patches, and the sixth is the one nobody will remember.
+
+A MEASURED TRAP, recorded because it cost a false negative here: a neuter that applied the
+fix by matching the identity literal with a plain string replacement patched the FIRST such
+literal in the file (:1510, link-session) and left the Gate 0 (:1893) untouched — and the
+test still PASSED, i.e. it could not tell the fixed site from the broken one. The identical
+literal appears six times, so a text-anchored edit silently picks the wrong one. Any
+implementation must address the sites by their AUTHORIZE ACTION, not by their first textual
+match.
 
 DORMANT-BUT-LIVE IS NOT THE SAME AS SAFE. The flag is one config flip away, and the model's whole purpose is to restrict non-maestro users.
 
@@ -68,7 +90,21 @@ BEHAVIOUR TO ENUMERATE BEFORE THE FIX LANDS. Populating `userId` changes what `a
 
 ## Verification
 
-A test that drives the route with the model ON and a signed-in non-owner user, asserting a 403 in BOTH modes, before and after the fix. A neuter that removes `userId` from the `authResult` literal must redden it — without that, the test cannot distinguish a fixed gate from one that never consulted the identity. The parity suite must stay green (both modes agree on the refusal), and the full suite's pre-existing failure set must be unchanged.
+THE MEASUREMENT IS NOW COMMITTED AND AUDITABLE: `tests/unit/user-authz-non-owner-user-session.test.ts`
+asserts the CURRENT state as three real tests (full mode allows; headless allows; the headless
+gate WOULD have refused before the deferral). The refutation of TRDD-FUAK2C18's review
+Finding 1 previously rested on a throwaway probe that was deliberately not committed, so no
+reader could check it; this file makes it checkable.
+
+The test is NON-VACUOUS, measured by applying the proposed fix: adding `userId`/`userTitle`
+to the Gate 0 literal at :1893 turns the first two tests RED (full mode and headless both
+stop allowing), while the third still passes. When this card is fixed, this file's
+expectations INVERT — both modes become 403 — and the file must be updated in the same
+change, or it will fail for the right reason and be read as a regression.
+
+A fix that touches only :1893 must NOT be accepted: the neuter above showed that patching
+one of the six identical literals can leave the tested site untouched while the test stays
+green. The fix must be verified per call site, by the action each one authorizes.
 
 ## Estimated risk
 

@@ -4,7 +4,7 @@ title: The headless DELETE /api/teams route hand-builds its auth context instead
 column: dev
 status: tasked
 created: 2026-10-20T09:24:25+0200
-updated: 2026-10-20T14:04:24+0200
+updated: 2026-10-20T14:08:24+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix

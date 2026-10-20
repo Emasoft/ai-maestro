@@ -137,30 +137,73 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
     /**
      * The deferral is PER-ROUTE, and the gate's own lookup is keyed by the route
      * (`tables.deferToHandler.has(key)`). Removing one route's entry must not disturb the
-     * others. This is asserted HERE, where the GATE is the subject — the parity file can only
-     * see the gate as a collaborator, and a check there compares the injected set against
-     * itself (the set IS the filter's output), so it cannot detect a regression in the gate's
-     * handling of other routes.
+     * others.
+     *
+     * WHY IT LIVES HERE, and what the OLD home actually did. The old assertion sat in the
+     * parity file and asked the GATE about each route in the filter's output — so it DID
+     * catch a gate that honoured only one route (measured: the parity file goes red 8 times
+     * under that neuter). Its real defect was narrower: its QUESTION SET was the filter's
+     * own output, so a filter that dropped a second route's entry removed that route from
+     * the question and the assertion simply stopped asking about it — true by construction
+     * whatever the filter did. A guard over a test's own construction belongs next to the
+     * module whose behaviour it constrains, so it lives here, where the gate is the SUBJECT
+     * and the INJECTED set is the thing under test.
+     *
+     * WHAT THE PARITY MATRIX ALREADY COVERS, so nobody prunes it on this guard's account:
+     * the parity matrix drives the REAL router with the REAL defer set across 20 strict
+     * routes, so it independently detects the same regression end-to-end. This guard's
+     * unique value is the INJECTED-set behaviour: that removing one entry leaves the other
+     * entries honoured. It does NOT replace the parity matrix's per-route coverage.
      *
      * THE NEUTER THAT PROVES IT: mutate lib/headless-strict-gate.ts's defer lookup so it
      * honours only ONE route — e.g. replace
      *   `if (tables.deferToHandler.has(key) && tables.ruleKeys.has(key)) return null`
      * with a variant that returns null only for a single hard-coded key. Then every other
-     * route stops deferring and THIS test goes red, while the parity file's own assertions
-     * stay green (they never ask the gate about a second route). That asymmetry is the proof:
-     * the guard is the only one that exercises the gate's per-route deferral semantics.
+     * route stops deferring, and this test goes red AMONG others (measured 2026-10-20:
+     * 12 tests red in total, 8 of them in the parity file).
      */
+      // THE PREMISE, asserted rather than assumed. This guard reads a MEMBER's verdict on
+      // each deferred route, which is only a meaningful observation if every deferred route
+      // is (a) STRICT and (b) REFUSED for a MEMBER once its defer entry is gone. Both are
+      // properties of TODAY's defer set, not of the deferral mechanism: adding a fifth
+      // deferred route that a MEMBER is ALLOWED on would make the assertion below fail for a
+      // reason that has nothing to do with the deferral. The premise is therefore pinned
+      // HERE, so a future addition is caught by a message that names the premise rather than
+      // by a message that blames the gate.
+      for (const p of [...HEADLESS_DEFER_TO_HANDLER]) {
+        const [pm, pt] = p.split(' ')
+        expect(
+          call(MEMBER, pm, pt, { t: tables({ deferToHandler: new Set() }) }),
+          `${p}: the guard's premise — every deferred route is REFUSED for a MEMBER when it is ` +
+          `not deferred. If this route is now ALLOWED for a MEMBER, the guard below cannot ` +
+          `read its verdict; re-check the premise before reading its failure as a regression.`,
+        ).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
+      }
     for (const otherKey of [...HEADLESS_DEFER_TO_HANDLER]) {
       const [method, template] = otherKey.split(' ')
       const oneRemoved = tables({
         deferToHandler: new Set([...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)),
       })
-      // the removed route must now be DECIDED by the gate, not deferred
+      // the removed route must now be DECIDED by the gate, not deferred. The SHAPE is
+      // asserted, not merely "not null": the gate has other non-null returns (a 500
+      // 'strict_routes_drift' when the registry and the tables disagree), and a drift must
+      // not be reported as a decision — that would blame the deferral for a drift.
+      const decided = call(MEMBER, method, template, { t: oneRemoved })
       expect(
-        call(MEMBER, method, template, { t: oneRemoved }),
-        `${otherKey}: removing its defer entry must make the gate decide it`,
-      ).not.toBeNull()
-      // and every OTHER route must still defer
+        decided,
+        `${otherKey}: removing its defer entry must make the gate REFUSE this route for a MEMBER ` +
+        `(403 aid_title_forbidden). If it does not, either the gate is no longer deciding it (a ` +
+        `regression), or the route is ALLOWED for a MEMBER — in which case this route's defer ` +
+        `entry is a no-op and the guard's premise (every deferred route is refused for a MEMBER) ` +
+        `does not hold; re-check that premise before reading this as a gate regression.`,
+      ).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
+      expect(
+        decided?.body.error,
+        `${otherKey}: a strict_routes_drift is a table fault, not a decision on this route`,
+      ).not.toBe('strict_routes_drift')
+      // and every OTHER route must still defer. The null is attributable to the deferral
+      // only IN COMBINATION with the assertion above: a route allowed for a MEMBER would
+      // also return null, so neither half is meaningful alone.
       for (const stillKey of [...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)) {
         const [m2, t2] = stillKey.split(' ')
         expect(

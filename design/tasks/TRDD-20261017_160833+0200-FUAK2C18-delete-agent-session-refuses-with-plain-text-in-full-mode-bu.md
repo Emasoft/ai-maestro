@@ -200,9 +200,18 @@ the parity contract and each module's own test file carries that module's own in
   - the PER-ROUTE deferral semantics (removing one route's defer entry leaves every OTHER route
     deferred) moved OUT of the two parity files and INTO tests/unit/headless-strict-gate.test.ts,
     as `removing ONE route defer entry leaves every OTHER route deferred (the deferral is
-    per-route)`. The gate is the SUBJECT there, not a collaborator. The previous home asserted
-    `X ⊆ new Set(X)` — a tautology over the test's own construction, and its neuter mutated the
-    TEST's filter rather than production code, so it proved nothing about the gate.
+    per-route)`. The gate is the SUBJECT there, not a collaborator. The previous home asked the
+    GATE about each route in the filter's own output, so its QUESTION SET was the filter's
+    output: a filter that dropped a second route's entry removed that route from the question,
+    and the assertion then simply stopped asking about it — true by construction whatever the
+    filter did. (It DID catch a gate that honoured only one route; the defect was the question
+    set, not blindness. Corrected 2026-10-20 after the sixth review measured the neuter: 8 of
+    the 12 reds are in the parity file, so the parity matrix already covers the per-route
+    semantics end-to-end, and the moved guard's unique value is the INJECTED-set behaviour.)
+
+
+
+
   - the resolution assertion's EXPECTED side moved from a second authored list
     (`EXPECTED_REFUSED_IDS`) onto each `REFUSED_CALLERS` entry as its own `expectedId` field. Two
     parallel lists can be reordered independently, and a reordering then makes the resolution
@@ -212,7 +221,27 @@ the parity contract and each module's own test file carries that module's own in
 NEUTER, MEASURED (2026-10-20), the production neuter the moved guard needed: `lib/headless-strict-
 gate.ts:164`'s defer lookup was changed to honour only ONE route
 (`[...tables.deferToHandler][0] === key`) — a PRODUCTION mutation, not a test-side one. It reddens
-12 tests, and among them the NEW `removing ONE route defer entry leaves every OTHER route deferred`
-test AND the pre-existing `an own-team COS reaches the orchestrator handler (deferred)` test — the
-asymmetry the moved guard was written to detect. Restored byte-identically (`git diff --stat` empty
-for the file); the 3 files then pass 216/216. `npx tsc --noEmit` exits 0.
+12 tests, of which EIGHT are in the parity file (row 14 COS-own-team; PATCH /api/agents/[id] rows
+15/151/152; the envelope test; the categorisation test; the divergence test) — so the parity matrix
+ALREADY detects this regression end-to-end, through the real router with the real defer set. The
+moved guard's unique value is therefore the INJECTED-set behaviour (that removing one entry leaves
+the other entries honoured), NOT the detection of the regression itself. Recorded here so a future
+reader does not prune the parity matrix's per-route coverage on the belief that the moved guard
+replaces it — it does not. Restored byte-identically (`git diff --stat` empty for the file); the 3
+files then pass 216/216. `npx tsc --noEmit` exits 0.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -4,7 +4,7 @@ title: DELETE agent session refuses with plain text in full mode but an error co
 column: testing
 status: tasked
 created: 2026-10-17T16:08:33+0200
-updated: 2026-10-20T08:52:01+0200
+updated: 2026-10-20T09:31:41+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -160,6 +160,7 @@ all three now.
 ## Approval log
 
 - 2026-10-17T16:08:33+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-20T09:50:00+0200 — MEASURED, NOT MINE: the corpus gate in tests/unit/trdd-doctor.test.ts ('design/ has zero ERROR-level findings') is RED on the live corpus, and it was ALREADY red before this session's work. The finding is MANDATE-FORGED on five cards — 41M8XTVK, 2JGN9GC8, JLA4OG1M, 0F5OXA7Y, KU4SI6MQ — all of the same shape: a card minted with 'mandate: true, mandated-by: none' at floor 'none', whose floor was later raised to 'manager' WITHOUT re-issuing the mandate, so the issuer's rank (0) no longer meets the floor (3). Measured on 41M8XTVK: minted 2026-10-16 21:39 (f17299e2f) with min-approval-requirement: none + mandate: true + mandated-by: none; the floor was raised to manager 74 SECONDS LATER (5b2282540, 21:40) and the mandate fields were not touched. This session's commits touch NO mandate field (verified: git show 5687d9e2d changes no mandate/mandated-by/min-approval line), so this gate is not this session's regression. WHY IT IS RECORDED HERE ANYWAY: this card owns the gate's OWN test file, and a red corpus gate is exactly the signal a later session would otherwise read as 'my change broke it'. The five cards are the OWNER's to fix (raising a floor above the issuer's rank is a governance act), and each one is already parked with a STATE block that says so — 2JGN9GC8's own Approval log (2026-10-09T05:52) names the 'void self-mandate' and parks it backburner awaiting owner sudo revocation. Not this card's scope, and not silently dropped: named here so the next agent checks the date before blaming the last commit.
 
 
 ## Verification — the implementation (commit f9113727, 2026-10-20)

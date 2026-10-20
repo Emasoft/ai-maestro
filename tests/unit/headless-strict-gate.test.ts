@@ -159,8 +159,13 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
      *   (i) the old home removed EXACTLY ONE route's entry (the session route); this guard
      *       removes ANY of the four, so a gate that special-cased the other three would
      *       have passed the old assertion and fails this one;
-     *   (ii) the tightened shape and message assertions below — the old home asserted only
-     *       "not null", which a registry drift (a 500) satisfies;
+     *   (ii) the tightened shape and message assertions below. The old home's assertion on
+     *       OTHER routes' deferral was "not null" ONLY — it asked the gate whether the other
+     *       routes still deferred, and a null was the whole answer, so a gate that returned
+     *       a 500 'strict_routes_drift' (a table fault) or a no-identity 403 satisfied it.
+     *       (The old home ALSO asserted the shape and the per-caller message for the REMOVED
+     *       route itself, but that assertion STAYED in the parity file — it was never part of
+     *       what moved, so it is not this guard's contribution either.)
      *   (iii) the premise loop, which pins the guard's own precondition.
      * The old home DID exercise an injected set (it built one and asked the gate about the
      * remaining routes), so "the injected-set behaviour" is NOT the new contribution, and

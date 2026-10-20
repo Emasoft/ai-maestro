@@ -208,12 +208,14 @@ the parity contract and each module's own test file carries that module's own in
     the 9. Nothing about it was FIXED by the move. What is new in the new home is stated as
     three facts: (i) the old home removed EXACTLY ONE route's entry (the session route) and the
     new one removes ANY of the four, so a gate that special-cased the other three would have
-    passed the old assertion; (ii) the tightened shape and message assertions (the old home
-    asserted only "not null", which a registry drift — a 500 — satisfies); (iii) the premise
-    loop. The old home DID exercise an injected set, so "the INJECTED-set behaviour" is NOT the
-    new contribution. Corrected 2026-10-20 after the seventh review: the earlier wording here
-    called the question set a "defect" (a defect that caught the regression is not a defect) and
-    credited the moved guard with the injected-set value (the old home had it too).
+    passed the old assertion; (ii) the tightened shape and message assertions — the old home's
+    assertion on the OTHER routes' deferral was "not null" ONLY (a 500 drift or a no-identity 403
+    satisfied it); the old home DID assert the shape and the per-caller message for the REMOVED
+    route itself, but that assertion stayed in the parity file and was never part of what moved;
+    (iii) the premise loop. The old home DID exercise an injected set, so "the INJECTED-set
+    behaviour" is NOT the new contribution. Corrected 2026-10-20 after the seventh and eighth reviews: the earlier
+    wording here called the question set a "defect" (a defect that caught the regression is not a
+    defect) and credited the moved guard with the injected-set value (the old home had it too).
 
 
 
@@ -256,7 +258,7 @@ parity matrix independently DETECTS the same regression end-to-end, through the 
 with the real defer set. What the moved guard adds is NOT the injected-set behaviour (the old
 home injected a set too) and NOT the detection itself: it removes ANY of the four routes'
 entries where the old home removed exactly one (the session route), it asserts the refusal's
-SHAPE and MESSAGE where the old home asserted only "not null", and it pins the guard's own
+SHAPE and MESSAGE where the old home asserted only "not null" for the OTHER routes, and it pins the guard's own
 premise. Recorded here so a future reader does not prune the parity matrix's per-route
 coverage on the belief that the moved guard replaces it — it does not.
 Restored byte-identically (`git diff --stat` empty for the file); the 3
@@ -271,8 +273,8 @@ files then pass 216/216. `npx tsc --noEmit` exits 0.
 
 
 
-Restored byte-identically (`git diff --stat` empty for the file); the 3
-files then pass 216/216. `npx tsc --noEmit` exits 0.
+
+
 THE RESOLUTION ASSERTION IS A FIXTURE-INTEGRITY CHECK, with two limits worth recording so it is not read as more than it is. The assertion (in tests/unit/headless-fullmode-strict-parity.test.ts — the PARITY file; CALLERS is a parity-file concept, which is why this note lives on this card and not on TRDD-1XK1DGKH) proves 'this id still exists in CALLERS'. Its success path is tautological by construction (the caller is derived by CALLERS.find(c => c.who.agentId === r.expectedId)), so it can only fail with UNRESOLVED, for one named id, and the compared strings carry that id — the misattributed-id problem of the earlier positional form is gone. LIMIT (a): it cannot detect a DUPLICATE id in CALLERS (find returns the first match, so a second entry with the same id is invisible) — negligible at 7 callers, but a real coverage delta. LIMIT (b): it deliberately does NOT cover a caller whose id survived but whose title or team changed — that drift is caught by the per-caller MESSAGE assertion instead, which is the clean division of labour between the two.
 A SECOND NEUTER, measured 2026-10-20, covers what the first one never exercises. The first neuter honours the FIRST element of the injected set, so the route it removes is never that element and the FIRST half of the guard's loop (the "must now be DECIDED" assertions) never fails under it — the guard is caught by the second half. The second neuter rewrites the decision's MESSAGE to the no-identity text (the gate's own return of a body whose message is "No verified identity for a strict operation."), which is what the first half's message-exclusion exists to catch: it reddens the guard with "a no-identity refusal means the gate never reached decide()", proving that exclusion is load-bearing rather than argued. A third neuter (the gate honouring the session route unconditionally) reddens the PREMISE loop, which is the fail-fast's own line. Both restored byte-identically (git diff --stat empty for the file).
 

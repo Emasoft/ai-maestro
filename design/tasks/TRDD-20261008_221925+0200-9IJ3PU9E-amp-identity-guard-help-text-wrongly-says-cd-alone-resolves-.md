@@ -4,7 +4,7 @@ title: amp identity-guard help text wrongly says cd alone resolves identity
 column: backburner
 status: tasked
 created: 2026-10-08T22:19:25+0200
-updated: 2026-10-08T23:20:05+0200
+updated: 2026-10-20T09:20:37+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T22:19:25+0200
+external-refs: Emasoft/ai-maestro issue #172 (https://github.com/Emasoft/ai-maestro/issues/172)
 ---
 
 # amp identity-guard help text wrongly says cd alone resolves identity

@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: backburner
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-09T05:57:07+0200
+updated: 2026-10-20T09:20:38+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -19,6 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
 blocked-by: 
 pre-block-column: backburner
+external-refs: Emasoft/ai-maestro issue #173 (https://github.com/Emasoft/ai-maestro/issues/173)
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)

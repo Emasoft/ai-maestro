@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: backburner
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-09T05:56:55+0200
+updated: 2026-10-20T09:20:39+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -20,6 +20,7 @@ approval-datetime: 2026-10-08T23:16:43+0200
 superseded-by: 
 blocked-by: 
 pre-block-column: backburner
+external-refs: Emasoft/ai-maestro issue #174 (https://github.com/Emasoft/ai-maestro/issues/174)
 ---
 
 # trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side declaration

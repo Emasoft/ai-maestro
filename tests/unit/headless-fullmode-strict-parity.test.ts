@@ -402,10 +402,14 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     // WHAT IT COVERS: the id RESOLVES to a caller in CALLERS. It does NOT cover a fixture whose
     // id survived but whose `who` changed (a different title or team at the same id) — that
     // drift surfaces as the message assertion going red, not as this check.
+    // The comparison is on the RESOLVED IDS, not a boolean, so the failure NAMES which of the
+    // three broke: `every` would short-circuit on the first false and leave the reader to diff
+    // the file to find out. Each expected id is the one the caller is DERIVED from, so the
+    // expectation is the fixture's own identity, not a second authored copy that could drift.
     expect(
-      REFUSED_CALLERS.every((r) => r.caller !== undefined),
+      REFUSED_CALLERS.map((r) => r.caller?.who.agentId ?? 'UNRESOLVED'),
       'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
-    ).toBe(true)
+    ).toEqual([OTHER_COS_ID, AUTO_ID, MEMBER_ID])
     expect(gate.HEADLESS_DEFER_TO_HANDLER.has(key)).toBe(true)
     // The SAME input, with and without the defer entry: the deferral is what turns the gate's
     // code envelope into "the handler decides". A regression that restored the gate's code for
@@ -432,13 +436,17 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     //   with
     //     `const { status, ...body } = { ...denial, message: 'NEUTER_CONSTANT' }`
     // Then: THIS test goes red (its per-caller message no longer matches) — and so do NINE
-    // OTHERS, the W5 body-parity tests on POST /api/agents/cemetery and POST /api/agents/import
-    // (4 + 5). They go red because a constant message also breaks their "both modes' response
-    // bodies are identical" comparison, so they ARE message-sensitive; what they do NOT assert
-    // is WHICH authorize() branch refused, which is what distinguishes this test. So the
-    // discriminating property is NOT "the other tests stay green" — it is "this is the only
-    // test among these two files that pins a per-caller REASON". (Measured 2026-10-20: 10
-    // failures, 1 here + 9 W5.)
+    // OTHERS, the W5 body-parity tests on POST /api/agents/cemetery (4) and
+    // POST /api/agents/import (5). They go red because a constant message also breaks their
+    // "both modes' response bodies are identical" comparison, so they ARE message-sensitive.
+    // (Measured 2026-10-20: 10 failures, 1 here + 9 W5.)
+    // WHAT THE NEUTER PROVES: this test's message assertion is LOAD-BEARING — it goes red when
+    // the message is made constant. It does NOT prove that this is the only test pinning a
+    // per-caller reason; that is a statement about the OTHER 9 tests' source, which the neuter
+    // does not measure. The neuter's 10 reds show that 10 tests are message-sensitive, nothing
+    // more; the discriminator between this one and the W5 nine is visible in this file — the W5
+    // nine compare the two modes' bodies to EACH OTHER, while the per-caller `toBe(reason)`
+    // assertions below compare the RUNTIME message to a per-caller expected branch text.
     // The deferral is a ROUTE-level property: the gate's defer lookup is keyed by the route
     // (lib/headless-strict-gate.ts: `tables.deferToHandler.has(key)`), not by the caller, so
     // every caller on this route defers. Asserted ONCE, here, for ONE caller — the subject is
@@ -469,13 +477,17 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
         ...gate.REAL_HEADLESS_STRICT_TABLES,
         deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
       }
-      // The filter removes EXACTLY ONE entry: if the set held a second entry spelled the same
-      // way, the removal would silently broaden and the comment above would be false. The
-      // count makes the comment checkable, in the same style as the file's other pinned counts.
+      // The filter removed THIS ROUTE'S entry and nothing else. A COUNT cannot show that: a Set
+      // holds distinct values, so the filter removes at most one member and `size - size` is 1
+      // whenever `key` is in the set — which the `has(key)` assertion above already pins. The
+      // count would therefore restate a known fact while claiming to guard a different one.
+      // What CAN fail is the removal being too broad: if the filter had dropped a DIFFERENT
+      // route's entry, the size would still be 1 while that route's deferral was gone. So the
+      // check is on WHAT REMAINS — every other route's entry is still present.
       expect(
-        gate.HEADLESS_DEFER_TO_HANDLER.size - noDefer.deferToHandler.size,
-        'removing the defer entry of this route must remove exactly one entry',
-      ).toBe(1)
+        [...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key).every((k) => noDefer.deferToHandler.has(k)),
+        'removing this route defer entry must leave every OTHER route deferral in place',
+      ).toBe(true)
       const denied = gate.headlessStrictDecision(input, noDefer)
       expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
       expect(denied!.status, c.name).toBe(403)

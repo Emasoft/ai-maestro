@@ -19,10 +19,9 @@
  * defect is filed as TRDD-1XK1DGKH. When that card is fixed, this file's expectations INVERT
  * (both modes become 403) and it must be updated in the same change. Until then it pins the
  * CURRENT state, which is what the refutation rests on. THE ACCEPTANCE CRITERION for that
- * card is therefore the INVERSION of the two green assertions below — not a skipped
- * placeholder — so there is nothing to un-skip when the fix lands. THE CARD IS THE SINGLE
- * SOURCE for that criterion (TRDD-1XK1DGKH, `## Verification`); this comment names it and
- * does not restate it, so a reworded card cannot leave a stale copy behind here.
+ * card is the INVERSION of the two green assertions below — not a skipped placeholder — so
+ * there is nothing to un-skip when the fix lands. THE CARD IS THE SINGLE SOURCE for that
+ * criterion (TRDD-1XK1DGKH, `## Verification`); this comment points at it.
  *
  * The mechanism: the service's Gate 0 (services/agents-core-service.ts:1891-1897) rebuilds the
  * identity it hands authorize() from only {agentId, governanceTitle, teamId}, dropping the
@@ -143,11 +142,17 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink
       ...gate.REAL_HEADLESS_STRICT_TABLES,
       deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
     }
-    // The filter removes EXACTLY ONE entry (see the sibling file for the full rationale).
+    // The filter removed THIS ROUTE'S entry and nothing else. A COUNT cannot show that: a Set
+    // holds distinct values, so the filter removes at most one member and `size - size` is 1
+    // whenever `key` is in the set — which the `has(key)` assertion above already pins. The
+    // count would therefore restate a known fact while claiming to guard a different one.
+    // What CAN fail is the removal being too broad: if the filter had dropped a DIFFERENT
+    // route's entry, the size would still be 1 while that route's deferral was gone. So the
+    // check is on WHAT REMAINS — every other route's entry is still present.
     expect(
-      gate.HEADLESS_DEFER_TO_HANDLER.size - noDefer.deferToHandler.size,
-      'removing the defer entry of this route must remove exactly one entry',
-    ).toBe(1)
+      [...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key).every((k) => noDefer.deferToHandler.has(k)),
+      'removing this route defer entry must leave every OTHER route deferral in place',
+    ).toBe(true)
     const denied = gate.headlessStrictDecision(input, noDefer)
     expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()
     expect(denied!.status).toBe(403)

@@ -92,10 +92,21 @@ while leaving the others on the handler path cannot pass; and every defer entry 
 
 THE THREE CALLERS ARE NOT ONE HOMOGENEOUS CLASS. They hit three DIFFERENT authorize()
 branches — the own-team COS rule (lib/authorization.ts:977) and the all-other-titles tail
-at lib/authorization.ts:985, and the self-target rule at :895. Line numbers as of 2026-10-20;
-the ANCHOR is the branch, not the line. Their refusal REASON differs per caller: it is that
-per-caller reason, NOT the shared error code, that makes the envelope observable; only the
-message identifies the branch, so the envelope test pins each caller's own reason.
+at lib/authorization.ts:985, and the self-target rule at lib/authorization.ts:895.
+Line numbers as of 2026-10-20; the ANCHOR is the branch, not the line. Their refusal REASON
+differs per caller: it is that per-caller reason, NOT the shared error code, that makes the
+envelope observable; only the message identifies the branch, so the envelope test pins each
+caller's own reason.
+WHICH CALLER REACHES WHICH BRANCH: the other-team COS caller reaches the own-team COS
+rule, the AUTONOMOUS caller the all-other-titles tail, and the self-targeting MEMBER the
+self-target rule. THE TEST'S PER-CALLER LITERALS ARE THE EVIDENCE of that attribution:
+each caller's expected reason is a distinct string tied to its own branch, so rewiring a
+caller to a different branch turns the envelope test red on the message — which is the
+signal that the BRANCH changed, not that a reason string was reworded.
+
+
+
+
 
 
 

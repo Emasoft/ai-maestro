@@ -30,7 +30,7 @@ The spec clause edits are named in the body; the file they target is `design/spe
 - `3P-ZON-04` (spec lines 473-475) requires a refused proposal to MOVE to `refused/`.
 - The owner ruled 2026-09-24 that there is NO `design/refused/` folder: `refused` is a COLUMN and the card STAYS in `design/proposals/`, open and editable. Recorded in `Emasoft/ai-maestro-janitor#309`; the janitor's shipped rules follow it (janitor commit 237cf471, not yet released).
 - The code follows the ruling, not the spec: `scripts/trddgrep.mjs`'s `move` refuses a card back to `column: proposal` only from `proposals/`, and the `refused` branch is a COLUMN edit that leaves the file in `proposals/`.
-- The corpus still carries the spec's shape: `design/refused/` EXISTS on disk with 3 cards in it, and the doctor already flags it (`LEGACY-REFUSED-FOLDER`, one WARN in `trddgrep lint`). So the spec is not merely stale prose — the stale spec is what produced three misplaced cards.
+- The corpus still carries the spec's shape, and the consequence is WORSE than a lint warning: `design/refused/` EXISTS on disk with 3 cards in it (`Q47OTJ14`, `V630G4CY`, `VCEWKBQX`), and the doctor flags it (`LEGACY-REFUSED-FOLDER`, one WARN in `trddgrep lint`). But those 3 cards are ORPHANED, not merely misplaced: the code deliberately does not treat `refused` as a zone at all (`lib/pillar/kinds.ts:119-123` and `lib/trdd-vocabulary.ts:205-207` — `column: refused` resolves to `proposals/`), so no tool reads that folder. MEASURED: `trddgrep show Q47OTJ14` answers "no TRDD with id 'Q47OTJ14' in either root", and the board (`trddgrep board --porcelain`) never lists any of the three. So the stale spec did not merely produce three misplaced cards — it produced three cards that are INVISIBLE to every board query, to `trddgrep show`, and to the kanban, while still sitting in the repository. The spec is not merely stale prose; the stale spec is what produced three orphaned cards
 
 **Contradiction 2 — `3P-ZON-07` sanctions a write the code refuses.**
 
@@ -60,7 +60,7 @@ ONE card, ONE file: `design/specs/3-pillars-spec.md`. Two clause edits, no code 
 
 ## Verification
 
-- [ ] `trddgrep validate` reports no new finding, and the 3 cards in `design/refused/` are either migrated or the spec clause names them as a known transition state (the doctor must not be left warning about a shape the spec still mandates).
+- [ ] `trddgrep validate` reports no new finding, and the 3 ORPHANED cards in `design/refused/` (`Q47OTJ14`, `V630G4CY`, `VCEWKBQX`) are VISIBLE: `trddgrep show <id>` resolves each one and `trddgrep board --porcelain` lists it. Visibility is the bar, not a folder shape — a card that no tool can reach is a card the board does not count, so moving it to `proposals/` with `column: refused` satisfies both the ruling and the board. The doctor must not be left warning about a shape the spec still mandates.
 - [ ] Every clause in the spec that mentions a `refused/` FOLDER is gone; every mention of `refused` as a COLUMN survives. `grep -n "refused/" design/specs/3-pillars-spec.md` returns only the historical/quote lines, if any.
 - [ ] `3P-ZON-07` states the freeze the code implements, and a reader can tell from the clause alone whether a post-archive write is legal.
 - [ ] The supersession direction is stated ONCE, and every clause that touches supersession (the direction, the pointer's surface, and the archive freeze) agrees with it.

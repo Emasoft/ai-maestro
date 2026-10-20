@@ -85,17 +85,13 @@ for (const m of matched) {
   e.nodeKinds.push(m.kind);
 }
 
-/** Comment matches: a SET keyed by source position. */
+/* Comment matches: a SET keyed by source position. This source scan is the
+ * AUTHORITATIVE comment mechanism — the only one. A trivia walk was tried first
+ * and removed: it reports 2 COMMENTS instead of 3, because a comment that
+ * follows a closing brace is not the leading trivia of any node the walk
+ * visits. One mechanism, one answer, no stated preference needed. */
 const commentSet = new Map();
 const re = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
-(function walk(n) {
-  // ALL trivia of the node, not just leading: a comment that sits BETWEEN two
-  // statements is the TRAILING trivia of the first and the LEADING trivia of the
-  // second, and a leading-only walk reaches it only when the second node is
-  // visited. Reading both spans, keyed by source position, collects every
-  // comment once regardless of which side it lands on.
-  ts.forEachChild(n, walk);
-})(sf);
 
 /* A comment that sits BETWEEN two statements is the trailing trivia of the
  * first and the leading trivia of the second, so a trivia walk reaches it
@@ -145,8 +141,29 @@ console.log(`UNCLASSIFIED: ${unclassified.length}${unclassified.length ? ` (line
 console.log(`MAX ABSORPTION PER ANCESTOR: ${maxAbsorbed}  (must be 1)`);
 
 // Exit non-zero on any violation, so this is usable as a gate.
+//
+// The EXPECTED COUNTS are asserted, not just printed. A gate that reports a
+// number without checking it is a report, not a gate — and the failure mode
+// this instrument exists to catch is COUNT DRIFT, which the first version of
+// this script exhibited (2 COMMENTS instead of 3) and which would otherwise
+// pass silently: 2 READS + 4 EMITS + 2 COMMENTS = 8, with 0 unclassified and
+// max absorption 1, looks clean to a gate that only checks those two.
+//
+// A changed count is a SIGNAL TO UPDATE THE CARD, not a script bug: the card's
+// table names these exact numbers and cites this script as its reproducer.
+const EXPECTED = { reads: 2, emits: 4, comments: 3, unclassified: 0, maxAbsorbed: 1 };
+
 const bad = [];
 if (unclassified.length) bad.push(`${unclassified.length} unclassified node(s)`);
 if (maxAbsorbed > 1) bad.push(`an ancestor absorbed ${maxAbsorbed} matched nodes`);
-if (bad.length) { console.error(`FAIL: ${bad.join('; ')}`); process.exit(1); }
-console.log('OK: every matched node classified exactly once.');
+if (reads.length !== EXPECTED.reads) bad.push(`READS ${reads.length}, expected ${EXPECTED.reads}`);
+if (emits.length !== EXPECTED.emits) bad.push(`EMITS ${emits.length}, expected ${EXPECTED.emits}`);
+if (comments.length !== EXPECTED.comments) bad.push(`COMMENTS ${comments.length}, expected ${EXPECTED.comments}`);
+if (maxAbsorbed !== EXPECTED.maxAbsorbed) bad.push(`MAX ABSORPTION ${maxAbsorbed}, expected ${EXPECTED.maxAbsorbed}`);
+
+if (bad.length) {
+  console.error(`FAIL: ${bad.join('; ')}`);
+  console.error('A changed count is a SIGNAL TO UPDATE THE CARD — the card\'s table names these numbers.');
+  process.exit(1);
+}
+console.log('OK: every matched node classified exactly once, and the counts match the card\'s table.');

@@ -152,4 +152,3 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is REFUSED session unlink
     expect(denied!.body.error).toBe('aid_title_forbidden')
   })
 })
-  })

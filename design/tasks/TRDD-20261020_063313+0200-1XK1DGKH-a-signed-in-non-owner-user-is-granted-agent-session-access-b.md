@@ -44,14 +44,23 @@ WHY IT IS DORMANT TODAY. `userAuthorityModelEnabled` is off in this installation
 
 SCOPE — SIX CALL SITES IN ONE SERVICE, NOT ONE ROUTE. COUNTED 2026-10-20, not assumed: `services/agents-core-service.ts` contains SIX `authorize()` call sites that rebuild the identity by hand, and EVERY ONE of them drops the same two fields —
 
-  services/agents-core-service.ts:1080  authorize(authResult, 'register-agent')
-  services/agents-core-service.ts:1510  authorize(authResult, 'link-session', agentId)
-  services/agents-core-service.ts:1586  authorize(authResult, authAction, agentId)
-  services/agents-core-service.ts:1893  authorize(authResult, action, agentId)      <- delete-session / delete-agent
-  services/agents-core-service.ts:2171  authorize(authResult, 'wake-agent', agentId)
-  services/agents-core-service.ts:2653  authorize(authResult, 'hibernate-agent', agentId)
+  services/agents-core-service.ts:1085  authorize(authResult, 'register-agent')
+  services/agents-core-service.ts:1515  authorize(authResult, 'link-session', agentId)
+  services/agents-core-service.ts:1591  authorize(authResult, authAction, agentId)
+  services/agents-core-service.ts:1899  authorize(authResult, action, agentId)      <- delete-session / delete-agent
+  services/agents-core-service.ts:2176  authorize(authResult, 'wake-agent', agentId)
+  services/agents-core-service.ts:2658  authorize(authResult, 'hibernate-agent', agentId)
 
-all six carrying only `{agentId, governanceTitle, teamId}`. The measured symptom above is the
+These are the line numbers as of 2026-10-20 in this tree; an earlier draft of this card
+carried them stale by 5. A line number in a 2700-line file that is edited drifts, so the
+ANCHOR for each site is its authorize ACTION, not its line.
+
+all six carrying only `{agentId, governanceTitle, teamId}`. THEY DO NOT ALL READ THE SAME SOURCE: the :1085 site (register-agent) reads
+`body.authContext.agentId` / `body.authContext.governanceTitle` / `body.authContext.teamId`,
+while the other five read `authContext.agentId` / `authContext.governanceTitle` /
+`authContext.teamId`. CONSEQUENCE: a single mechanical edit keyed on the identical literal will
+MISS the :1085 site or break it, so the six must be addressed by their authorize ACTION, and
+:1085's source is `body.authContext.*`. The measured symptom above is the
 :1893 one (delete-session); the other five are the SAME defect on paths this card has not
 exercised — register-agent, link-session, the authAction family, wake-agent and
 hibernate-agent. A fix that touches only :1893 leaves five exposed. The fix must be at the
@@ -84,13 +93,25 @@ services/agents-core-service.ts:1891-1897 — the `authResult` literal carries o
 
 In `services/agents-core-service.ts`, the Gate 0 `authResult` literal must carry `userId` and `userTitle` from `authContext` (both are fields of AuthContext — lib/agent-auth.ts:434-435), so `authorize()`'s model-ON branch can fire. Audit every other `authorize()` call site in the repo that builds an identity by hand the same way, and fix them the same way. Do NOT patch one route: the hazard is the dropped field, and a per-route fix leaves the other call sites exposed.
 
+THE FIX PATTERN ALREADY EXISTS IN THIS CODEBASE — the six sites above are the REMAINING ones
+that omit the two fields, not a novel design. services/element-management-service.ts:135-140
+builds the same literal WITH `userId: authContext.userId, userTitle: authContext.userTitle`
+beside agentId/governanceTitle/teamId, and the comment above it (:130-134) cites the same M1
+audit — it says the deny now fires in authorize(). services/headless-router.ts:2034 inlines the
+same five fields into its authorize() call. Copy that pattern; do not invent one.
+
 TYPE COMPATIBILITY — VERIFIED, so the fix is a TWO-LINE change and needs no type widening. The literal's declared type is `import('@/lib/agent-auth').AgentAuthResult`, and that interface ALREADY declares both fields as optional: `userId?: string` (lib/agent-auth.ts:45) and `userTitle?: UserTitle` (lib/agent-auth.ts:47). `buildAuthContext` populates both (lib/agent-auth.ts:434-435), so `authContext.userId` and `authContext.userTitle` are simply assignable. This was the one premise the fix depended on and it was previously unverified; it is now checked against the declaration.
 
-BEHAVIOUR TO ENUMERATE BEFORE THE FIX LANDS. Populating `userId` changes what `authorize()` sees for EVERY call in that service, not only the model-ON user case: the branch refuses when `auth.userId` is set and `auth.userTitle` is neither 'maestro' nor 'maestro-delegate'. A model-ON MAESTRO caller stays allowed (it is exempted by title), and an agent caller is unaffected (it has no userId). The caller classes that flip are the ones carrying a `userId` with a title outside {maestro, maestro-delegate} — enumerate them from the model's own title vocabulary before the change lands, because the risk cannot be sized from the two names the branch names.
+BEHAVIOUR TO ENUMERATE BEFORE THE FIX LANDS. Populating `userId` changes what `authorize()` sees for EVERY call in that service, not only the model-ON user case: the branch refuses when `auth.userId` is set and `auth.userTitle` is neither 'maestro' nor 'maestro-delegate'. A model-ON MAESTRO caller stays allowed (it is exempted by title), and an agent caller is unaffected (it has no userId). The flipping class is BOUNDED, and the bound is the branch's own condition: a caller carrying a `userId` whose `userTitle` is not 'maestro' and not 'maestro-delegate'. Two facts size it, and the second qualifies the first: (a) the TYPE is closed — `UserTitle = 'maestro' | 'maestro-delegate' | 'user'` (types/user.ts:30) — so 'user' is the only member outside {maestro, maestro-delegate}; but (b) the field is populated at runtime by a CAST, not a check: lib/agent-auth.ts:163 does `(aidRecord.user_title ?? 'user') as UserTitle`, so a value outside the union can reach `userTitle`. Therefore the bound is NOT 'userTitle === user' (a claim about a union member) but the branch's condition itself. `resolveUserTitle` (lib/agent-auth.ts:564-575) fails toward LESS privilege: it returns 'user' on any error.
 
 ## Verification
 
-THE MEASUREMENT IS NOW COMMITTED AND AUDITABLE: `tests/unit/user-authz-non-owner-user-session.test.ts`
+THE USER-CLASS MEASUREMENT IS COMMITTED AND AUDITABLE: `tests/unit/user-authz-non-owner-user-session.test.ts`
+asserts the model-ON non-owner user case (full mode allows, headless allows, the gate WOULD
+have refused before the deferral). THE IBCT-CREDENTIAL MEASUREMENT IS NOT COMMITTED: the
+'401 in BOTH modes' finding rests on a throwaway probe that lived outside the committed suite
+and is NOT recoverable from this repository. Two measurements, two different auditability
+levels — do not read the first as covering the second.
 asserts the CURRENT state as three real tests (full mode allows; headless allows; the headless
 gate WOULD have refused before the deferral). The refutation of TRDD-FUAK2C18's review
 Finding 1 previously rested on a throwaway probe that was deliberately not committed, so no

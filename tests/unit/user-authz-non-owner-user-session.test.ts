@@ -4,13 +4,23 @@
  * This file exists to make the refutation of TRDD-FUAK2C18's review Finding 1 AUDITABLE.
  * That refutation was made with a throwaway probe that was deliberately not committed, so no
  * reader could check it. The measurement is simple enough to state as a real assertion, and
- * the harness needed for it — a model-ON signed-in user, which the parity file's caller set
- * cannot express — is small enough to own here.
+ * the harness needed for it — a model-ON signed-in user — is small enough to own here.
+ *
+ * WHY THIS IS A SEPARATE FILE, and why that is a CONVENTION, not a necessity. The parity
+ * file's caller set CAN express a user: its `Caller.who` is `Record<string, unknown>` and its
+ * `m.modelOn` is a hoisted mutable a test can set. The real obstacle is the MATRIX SHAPE: the
+ * parity file is an AGENT-caller matrix — its 20 routes (pinned by `expect(ROWS).toHaveLength(20)`)
+ * x its 7 callers (pinned by `expect(CALLERS).toHaveLength(7)`) — and adding a user caller to it
+ * would change what that matrix is and its pinned counts. This file's fixture also DELIBERATELY
+ * differs (model-ON, one member seeded, no team, no sudo), so a future merge of the two files
+ * would silently change what the parity matrix measures. Keep them separate.
  *
  * WHY THIS IS NOT A REGRESSION TEST FOR A FIX: the behaviour it pins is a DEFECT, and the
  * defect is filed as TRDD-1XK1DGKH. When that card is fixed, this file's expectations INVERT
  * (both modes become 403) and it must be updated in the same change. Until then it pins the
- * CURRENT state, which is what the refutation rests on.
+ * CURRENT state, which is what the refutation rests on. THE ACCEPTANCE CRITERION for that
+ * card is therefore the INVERSION of the two green assertions below — not a skipped
+ * placeholder — so there is nothing to un-skip when the fix lands.
  *
  * The mechanism: the service's Gate 0 (services/agents-core-service.ts:1891-1897) rebuilds the
  * identity it hands authorize() from only {agentId, governanceTitle, teamId}, dropping the
@@ -103,34 +113,33 @@ beforeEach(() => {
   m.agents.set(MEMBER_ID, { id: MEMBER_ID, name: 'usergate-member', label: 'member', program: 'claude', governanceTitle: 'member', sessions: [] })
   m.teams = []
 })
-
 describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink in BOTH modes', () => {
-  it('full mode allows it (the service drops the userId authorize() needs to refuse them)', async () => {
+  it('full mode allows it (the service drops the userId authorize() needs to refuse them) [TRDD-1XK1DGKH]', async () => {
     const f = await runFull()
     expect({ status: f.status, calls: [...m.calls] }).toEqual({ status: 200, calls: [`unlinkSession:${MEMBER_ID}`] })
   })
 
-  it('headless allows it too — the two modes AGREE, so the deferral is not what permits this', async () => {
+  it('headless allows it too — the two modes AGREE, so the deferral is not what permits this [TRDD-1XK1DGKH]', async () => {
     m.calls.length = 0
     const h = await runHeadless()
     expect({ status: h.status, calls: [...m.calls] }).toEqual({ status: 200, calls: [`unlinkSession:${MEMBER_ID}`] })
   })
 
-  it('the headless central gate WOULD have refused this caller before the deferral (the deferral removed that refusal, not a permission)', async () => {
+  it('the headless central gate WOULD have refused this caller before the deferral (the deferral removed that refusal, not a permission) [TRDD-1XK1DGKH]', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const key = 'DELETE /api/agents/[id]/session'
     const input = {
       auth: NON_OWNER_USER as any, method: 'DELETE', template: '/api/agents/[id]/session',
       rawPathname: `${A}/session`, delegated: false,
     }
-    ;(gate.HEADLESS_DEFER_TO_HANDLER as any).delete(key)
-    try {
-      const denied = gate.headlessStrictDecision(input)
-      expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()
-      expect(denied!.status).toBe(403)
-      expect(denied!.body.error).toBe('aid_title_forbidden')
-    } finally {
-      ;(gate.HEADLESS_DEFER_TO_HANDLER as any).add(key)
-    }
+    // The defer set is INJECTED, not mutated: HEADLESS_DEFER_TO_HANDLER is typed ReadonlySet,
+    // and the gate's own `tables` parameter is the sanctioned seam (see
+    // tests/unit/headless-strict-gate.test.ts).
+    const noDefer = { ...gate.REAL_HEADLESS_STRICT_TABLES, deferToHandler: new Set<string>() }
+    const denied = gate.headlessStrictDecision(input, noDefer)
+    expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()
+    expect(denied!.status).toBe(403)
+    expect(denied!.body.error).toBe('aid_title_forbidden')
   })
 })
+

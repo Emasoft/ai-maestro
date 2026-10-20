@@ -347,21 +347,58 @@ describe('parity — same caller, same route, same authorization decision', () =
  */
 describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per caller class', () => {
   /** The three callers whose refusal moved from the gate's code to the handler's text. */
-  const REFUSED_CALLERS: Caller[] = [
-    { name: 'COS-other-team', who: { agentId: OTHER_COS_ID, governanceTitle: 'chief-of-staff', teamId: OTHER_TEAM }, sudo: false },
-    { name: 'AUTONOMOUS', who: { agentId: AUTO_ID, governanceTitle: 'autonomous' }, sudo: false },
-    { name: 'MEMBER(self)', who: { agentId: MEMBER_ID, governanceTitle: 'member' }, sudo: false },
-  ]
 
+  /**
+   * The three callers whose refusal moved from the gate's code to the handler's text, DERIVED
+   * from CALLERS by agent id — the ids are the stable fixture identity, while the NAMES are what
+   * a rename would change. A hand-copied literal here would drift from CALLERS silently: a
+   * fixture identity edited in CALLERS would leave this copy testing a caller the matrix no
+   * longer has.
+   *
+   * Each caller carries ITS OWN expected reason. The reason is NOT looked up by position in
+   * REFUSAL_MESSAGES, because that list is a set of pinned strings for the ROUTE and its order
+   * is not the caller's. (An earlier version indexed it positionally and paired MEMBER(self)
+   * with AUTONOMOUS's reason: the test caught it, which is what it is for.)
+   *
+   * WHY the reasons are written here and not taken from REFUSAL_MESSAGES: the two lists hold
+   * DIFFERENT things. REFUSAL_MESSAGES is the set of refusal texts this ROUTE can produce, used
+   * by classify() to decide whether a 403 is a refusal at all. The reasons here are the per-caller
+   * expectation of WHICH authorize() branch refused. So the file holds the same string twice,
+   * deliberately — and the ENVELOPE TEST is the drift detector: it compares the RUNTIME message
+   * against the string written here, so a reworded reason in lib/authorization.ts turns it red
+   * (and the fix is to update this literal). A cross-check against REFUSAL_MESSAGES could not
+   * catch that reword — both sides would be authored constants — so it asserted nothing about
+   * the drift that matters and was removed.
+   */
+  const REFUSED_CALLERS: { caller: Caller; reason: string }[] = [
+    { caller: CALLERS.find((c) => c.who.agentId === OTHER_COS_ID)!, reason: 'Chief-of-Staff can only delete-session agents in their own team' },
+    { caller: CALLERS.find((c) => c.who.agentId === AUTO_ID)!, reason: 'autonomous cannot delete-session other agents' },
+    { caller: CALLERS.find((c) => c.who.agentId === MEMBER_ID)!, reason: 'No agent can modify itself via the AI Maestro API' },
+  ]
+  // The RESOLUTION check, and it is the ONLY one: the array is a literal of three entries, so
+  // its length is always 3, and any assertion about WHICH ids came out is constant-true by
+  // construction (the derivation looks those ids up). What can actually fail is resolution: a
+  // renamed or removed fixture leaves `caller` undefined and this goes red. The check is on
+  // the IDENTITY, not on the name — a rename of a fixture's label is legitimate and must not
+  // be reported as a resolution failure.
+  expect(
+    REFUSED_CALLERS.every((r) => r.caller !== undefined),
+    'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
+  ).toBe(true)
   it('the own-team COS is ALLOWED in both modes — the table grants cosOwnTeam, so the gate allowed it too', async () => {
     // NOT the deferral's effect: the deferral does not grant anything. This pins the ABSOLUTE
     // verdict for the one caller on this route whose verdict is an allow, which the parity
     // loop's agreement-only assertion cannot express (it would pass if BOTH modes refused).
-    const { full, headless } = await observe(byId(9), CALLERS[3])
+    // SEQUENTIAL on purpose, not Promise.all: runFull and runHeadless both write the shared
+    // identity bridge (m.who.current) and the mocked registries, so running them concurrently
+    // would race on that shared state. Fresh, not `observe()`: observe() memoises into a
+    // module-level map that is never cleared, so reading it here would make this test depend on
+    // the parity loop (registered earlier, so it runs first) having computed this key.
+    const full = await runFull(byId(9), CALLERS[3])
+    const headless = await runHeadless(byId(9), CALLERS[3])
     expect({ full: full.decision, headless: headless.decision }).toEqual({ full: 'passed', headless: 'passed' })
   })
-
-  it('the deferral is LOAD-BEARING for the refusal ENVELOPE of ALL THREE refused callers', async () => {
+  it('the deferral is LOAD-BEARING for the refusal ENVELOPE, and the three callers\' refusal REASONS differ (three authorize() branches)', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const key = 'DELETE /api/agents/[id]/session'
     expect(gate.HEADLESS_DEFER_TO_HANDLER.has(key)).toBe(true)
@@ -369,26 +406,54 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     // code envelope into "the handler decides". A regression that restored the gate's code for
     // ONE of the three callers while leaving the others on the handler path would pass a
     // single-caller test; this asserts all three.
-    for (const c of REFUSED_CALLERS) {
+    //
+    // WHY the message is pinned and not just the code: `status` and `body.error` are IDENTICAL
+    // for every refusal the gate makes, so an assertion on them alone holds for ANY refusal and
+    // cannot fail for the reason this test names. The MESSAGE is the only field that carries
+    // WHICH authorize() branch refused, and the three callers hit three different branches
+    // (the own-team COS rule, the all-other-titles tail, the self-target rule) — so the three
+    // messages differ. The per-caller `toBe(reason)` assertions below are what prove the
+    // distinctness: they compare the RUNTIME message against each caller's own expected one.
+    //
+    // HOW TO PROVE THIS ASSERTION IS NOT VACUOUS (the neuter recipe; measured 2026-10-20).
+    // There is deliberately NO "POSITIVE CONTROL" test beside this one: a control that injects a
+    // constant message and asserts the injection took effect proves the INJECTION, not that
+    // this test can fail, and a test whose title certifies a property it does not test is worse
+    // than no test. The property is established by the NEUTER, and the recipe is here so it can
+    // be re-run:
+    //   in lib/headless-strict-gate.ts's headlessStrictDecision, replace
+    //     `const { status, ...body } = denial`
+    //   with
+    //     `const { status, ...body } = { ...denial, message: 'NEUTER_CONSTANT' }`
+    // Then: THIS test goes red (its per-caller message no longer matches), and every test that
+    // pins only `status`/`body.error` stays GREEN. That difference is the proof that the
+    // message assertion is load-bearing and the code assertion is not.
+
+    // The deferral is a ROUTE-level property: the gate defers for this route whatever the
+    // caller. Asserted ONCE, here, where the caller-specific work is not.
+    expect(
+      gate.headlessStrictDecision(
+        { auth: REFUSED_CALLERS[0].caller.who as any, method: 'DELETE', template: '/api/agents/[id]/session', rawPathname: `${A}/session`, delegated: false },
+      ),
+      'with the deferral the gate must defer',
+    ).toBeNull()
+    for (const { caller: c, reason } of REFUSED_CALLERS) {
       const input = {
         auth: c.who as any, method: 'DELETE', template: '/api/agents/[id]/session',
         rawPathname: `${A}/session`, delegated: false,
       }
-      // WITH the deferral: the gate lets the handler decide.
-      expect(gate.headlessStrictDecision(input), `${c.name}: with the deferral the gate must defer`).toBeNull()
-      // WITHOUT it: the gate decides, and its envelope is the code, not the handler's text.
-      ;(gate.HEADLESS_DEFER_TO_HANDLER as any).delete(key)
-      try {
-        const denied = gate.headlessStrictDecision(input)
-        expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
-        expect(denied!.status, c.name).toBe(403)
-        expect(denied!.body.error, c.name).toBe('aid_title_forbidden')
-      } finally {
-        ;(gate.HEADLESS_DEFER_TO_HANDLER as any).add(key)
-      }
+      // WITHOUT the defer entry: the gate decides, and its envelope is the code, not the
+      // handler's text. The defer set is injected, NOT mutated: HEADLESS_DEFER_TO_HANDLER is
+      // typed ReadonlySet, and the gate's own `tables` parameter is the sanctioned seam (see
+      // tests/unit/headless-strict-gate.test.ts).
+      const noDefer = { ...gate.REAL_HEADLESS_STRICT_TABLES, deferToHandler: new Set<string>() }
+      const denied = gate.headlessStrictDecision(input, noDefer)
+      expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
+      expect(denied!.status, c.name).toBe(403)
+      expect(denied!.body.error, c.name).toBe('aid_title_forbidden')
+      expect(denied!.body.message, `${c.name}: the refusal REASON identifies which authorize() branch refused`).toBe(reason)
     }
   })
-
   it('the deferral is conditional on the route having an agent rule — a defer entry without one fails closed', async () => {
     const gate = await import('@/lib/headless-strict-gate')
     const { STRICT_AGENT_RULES } = await import('@/lib/sudo-guard')

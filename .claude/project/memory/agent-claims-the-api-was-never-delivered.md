@@ -2,7 +2,7 @@
 name: agent-claims-the-api-was-never-delivered
 description: "a capability is reported MISSING (an agent says 'the verbs were never delivered', or an issue asks to build X) / why does a feature that is fully built look absent / the API 403s or 401s but the endpoint exists / a config toggle was never decided so the feature is dark — five times now it already existed: absent, unannounced, unauthorized, or BUILT AND SWITCHED OFF. Look before you build."
 ocd: 2026-07-14
-lmd: 2026-10-16
+lmd: 2026-10-20
 metadata:
   node_type: memory
   type: project
@@ -11,7 +11,7 @@ metadata:
 publish-globally: false
 ---
 
-^6YVQ3BWP [desc: "Five times a reported missing capability already existed: absent, unannounced, unauthorized, or built-and-switched-off. Verify before writing a line of code.", keywords: agent_says_capability_missing verify_before_building feature_reported_absent_was_built api_403_but_endpoint_exists capability_reported_missing_check_first built_and_switched_off dark_feature_config_toggle_never_decided janitor_TRDD_write_apis_never_delivered_claim, ocd: 2026-07-14, lmd: 2026-09-26]
+^6YVQ3BWP [desc: "API routes and CLI verbs reported missing were shipped and deployed — the gap was a missing policy decision or nobody telling the MANAGER. Verify before building.", keywords: agent_says_capability_missing verify_before_building api_403_but_endpoint_exists capability_reported_missing_check_first janitor_TRDD_write_apis_never_delivered_claim agent_policy_undefined TRDD-K2WJH7RF sudo_guard_policy_decision MANAGER_decoupling_presence_session_user_input_aimaestro-teams_tasks cli_verbs_reported_missing aimaestro-agent.sh_presence unannounced_capability verify_verb_exists_scripts_manifest diff_deployed_copy_local_bin, ocd: 2026-07-14, lmd: 2026-10-20]
 When anyone — a fleet agent, an issue, your own plan — reports that ai-maestro never
 shipped a capability, **verify it before writing a line of code.** Five times now the
 capability already existed and the real defect was elsewhere:
@@ -20,6 +20,9 @@ capability already existed and the real defect was elsewhere:
 |---|---|---|
 | janitor + fleet blocked (TRDD-K2WJH7RF, `d7531e53`) | "the TRDD write APIs were promised and never delivered" | All 10 strict routes **existed**. They 403'd every agent with `agent_policy_undefined` because nobody had **decided the agent policy** in `lib/sudo-guard.ts`. A decision was missing, not a guard. |
 | MANAGER decoupling blocked (28 `/api/` call sites) | "two CLI verb sets do not exist: user-presence + team-tasks" | `aimaestro-agent.sh presence`, `aimaestro-agent.sh session user-input`, and `aimaestro-teams.sh tasks <id>` all **shipped, deployed byte-identical, and were agent-callable** (routes take `Bearer AID_AUTH`, none is `strict`). **Nobody had told the MANAGER they existed.** |
+
+^ATOM-9W02-TUGZ [desc: "Governance asks to add rules that already exist; features built-tested-wired but switched off by an undecided config — verify the rule number and the switch before acting.", keywords: governance_rule_already_exists duplicate_rule_number_one_rule_two_numbers add_these_two_rules_issue_37 built_and_switched_off dark_feature_config_toggle_never_decided OPERATIONS_REQUIRING_TOKEN_empty_map matchPortfolioToken_always_ok_true feature_100_implemented_0_reachable check_the_switch_beside_the_call_site missing_decision_not_missing_code Ed25519_host_signing_R34_ledger_anchor governance_issue_37_R23_R24, ocd: 2026-10-20, lmd: 2026-10-20]
+
 | governance issue #37 | "add these two rules" | Both **already existed** as R23 and R24. Adding them again would have created two numbers for one rule and broken the property that a citation resolves to exactly one rule. |
 | #47 ask 2 — "make approvals verifiable" | (implicitly) the crypto must be built | **The crypto was complete AND WIRED IN, and switched off.** Ed25519 host signing, the R34 ledger anchor, the store, the mint/list/revoke API, **six passing test suites** — and `CreateTeam`/`CreateAgent` *already called* `matchPortfolioToken`. It always returned `ok:true` because **one map was empty** (`OPERATIONS_REQUIRING_TOKEN = {}`). What was missing was a **verification surface** (no endpoint, no CLI — `grep -rln portfolio scripts/` → nothing) and a **decision**. |
 

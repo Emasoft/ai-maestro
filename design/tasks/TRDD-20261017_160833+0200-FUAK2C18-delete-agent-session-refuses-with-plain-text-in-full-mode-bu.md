@@ -90,13 +90,20 @@ and without the defer entry, so a regression that restored the gate's code for o
 while leaving the others on the handler path cannot pass; and every defer entry has a
 `STRICT_AGENT_RULES` entry, so a deferral can never be inert.
 
+THE THREE CALLERS ARE NOT ONE HOMOGENEOUS CLASS. They hit three DIFFERENT authorize()
+branches — the own-team COS rule (lib/authorization.ts:977), the all-other-titles tail
+(:987) and the self-target rule (:895) — so their refusal REASON differs per caller, and
+it is that per-caller reason, NOT the shared error code, that makes the envelope
+observable. The code is identical for all three; only the message identifies the branch.
+The envelope test therefore pins each caller's own reason.
+
 NEUTER, MEASURED: removing the defer set entry reddens EXACTLY 4 tests (the two
 pre-existing pins, the new envelope test, and the pre-existing categorisation assertion).
 The own-team COS test is NOT among them — correct, because the grant is independent of the
 deferral. `npx tsc --noEmit` exits 0; the 4 headless test files pass (239 tests). THE FULL
 SUITE IS UNCHANGED: 12 files / 88 tests fail before and after, with an IDENTICAL
 failing-file set (diffed with the vitest JSON reporter); a 13th file appeared in one run
-and PASSES in isolation both with the change stashed and applied, so it is a flake.
+and PASSES in isolation both with the change stashed and applied — CONSISTENT WITH a flake, but not establishing one (one red full-suite run and two green isolated runs).
 
 **The card's remaining gap is CLOSED — with the gap restated correctly.** The gap was
 never "the own-team COS is unexercised"; it was that the deferral's actual effect, the

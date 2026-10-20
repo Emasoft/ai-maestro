@@ -4,7 +4,7 @@ title: A signed-in non-owner user is granted agent-session access because the se
 column: planned
 status: tasked
 created: 2026-10-20T06:33:13+0200
-updated: 2026-10-20T06:33:13+0200
+updated: 2026-10-20T08:43:58+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -119,14 +119,15 @@ Finding 1 previously rested on a throwaway probe that was deliberately not commi
 reader could check it; this file makes it checkable.
 
 The test is NON-VACUOUS, measured by applying the proposed fix: adding `userId`/`userTitle`
-to the Gate 0 literal at :1893 turns the first two tests RED (full mode and headless both
+to the Gate 0 literal at :1899 turns the first two tests RED (full mode and headless both
 stop allowing), while the third still passes. When this card is fixed, this file's
 expectations INVERT — both modes become 403 — and the file must be updated in the same
 change, or it will fail for the right reason and be read as a regression.
 
-A fix that touches only :1893 must NOT be accepted: the neuter above showed that patching
+A fix that touches only :1899 must NOT be accepted: the neuter above showed that patching
 one of the six identical literals can leave the tested site untouched while the test stays
 green. The fix must be verified per call site, by the action each one authorizes.
+The user-authz file's resolution assertion is a FIXTURE-INTEGRITY check: 'this id still exists in CALLERS'. Its success path is tautological by construction (the caller is derived by CALLERS.find(c => c.who.agentId === r.expectedId)), so it can only fail with UNRESOLVED, for one named id, and the compared strings carry that id — the misattributed-id problem of the earlier positional form is gone. TWO LIMITS, recorded so the check is not read as more than it is: (a) it cannot detect a DUPLICATE id in CALLERS (find returns the first match, so a second entry with the same id is invisible) — negligible at 7 callers, but a real coverage delta; (b) it deliberately does NOT cover a caller whose id survived but whose title or team changed — that drift is caught by the per-caller MESSAGE assertion instead, which is the clean division of labour between the two.
 
 ## Estimated risk
 

@@ -221,14 +221,25 @@ the parity contract and each module's own test file carries that module's own in
 NEUTER, MEASURED (2026-10-20), the production neuter the moved guard needed: `lib/headless-strict-
 gate.ts:164`'s defer lookup was changed to honour only ONE route
 (`[...tables.deferToHandler][0] === key`) — a PRODUCTION mutation, not a test-side one. It reddens
-12 tests, of which EIGHT are in the parity file (row 14 COS-own-team; PATCH /api/agents/[id] rows
-15/151/152; the envelope test; the categorisation test; the divergence test) — so the parity matrix
-ALREADY detects this regression end-to-end, through the real router with the real defer set. The
-moved guard's unique value is therefore the INJECTED-set behaviour (that removing one entry leaves
-the other entries honoured), NOT the detection of the regression itself. Recorded here so a future
-reader does not prune the parity matrix's per-route coverage on the belief that the moved guard
-replaces it — it does not. Restored byte-identically (`git diff --stat` empty for the file); the 3
+12 tests, of which NINE are in the parity FILE (row 14 COS-own-team; PATCH /api/agents/[id] rows
+15/151/152; the envelope test; the categorisation test; the divergence test) — six of those nine
+are in the "parity — same caller, same route" MATRIX block, the other three in the two other
+describe blocks of the same file. The two counts are recorded separately so they are never
+conflated again: the matrix block and the rest of the file are not one population. So the
+parity matrix independently DETECTS the same regression end-to-end, through the real router
+with the real defer set. The moved guard's unique value is therefore the INJECTED-set
+behaviour (that removing one entry leaves the other entries honoured), NOT the detection of
+the regression itself. Recorded here so a future reader does not prune the parity matrix's
+per-route coverage on the belief that the moved guard replaces it — it does not.
+Restored byte-identically (`git diff --stat` empty for the file); the 3
 files then pass 216/216. `npx tsc --noEmit` exits 0.
+
+
+
+
+
+
+
 
 
 

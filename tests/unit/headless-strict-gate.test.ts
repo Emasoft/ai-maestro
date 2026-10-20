@@ -139,44 +139,50 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
      * (`tables.deferToHandler.has(key)`). Removing one route's entry must not disturb the
      * others.
      *
-     * WHY IT LIVES HERE, and what the OLD home actually did. The old assertion sat in the
-     * parity file and asked the GATE about each route in the filter's output — so it DID
-     * catch a gate that honoured only one route (measured: the parity file goes red 8 times
-     * under that neuter). Its real defect was narrower: its QUESTION SET was the filter's
-     * own output, so a filter that dropped a second route's entry removed that route from
-     * the question and the assertion simply stopped asking about it — true by construction
-     * whatever the filter did. A guard over a test's own construction belongs next to the
-     * module whose behaviour it constrains, so it lives here, where the gate is the SUBJECT
-     * and the INJECTED set is the thing under test.
+     * WHY IT LIVES HERE — PLACEMENT, and only placement. A guard over a test's own
+     * construction belongs next to the module whose behaviour it constrains, so it lives
+     * here, where the gate is the SUBJECT and the INJECTED set is the thing under test.
+     * Be clear about what the move DID and DID NOT change: the guard's question set is still
+     * derived from the set it builds (a filter that dropped a second route's entry would
+     * remove that route from the question) — that property RELOCATED with the code, it did
+     * not go away. The set's MEMBERSHIP is pinned by a DIFFERENT, pre-existing test in this
+     * file ("pins the exact defer set and that every member has an agent rule"); this guard
+     * covers the injected set's per-route BEHAVIOUR. It is not a cure for a defect in the
+     * old home's question set.
+     *
+     * WHAT THE OLD HOME ACTUALLY DID, because it is not what it was said to do. The removed
+     * parity assertion asked the GATE about each route in the filter's output, so it DID
+     * catch a gate that honoured only one route (measured: the parity file goes red 9 times
+     * under that neuter). It was not blind. The old home's real defect was that its
+     * QUESTION SET was the filter's own output.
      *
      * WHAT THE PARITY MATRIX ALREADY COVERS, so nobody prunes it on this guard's account:
      * the parity matrix drives the REAL router with the REAL defer set across 20 strict
-     * routes, so it independently detects the same regression end-to-end. This guard's
-     * unique value is the INJECTED-set behaviour: that removing one entry leaves the other
-     * entries honoured. It does NOT replace the parity matrix's per-route coverage.
-     *
-     * THE NEUTER THAT PROVES IT: mutate lib/headless-strict-gate.ts's defer lookup so it
-     * honours only ONE route — e.g. replace
-     *   `if (tables.deferToHandler.has(key) && tables.ruleKeys.has(key)) return null`
-     * with a variant that returns null only for a single hard-coded key. Then every other
-     * route stops deferring, and this test goes red AMONG others (measured 2026-10-20:
-     * 12 tests red in total, 8 of them in the parity file).
+     * routes, so it independently DETECTS the same regression end-to-end (measured 2026-10-20:
+     * 9 reds in the parity file, 6 of them in the matrix block). It never injects a modified
+     * set, so it cannot exercise a set with one entry removed — that is this guard's
+     * contribution, and it does NOT replace the parity matrix's per-route coverage.
      */
       // THE PREMISE, asserted rather than assumed. This guard reads a MEMBER's verdict on
       // each deferred route, which is only a meaningful observation if every deferred route
       // is (a) STRICT and (b) REFUSED for a MEMBER once its defer entry is gone. Both are
-      // properties of TODAY's defer set, not of the deferral mechanism: adding a fifth
-      // deferred route that a MEMBER is ALLOWED on would make the assertion below fail for a
-      // reason that has nothing to do with the deferral. The premise is therefore pinned
-      // HERE, so a future addition is caught by a message that names the premise rather than
-      // by a message that blames the gate.
+      // properties of TODAY's defer set, not of the deferral mechanism. The premise is
+      // pinned HERE so a future addition is caught by a message that names the premise
+      // rather than by a message that blames the gate. It is a FAIL-FAST with a better
+      // message, not new coverage: the main loop below asserts the same two facts. What it
+      // adds is that it names the two ways the premise can break, which the main loop's
+      // message does not.
       for (const p of [...HEADLESS_DEFER_TO_HANDLER]) {
         const [pm, pt] = p.split(' ')
         expect(
           call(MEMBER, pm, pt, { t: tables({ deferToHandler: new Set() }) }),
-          `${p}: the guard's premise — every deferred route is REFUSED for a MEMBER when it is ` +
-          `not deferred. If this route is now ALLOWED for a MEMBER, the guard below cannot ` +
-          `read its verdict; re-check the premise before reading its failure as a regression.`,
+          `${p}: the guard's premise — every deferred route is STRICT and REFUSED for a MEMBER ` +
+          `when it is not deferred. The observed verdict is printed beside this message. Two ` +
+          `ways it can fail: the route is no longer STRICT (the gate does not judge it at all ` +
+          `and returns null — NOT "allowed", unjudged), or the route is now ALLOWED for a ` +
+          `MEMBER (judged and permitted). Either way this route's defer entry is not doing ` +
+          `what the guard reads, so re-check the premise before reading a later failure as a ` +
+          `gate regression.`,
         ).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
       }
     for (const otherKey of [...HEADLESS_DEFER_TO_HANDLER]) {
@@ -184,26 +190,44 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
       const oneRemoved = tables({
         deferToHandler: new Set([...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)),
       })
-      // the removed route must now be DECIDED by the gate, not deferred. The SHAPE is
-      // asserted, not merely "not null": the gate has other non-null returns (a 500
-      // 'strict_routes_drift' when the registry and the tables disagree), and a drift must
-      // not be reported as a decision — that would blame the deferral for a drift.
+      // the removed route must now be DECIDED by the gate, not deferred.
+      //
+      // THE MESSAGE, NOT THE CODE, IS THE DISCRIMINATOR. The gate has three non-null
+      // returns and TWO of them carry the error code 'aid_title_forbidden': the title
+      // refusal from decide(), and the no-identity refusal
+      // ('No verified identity for a strict operation.', lib/headless-strict-gate.ts:154).
+      // So asserting the code alone cannot distinguish "the gate DECIDED this route" from
+      // "the gate never got an identity". A third return — the 500 'strict_routes_drift'
+      // from ensureChecked() — is a table fault, not a decision. Asserting the STATUS (403,
+      // not 500) and the MESSAGE (the caller's own title text, not the no-identity text)
+      // excludes all three in one step. The exact per-route message is NOT pinned here:
+      // it is the per-title refusal that matters, and pinning all four texts would make a
+      // reword in lib/authorization.ts look like a deferral regression.
       const decided = call(MEMBER, method, template, { t: oneRemoved })
       expect(
-        decided,
+        decided?.status,
         `${otherKey}: removing its defer entry must make the gate REFUSE this route for a MEMBER ` +
-        `(403 aid_title_forbidden). If it does not, either the gate is no longer deciding it (a ` +
-        `regression), or the route is ALLOWED for a MEMBER — in which case this route's defer ` +
-        `entry is a no-op and the guard's premise (every deferred route is refused for a MEMBER) ` +
-        `does not hold; re-check that premise before reading this as a gate regression.`,
-      ).toMatchObject({ status: 403, body: { error: 'aid_title_forbidden' } })
+        `(403, with a title refusal). The observed verdict is printed beside this message. ` +
+        `The real causes of a failure here are: the refusal's SHAPE changed (a 500 ` +
+        `'strict_routes_drift' is a table fault, not a decision; a 403 with the message ` +
+        `'No verified identity for a strict operation.' means the gate never reached ` +
+        `decide()), or the route is no longer STRICT (the gate does not judge it and ` +
+        `returns null).`,
+      ).toBe(403)
       expect(
-        decided?.body.error,
-        `${otherKey}: a strict_routes_drift is a table fault, not a decision on this route`,
-      ).not.toBe('strict_routes_drift')
+        decided?.body.message,
+        `${otherKey}: a no-identity refusal means the gate never reached decide() — it is not a ` +
+        `decision on this route, and the shared error code alone would have hidden that`,
+      ).not.toBe('No verified identity for a strict operation.')
+      expect(
+        decided?.body.message,
+        `${otherKey}: a decision on this route carries the caller's own title refusal as its ` +
+        `message, so an empty message means the gate did not decide it`,
+      ).toBeTruthy()
       // and every OTHER route must still defer. The null is attributable to the deferral
-      // only IN COMBINATION with the assertion above: a route allowed for a MEMBER would
-      // also return null, so neither half is meaningful alone.
+      // only IN COMBINATION with the assertion above: a route ALLOWED for a MEMBER, and a
+      // route that is no longer STRICT, would ALSO return null, so neither half is
+      // meaningful alone. The premise loop above rules both of those out for TODAY's set.
       for (const stillKey of [...HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== otherKey)) {
         const [m2, t2] = stillKey.split(' ')
         expect(

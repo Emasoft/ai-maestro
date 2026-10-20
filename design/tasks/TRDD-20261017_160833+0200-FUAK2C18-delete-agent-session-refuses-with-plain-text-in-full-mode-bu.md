@@ -41,8 +41,8 @@ Gate 0 rebuilds its `authResult` from `{agentId, governanceTitle, teamId}` only
 therefore makes headless MATCH full mode; it does not remove a refusal full mode still
 allows. The underlying permissiveness — a model-ON non-owner user may unlink a session in
 FULL mode too — is PRE-EXISTING and OUT OF SCOPE for this card (it is a property of the
-service's Gate 0, not of the headless deferral). It deserves its own card; it is NOT
-recorded here as fixed.
+service's Gate 0, not of the headless deferral). It is filed as its own card,
+TRDD-1XK1DGKH, and is NOT recorded here as fixed.
 
 **Finding 2 — "for an IBCT token the answer changes from 403 to 401" — REFUTED as a
 divergence, because BOTH modes 401.** `authenticateFromRequest` CALLS the sync

@@ -23,6 +23,67 @@ approval-datetime: 2026-10-17T16:08:33+0200
 
 Found by the TRDD-HGE9T6VT parity test (tests/unit/headless-fullmode-strict-parity.test.ts, table UNEXPECTED_CATEGORY_DIVERGENCES; report reports/trdd-hge9t6vt/20261017_160652+0200-box6-fixforward.md). For DELETE /api/agents/[id]/session, callers CHIEF-OF-STAFF of another team, AUTONOMOUS and MEMBER: both modes refuse (same decision), but full mode answers 403 with an inline English message and no error code, while headless answers 403 aid_title_forbidden from the central strict gate. A client branching on the error code behaves differently by mode. MEASURE FIRST (review of ead224fdb): read the full-mode DELETE /api/agents/[id]/session route and find where its refusal text comes from, and whether requireSudoToken/requireAidTitle runs for agents before it. If full mode decides in the handler on purpose (likely: the route is in the same not-determinable family as the two deferred orchestrator routes), the fix is HEADLESS-side: add the key to HEADLESS_DEFER_TO_HANDLER with a cited WHY so both modes return the handler message, then test the own-team COS and self callers for a hidden decision divergence. Only if the inline text bypasses a table call that should come first is the fix full-mode side; that changes the live server error body, so first grep scripts/ and the plugin caches for consumers of the current text. The other 4 rows in that table (PATCH /api/agents/[id] rows 151/152, AUTONOMOUS and MEMBER) belong to HGE9T6VT increment B, not here. Done when the 3 rows are gone and the parity test is green.
 
+## Verification — the adversarial review of f9113727, and what it found (2026-10-20)
+
+An adversarial REVIEW fork examined the fix and raised four findings. Each was MEASURED
+with a throwaway probe (kept at `tests_dev/probe-user-session-delete.test.ts`, outside the
+suite) that drives the real route module and the real headless router, in ONE process, with
+the defer set emptied in place for the OFF arm. Two findings are REFUTED by the measurement;
+one is CONFIRMED and now fixed; one is CONFIRMED but already covered by existing tests.
+
+**Finding 1 — "the deferral makes headless MORE PERMISSIVE for a signed-in non-owner user" —
+REFUTED.** The claim was that the gate refused a model-ON non-owner user and the handler
+allows them, so the deferral removed a refusal. Measured, both modes ALLOW that caller
+(200/200): full mode's own session-only branch is equally permissive, because the service's
+Gate 0 rebuilds its `authResult` from `{agentId, governanceTitle, teamId}` only
+(`services/agents-core-service.ts:1891-1897`) and so drops the `userId` that
+`authorize()` needs to refuse a non-owner user (`lib/authorization.ts:378`). The deferral
+therefore makes headless MATCH full mode; it does not remove a refusal full mode still
+allows. The underlying permissiveness — a model-ON non-owner user may unlink a session in
+FULL mode too — is PRE-EXISTING and OUT OF SCOPE for this card (it is a property of the
+service's Gate 0, not of the headless deferral). It deserves its own card; it is NOT
+recorded here as fixed.
+
+**Finding 2 — "for an IBCT token the answer changes from 403 to 401" — REFUTED as a
+divergence, because BOTH modes 401.** `authenticateFromRequest` CALLS the sync
+`authenticateAgent` (`lib/agent-auth.ts:273-279`), so full mode's handler is as IBCT-blind
+as head mode's handler; only the headless GATE validates IBCTs (async). Measured with the
+real sync/async asymmetry: with the deferral ON, full = 401 and headless = 401; with it OFF,
+headless = 403 (`aid_title_forbidden`) and full = 401. So the deferral moves headless from
+403 to 401 — i.e. TOWARD full mode, which is the point of the card. My first probe measured
+this wrong (it made only the headless credential IBCT-sensitive, so full mode still
+answered 403 and looked like a divergence); the corrected probe made BOTH sync variants
+blind, as the real code has them, and the divergence disappeared.
+
+**Finding 3 — "the commit message's 'untouched' claim about `?deleteAgent=true` is
+imprecise" — CONFIRMED on the wording, already covered by tests.** The delegation to the
+full-mode twin IS unchanged, but the gate's refusal previously sat IN FRONT of it, so the
+headless refusal's PRODUCER changed even though the outcome did not. The commit message
+described the delegation rather than the refusal, and this card's body repeated the
+imprecise phrasing. Corrected here: the DELEGATION is unchanged; the gate refusal in front
+of it is what the deferral removed. The branch itself is already covered by two dedicated
+`0SRD09AX` describes in the parity file (same decision in both modes; the DeleteAgent
+pipeline is reached, not the session path), so no new test was needed for it.
+
+**Finding 4 — "the fix's own success case has no test" — CONFIRMED, NOW FIXED.** Commit
+ed27f903 adds three tests to `tests/unit/headless-fullmode-strict-parity.test.ts`: the
+own-team COS is GRANTED in both modes (the effect the deferral exists to enable); the
+deferral is LOAD-BEARING for the refusal ENVELOPE (with the entry removed in place the
+gate answers 403 `aid_title_forbidden`; with it present the gate returns null and lets the
+handler decide); and every defer entry has a `STRICT_AGENT_RULES` entry, so a deferral can
+never be inert. The first version of the load-bearing test asserted the gate would REFUSE
+the own-team COS without the deferral. IT FAILED, AND THE FAILURE WAS CORRECT: the table's
+`delete-session` policy grants `cosOwnTeam`, so the gate allows the COS either way — the
+deferral changes the ENVELOPE of a refusal, not the COS's DECISION. The test was rewritten
+to pin the truth. NEUTER, MEASURED: removing the defer set entry reddens EXACTLY 4 tests
+(the two pre-existing pins, the new envelope test, and the pre-existing categorisation
+assertion). `npx tsc --noEmit` exits 0. THE FULL SUITE IS UNCHANGED: 12 files / 88 tests
+fail before and after, with an IDENTICAL failing-file set (diffed with the vitest JSON
+reporter); a 13th file appeared in one run and PASSES in isolation both with the change
+stashed and applied, so it is a flake.
+
+**The card's remaining gap is CLOSED.** The own-team COS path is now exercised and pinned.
+
 ## Approval log
 
 - 2026-10-17T16:08:33+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.

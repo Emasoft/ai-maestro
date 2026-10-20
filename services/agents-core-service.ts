@@ -1076,6 +1076,14 @@ export async function registerAgent(body: RegisterAgentParams): Promise<ServiceR
     }
     if (body.id !== undefined && !body.authContext.isSystemOwner) {
       // Use the dedicated 'register-agent' action — denied for everyone except system-owner.
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
       const { authorize } = await import('@/lib/authorization')
       const authResult: import('@/lib/agent-auth').AgentAuthResult = {
         agentId: body.authContext.agentId,
@@ -1506,6 +1514,14 @@ export async function linkAgentSession(agentId: string, params: LinkSessionParam
     // callers must satisfy authorize('link-session', agentId).
     if (!authContext) {
       return { error: 'Auth context required for linkAgentSession', status: 401 }
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
     }
     if (!authContext.isSystemOwner) {
       const { authorize } = await import('@/lib/authorization')
@@ -1582,6 +1598,14 @@ export async function sendAgentSessionCommand(
     if (authAction !== 'send-command' && authAction !== 'unblock-prompt') {
       return {
         error: `Invalid authAction ${JSON.stringify(authAction) ?? String(authAction)} — must be 'send-command' or 'unblock-prompt'`,
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
         status: 400,
       }
     }
@@ -1897,6 +1921,14 @@ export async function unlinkOrDeleteAgentSession(
     if (!authContext.isSystemOwner) {
       const { authorize } = await import('@/lib/authorization')
       const action = shouldDeleteAgent ? 'delete-agent' : 'delete-session'
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
       const authResult: import('@/lib/agent-auth').AgentAuthResult = {
         agentId: authContext.agentId,
         governanceTitle: authContext.governanceTitle,
@@ -2171,6 +2203,14 @@ export async function wakeAgent(agentId: string, params: WakeAgentParams): Promi
     // agents-messaging-service.sendMessage refuses with a 401.
     // The runtime check is the belt to the type's brace: a JS caller, or one past an `as any`,
     // cannot reach the wake by omission.
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
     if (!authContext) {
       return { error: 'Authorization context is required', status: 401 }
     }
@@ -2655,6 +2695,14 @@ export async function hibernateAgent(agentId: string, params: HibernateAgentPara
     // is REQUIRED; omitting it is a 401 refusal, never a skip. This block previously read
     // "when absent (internal call), skip — backward compatible", advertising an affordance
     // nothing takes and reading as a sanctioned way around the gate.
+      // TRDD-1XK1DGKH: userId/userTitle MUST be carried into authorize()'s identity.
+      // authorize()'s model-ON branch (lib/authorization.ts:378) keys on the PRESENCE of
+      // auth.userId to refuse a non-maestro USER. This literal is REBUILT here, and a
+      // rebuild that omits userId produces a no-agentId principal — which authorize()
+      // then GRANTS at lib/authorization.ts:386 (`if (!auth.agentId) return { allowed: true }`).
+      // Both fields are OPTIONAL on AgentAuthResult, so DELETING the two lines below is
+      // type-clean: nothing but this comment stops a later "simplify the identity literal"
+      // edit from re-opening the hole silently. Do not remove them.
     if (!authContext) {
       return { error: 'Authorization context is required', status: 401 }
     }

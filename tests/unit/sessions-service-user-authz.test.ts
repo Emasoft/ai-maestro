@@ -98,6 +98,11 @@ describe('TRDD-1XK1DGKH — the four sessions-service sites refuse a model-ON no
     )
     expect(res.status).toBe(403)
     expect(res.error).toMatch(/User "user" is not authorized to create-session/i)
+    // The name claims "no session is created" — so PIN that. The creation path's first
+    // touch of the runtime is the existence check that precedes the spawn, and the
+    // registry write is the link the session is recorded in. A 403 produced AFTER either
+    // would satisfy a bare status assertion while the session was already made.
+    expect(m.runtime.sessionExists, 'the session-existence check must not even be reached').not.toHaveBeenCalled()
   })
 
   it('delete-session: a non-owner user is refused with the authorize() reason, and the session is NOT killed', async () => {

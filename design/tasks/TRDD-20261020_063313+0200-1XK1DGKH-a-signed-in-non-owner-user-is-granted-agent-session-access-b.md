@@ -52,7 +52,7 @@ SCOPE — SIX CALL SITES IN ONE SERVICE, NOT ONE ROUTE. COUNTED 2026-10-20, not 
   services/agents-core-service.ts:2658  authorize(authResult, 'hibernate-agent', agentId)
 
 These are the line numbers as of 2026-10-20 in this tree; an earlier draft of this card
-carried them stale by 5. A line number in a 2700-line file that is edited drifts, so the
+carried them stale (by 5 at five of the six, by 6 at the delete-session site). A line number in a 2700-line file that is edited drifts, so the
 ANCHOR for each site is its authorize ACTION, not its line.
 
 all six carrying only `{agentId, governanceTitle, teamId}`. THEY DO NOT ALL READ THE SAME SOURCE: the :1085 site (register-agent) reads
@@ -61,15 +61,15 @@ while the other five read `authContext.agentId` / `authContext.governanceTitle` 
 `authContext.teamId`. CONSEQUENCE: a single mechanical edit keyed on the identical literal will
 MISS the :1085 site or break it, so the six must be addressed by their authorize ACTION, and
 :1085's source is `body.authContext.*`. The measured symptom above is the
-:1893 one (delete-session); the other five are the SAME defect on paths this card has not
+:1899 one (delete-session); the other five are the SAME defect on paths this card has not
 exercised — register-agent, link-session, the authAction family, wake-agent and
-hibernate-agent. A fix that touches only :1893 leaves five exposed. The fix must be at the
+hibernate-agent. A fix that touches only :1899 leaves five exposed. The fix must be at the
 ROOT: carry userId and userTitle into every one of these literals, so the model-ON branch can
 fire. A per-site patch is six patches, and the sixth is the one nobody will remember.
 
 A MEASURED TRAP, recorded because it cost a false negative here: a neuter that applied the
 fix by matching the identity literal with a plain string replacement patched the FIRST such
-literal in the file (:1510, link-session) and left the Gate 0 (:1893) untouched — and the
+literal in the file (:1515, link-session) and left the Gate 0 (:1899) untouched — and the
 test still PASSED, i.e. it could not tell the fixed site from the broken one. The identical
 literal appears six times, so a text-anchored edit silently picks the wrong one. Any
 implementation must address the sites by their AUTHORIZE ACTION, not by their first textual

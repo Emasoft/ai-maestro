@@ -92,7 +92,7 @@ while leaving the others on the handler path cannot pass; and every defer entry 
 
 THE THREE CALLERS ARE NOT ONE HOMOGENEOUS CLASS. They hit three DIFFERENT authorize()
 branches — the own-team COS rule (lib/authorization.ts:977), the all-other-titles tail
-(:987) and the self-target rule (:895) — so their refusal REASON differs per caller, and
+(:985) and the self-target rule (:895) — so their refusal REASON differs per caller, and
 it is that per-caller reason, NOT the shared error code, that makes the envelope
 observable. The code is identical for all three; only the message identifies the branch.
 The envelope test therefore pins each caller's own reason.

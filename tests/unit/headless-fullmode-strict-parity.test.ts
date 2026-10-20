@@ -378,13 +378,20 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
   // The RESOLUTION check, and it is the ONLY one: the array is a literal of three entries, so
   // its length is always 3, and any assertion about WHICH ids came out is constant-true by
   // construction (the derivation looks those ids up). What can actually fail is resolution: a
-  // renamed or removed fixture leaves `caller` undefined and this goes red. The check is on
-  // the IDENTITY, not on the name — a rename of a fixture's label is legitimate and must not
-  // be reported as a resolution failure.
-  expect(
-    REFUSED_CALLERS.every((r) => r.caller !== undefined),
-    'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
-  ).toBe(true)
+  // renamed or removed fixture leaves `caller` undefined. It lives INSIDE an `it` on purpose:
+  // at describe level it would run at COLLECTION time, and a failure there aborts the whole
+  // file's collection instead of reporting a named test failure — the other ~198 tests in this
+  // file would be reported as not run, and a reader would have to diff the file to find which
+  // of the three ids broke.
+  // WHAT IT COVERS: the id RESOLVES to a caller in CALLERS. It does NOT cover a fixture whose
+  // id survived but whose `who` changed (a different title or team at the same id) — that
+  // drift surfaces as the message assertion going red, not as this check.
+  it('the three refused callers RESOLVE in CALLERS (a renamed or removed fixture id is caught here, not as a crash)', () => {
+    expect(
+      REFUSED_CALLERS.every((r) => r.caller !== undefined),
+      'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
+    ).toBe(true)
+  })
   it('the own-team COS is ALLOWED in both modes — the table grants cosOwnTeam, so the gate allowed it too', async () => {
     // NOT the deferral's effect: the deferral does not grant anything. This pins the ABSOLUTE
     // verdict for the one caller on this route whose verdict is an allow, which the parity
@@ -429,8 +436,13 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     // pins only `status`/`body.error` stays GREEN. That difference is the proof that the
     // message assertion is load-bearing and the code assertion is not.
 
-    // The deferral is a ROUTE-level property: the gate defers for this route whatever the
-    // caller. Asserted ONCE, here, where the caller-specific work is not.
+    // The deferral is a ROUTE-level property: the gate's defer lookup is keyed by the route
+    // (lib/headless-strict-gate.ts: `tables.deferToHandler.has(key)`), not by the caller, so
+    // every caller on this route defers. Asserted ONCE, here, for ONE caller — the subject is
+    // a single caller's identity because the gate needs one to build a decision at all, and
+    // the caller's identity is irrelevant to a route-keyed lookup. (A caller-sensitive defer
+    // lookup would make this assertion go red for a reason this comment does not claim.)
+
     expect(
       gate.headlessStrictDecision(
         { auth: REFUSED_CALLERS[0].caller.who as any, method: 'DELETE', template: '/api/agents/[id]/session', rawPathname: `${A}/session`, delegated: false },
@@ -442,11 +454,18 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
         auth: c.who as any, method: 'DELETE', template: '/api/agents/[id]/session',
         rawPathname: `${A}/session`, delegated: false,
       }
-      // WITHOUT the defer entry: the gate decides, and its envelope is the code, not the
-      // handler's text. The defer set is injected, NOT mutated: HEADLESS_DEFER_TO_HANDLER is
-      // typed ReadonlySet, and the gate's own `tables` parameter is the sanctioned seam (see
+      // WITHOUT this route's defer entry: the gate decides, and its envelope is the code, not
+      // the handler's text. The defer set is injected, NOT mutated: HEADLESS_DEFER_TO_HANDLER
+      // is typed ReadonlySet, and the gate's own `tables` parameter is the sanctioned seam (see
       // tests/unit/headless-strict-gate.test.ts).
-      const noDefer = { ...gate.REAL_HEADLESS_STRICT_TABLES, deferToHandler: new Set<string>() }
+      // ONLY THIS ROUTE'S ENTRY IS REMOVED — the other entries stay, so the test exercises
+      // "this route's deferral is load-bearing" and not "the gate has no deferrals at all".
+      // Emptying the WHOLE set would also pass, and would hide a gate change that made this
+      // route's decision depend on ANOTHER route's defer entry.
+      const noDefer = {
+        ...gate.REAL_HEADLESS_STRICT_TABLES,
+        deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
+      }
       const denied = gate.headlessStrictDecision(input, noDefer)
       expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
       expect(denied!.status, c.name).toBe(403)

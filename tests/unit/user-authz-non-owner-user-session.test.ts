@@ -20,7 +20,10 @@
  * (both modes become 403) and it must be updated in the same change. Until then it pins the
  * CURRENT state, which is what the refutation rests on. THE ACCEPTANCE CRITERION for that
  * card is therefore the INVERSION of the two green assertions below — not a skipped
- * placeholder — so there is nothing to un-skip when the fix lands.
+ * placeholder — so there is nothing to un-skip when the fix lands. The CARD is the durable
+ * statement of this (TRDD-1XK1DGKH, `## Verification`: "When this card is fixed, this
+ * file's expectations INVERT — both modes become 403 — and the file must be updated in the
+ * same change"); this comment points at it so the two cannot drift apart silently.
  *
  * The mechanism: the service's Gate 0 (services/agents-core-service.ts:1891-1897) rebuilds the
  * identity it hands authorize() from only {agentId, governanceTitle, teamId}, dropping the
@@ -134,8 +137,13 @@ describe('TRDD-1XK1DGKH — a signed-in non-owner user is GRANTED session unlink
     }
     // The defer set is INJECTED, not mutated: HEADLESS_DEFER_TO_HANDLER is typed ReadonlySet,
     // and the gate's own `tables` parameter is the sanctioned seam (see
-    // tests/unit/headless-strict-gate.test.ts).
-    const noDefer = { ...gate.REAL_HEADLESS_STRICT_TABLES, deferToHandler: new Set<string>() }
+    // tests/unit/headless-strict-gate.test.ts). ONLY THIS ROUTE'S ENTRY IS REMOVED — the other
+    // entries stay, so the test exercises "this route's deferral is what removed the refusal"
+    // and not "the gate has no deferrals at all".
+    const noDefer = {
+      ...gate.REAL_HEADLESS_STRICT_TABLES,
+      deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
+    }
     const denied = gate.headlessStrictDecision(input, noDefer)
     expect(denied, 'without the defer entry the gate refuses the non-owner user').not.toBeNull()
     expect(denied!.status).toBe(403)

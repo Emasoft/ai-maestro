@@ -1,10 +1,10 @@
 ---
 trdd-id: 1XK1DGKH
-title: A signed-in non-owner user is granted agent-session access because the service's Gate 0 drops the userId authorize() needs
+title: A signed-in non-owner user is granted agent-session access because the service's Gate 0 drops the userId authorize() needs — and the same dropped field exists at TEN call sites in TWO services
 column: planned
 status: tasked
 created: 2026-10-20T06:33:13+0200
-updated: 2026-10-20T08:43:58+0200
+updated: 2026-10-20T09:24:56+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -81,6 +81,7 @@ DORMANT-BUT-LIVE IS NOT THE SAME AS SAFE. The flag is one config flip away, and 
 ## Approval log
 
 - 2026-10-20T06:33:13+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent. The objective floor for `services/` is tier none (lib/trdd-watchdog.ts:225), so no approval is required.
+- 2026-10-20T09:30:00+0200 — SCOPE CORRECTION (tenth adversarial review, verified by the author against the source before acting): the card's SCOPE section said 'SIX CALL SITES IN ONE SERVICE' and that count is INCOMPLETE. Measured 2026-10-20 in this tree, the same dropped-field defect exists at TEN hand-built identity literals across TWO services: the six in services/agents-core-service.ts (:1085 register-agent, :1515 link-session, :1591 the authAction family, :1899 delete-session/delete-agent, :2176 wake-agent, :2658 hibernate-agent) PLUS four in services/sessions-service.ts (:845 create-session, :1271 delete-session, :1392 send-command, :1490 send-command/interrupt). All ten build { agentId, governanceTitle, teamId } with NO userId and NO userTitle. The card's Proposed fix already said 'Audit every other authorize() call site in the repo that builds an identity by hand the same way, and fix them the same way', so the FIX SCOPE was never wrong — but the SCOPE BLOCK'S COUNT WAS, and a count that understates the blast radius is how the fourth site gets skipped. The six-line table above is retained as the sites this card has MEASURED symptoms for; the sessions-service four are the same defect on paths this card has not exercised (create-session, delete-session, send-command, interrupt). A RELATED BUT DIFFERENT DEFECT IS NOW TRACKED SEPARATELY as TRDD-2GFGK1QZ: services/headless-router.ts:3669 hand-builds isSystemOwner: !auth.agentId for DELETE /api/teams/:id, which is a hand-built FLAG rather than a dropped FIELD, and gate0Auth short-circuits on it before authorize() is reached — so adding userId/userTitle to that literal would NOT fix it. Two defect shapes, one outcome, and fixing one does not fix the other.
 
 ## Problem
 
@@ -132,3 +133,8 @@ green. The fix must be verified per call site, by the action each one authorizes
 ## Estimated risk
 
 MEDIUM. `authorize()`'s user branch has never fired from this call site, so fixing it can turn a currently-allowed operation into a refusal for signed-in non-owner users under model-ON. That is the intent of the model, but it is a behaviour change on a path the dashboard's own users may use once the flag is on. The blast radius is every authorize() call site in the service, not one route. Low dependency risk: `AuthContext` already carries both fields.
+
+## Acceptance
+
+- [ ] EVERY ONE of the TEN hand-built identity literals (six in services/agents-core-service.ts, four in services/sessions-service.ts) carries userId and userTitle — verified by their authorize ACTION, not by their first textual match, because the literal is textually identical at all ten sites and a text-anchored edit silently picks the wrong one.
+- [ ] each of the four sessions-service sites is exercised by a test that fails before the fix and passes after it (create-session, delete-session, send-command, interrupt) — the six agents-core sites are already covered; the four sessions-service sites are NOT yet.

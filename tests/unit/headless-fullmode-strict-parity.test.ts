@@ -370,6 +370,10 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
    * catch that reword — both sides would be authored constants — so it asserted nothing about
    * the drift that matters and was removed.
    */
+  // The three ids the refused callers are DERIVED from, in the order REFUSED_CALLERS lists
+  // them. Kept beside the list so the expected side of the resolution assertion is the
+  // fixture's own identity, and the two lists cannot drift apart by reordering.
+  const EXPECTED_REFUSED_IDS = [OTHER_COS_ID, AUTO_ID, MEMBER_ID]
   const REFUSED_CALLERS: { caller: Caller; reason: string }[] = [
     { caller: CALLERS.find((c) => c.who.agentId === OTHER_COS_ID)!, reason: 'Chief-of-Staff can only delete-session agents in their own team' },
     { caller: CALLERS.find((c) => c.who.agentId === AUTO_ID)!, reason: 'autonomous cannot delete-session other agents' },
@@ -395,21 +399,19 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
     // MODULE scope (CALLERS.find runs when the const is initialised), so a renamed or removed
     // fixture id yields `caller: undefined` BEFORE any test body runs. Asserting it in a
     // separate `it` would make the diagnostic depend on REGISTRATION ORDER — that test would
-    // report first only while it stays registered above this one, and a reordering would turn
-    // the diagnostic back into a TypeError from the `.caller.who` dereference below, with no
-    // pointer to the renamed fixture. Asserting it HERE makes the failure a named assertion
-    // failure in the test that actually dereferences the value, whatever the order.
+    // report first only while it stays registered above this one. Asserting it HERE makes the
+    // failure a named assertion failure in the test that actually dereferences the value,
+    // whatever the order.
     // WHAT IT COVERS: the id RESOLVES to a caller in CALLERS. It does NOT cover a fixture whose
     // id survived but whose `who` changed (a different title or team at the same id) — that
     // drift surfaces as the message assertion going red, not as this check.
-    // The comparison is on the RESOLVED IDS, not a boolean, so the failure NAMES which of the
-    // three broke: `every` would short-circuit on the first false and leave the reader to diff
-    // the file to find out. Each expected id is the one the caller is DERIVED from, so the
-    // expectation is the fixture's own identity, not a second authored copy that could drift.
+    // The compared strings carry BOTH ids, so the failure names the id that broke rather than
+    // only the position: `every` short-circuits and gave no position at all, and a bare
+    // 'UNRESOLVED' would leave the reader mapping position -> caller by hand.
     expect(
-      REFUSED_CALLERS.map((r) => r.caller?.who.agentId ?? 'UNRESOLVED'),
+      REFUSED_CALLERS.map((r, i) => `${EXPECTED_REFUSED_IDS[i]} -> ${r.caller?.who.agentId ?? 'UNRESOLVED'}`),
       'a refused caller id does not resolve in CALLERS — a fixture id was renamed or removed',
-    ).toEqual([OTHER_COS_ID, AUTO_ID, MEMBER_ID])
+    ).toEqual(EXPECTED_REFUSED_IDS.map((id) => `${id} -> ${id}`))
     expect(gate.HEADLESS_DEFER_TO_HANDLER.has(key)).toBe(true)
     // The SAME input, with and without the defer entry: the deferral is what turns the gate's
     // code envelope into "the handler decides". A regression that restored the gate's code for
@@ -460,34 +462,36 @@ describe('TRDD-FUAK2C18 — the deferred route\'s own contract, pinned per calle
       ),
       'with the deferral the gate must defer',
     ).toBeNull()
+    // The filter removed THIS ROUTE's entry and nothing else. A COUNT cannot show that (a Set
+    // holds distinct values, so `size - size` is 1 whenever `key` is in the set — which the
+    // `has(key)` assertion above already pins), and a MEMBERSHIP check cannot either: it
+    // would compare the filter's own output against a set built FROM that same output, which
+    // is true by construction whatever the filter does.
+    // What CAN fail is the removal being too BROAD, and that is a BEHAVIOURAL question: with
+    // this route's entry gone, the gate must still DEFER for every OTHER deferred route. The
+    // check below asks the gate about a different route, so a filter that dropped a second
+    // route's entry turns it red. It is asserted ONCE, here, outside the per-caller loop,
+    // because it is about the CONSTRUCTION of the injected set, not about any one caller.
+    const noDefer = {
+      ...gate.REAL_HEADLESS_STRICT_TABLES,
+      deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
+    }
+    for (const otherKey of [...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)) {
+      expect(
+        gate.headlessStrictDecision(
+          { auth: REFUSED_CALLERS[0].caller.who as any, method: otherKey.split(' ')[0], template: otherKey.split(' ')[1], rawPathname: `/x${otherKey.split(' ')[1]}`, delegated: false },
+          noDefer,
+        ),
+        `removing this route defer entry must leave ${otherKey} deferred`,
+      ).toBeNull()
+    }
     for (const { caller: c, reason } of REFUSED_CALLERS) {
       const input = {
         auth: c.who as any, method: 'DELETE', template: '/api/agents/[id]/session',
         rawPathname: `${A}/session`, delegated: false,
       }
       // WITHOUT this route's defer entry: the gate decides, and its envelope is the code, not
-      // the handler's text. The defer set is injected, NOT mutated: HEADLESS_DEFER_TO_HANDLER
-      // is typed ReadonlySet, and the gate's own `tables` parameter is the sanctioned seam (see
-      // tests/unit/headless-strict-gate.test.ts).
-      // ONLY THIS ROUTE'S ENTRY IS REMOVED — the other entries stay, so the test exercises
-      // "this route's deferral is load-bearing" and not "the gate has no deferrals at all".
-      // Emptying the WHOLE set would also pass, and would hide a gate change that made this
-      // route's decision depend on ANOTHER route's defer entry.
-      const noDefer = {
-        ...gate.REAL_HEADLESS_STRICT_TABLES,
-        deferToHandler: new Set([...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key)),
-      }
-      // The filter removed THIS ROUTE'S entry and nothing else. A COUNT cannot show that: a Set
-      // holds distinct values, so the filter removes at most one member and `size - size` is 1
-      // whenever `key` is in the set — which the `has(key)` assertion above already pins. The
-      // count would therefore restate a known fact while claiming to guard a different one.
-      // What CAN fail is the removal being too broad: if the filter had dropped a DIFFERENT
-      // route's entry, the size would still be 1 while that route's deferral was gone. So the
-      // check is on WHAT REMAINS — every other route's entry is still present.
-      expect(
-        [...gate.HEADLESS_DEFER_TO_HANDLER].filter((k) => k !== key).every((k) => noDefer.deferToHandler.has(k)),
-        'removing this route defer entry must leave every OTHER route deferral in place',
-      ).toBe(true)
+      // the handler's text. `noDefer` is built ONCE above, outside this loop.
       const denied = gate.headlessStrictDecision(input, noDefer)
       expect(denied, `${c.name}: without the defer entry the gate must decide the refusal itself`).not.toBeNull()
       expect(denied!.status, c.name).toBe(403)

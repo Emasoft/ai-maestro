@@ -97,11 +97,18 @@ Line numbers as of 2026-10-20; the ANCHOR is the branch, not the line. Their ref
 differs per caller: it is that per-caller reason, NOT the shared error code, that makes the
 envelope observable; only the message identifies the branch, so the envelope test pins each
 caller's own reason.
-WHICH CALLER REACHES WHICH BRANCH: the other-team COS caller reaches the own-team COS
-rule, the AUTONOMOUS caller the all-other-titles tail, and the self-targeting MEMBER the
-self-target rule. THE TEST'S PER-CALLER LITERALS ARE THE EVIDENCE of that attribution:
-each caller's expected reason is a distinct string tied to its own branch, so rewiring a
-caller to a different branch turns the envelope test red on the message — which is the
+WHY EACH CALLER REACHES THAT BRANCH — the durable anchor, unlike the line numbers: the
+other-team COS is refused because the target is in ANOTHER team (the own-team COS rule),
+the AUTONOMOUS caller is refused because the all-other-titles tail denies every title
+with no dedicated rule, and the MEMBER is refused because the target IS ITSELF (the
+self-target rule). Those reasons are properties of the CALLERS, not of line numbers, so
+they survive the file being edited. The test's per-caller literals pin the resulting
+message for each, so rewiring a caller to a different branch turns the envelope test red
+on the message — the signal that the BRANCH changed, not that a reason string was reworded.
+
+
+
+
 signal that the BRANCH changed, not that a reason string was reworded.
 
 

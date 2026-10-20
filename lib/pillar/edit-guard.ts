@@ -32,7 +32,7 @@ import type { PillarKind } from './kinds'
 import { walkDocuments, walkRecords, type PillarRecord } from './store'
 import { isPipelineStateValue } from '../trdd-vocabulary'
 import { TRDD_ZONES, type TrddZone } from './kinds'
-import { archivedWriteRefusal, candidateFrontmatter, introducedViolations, validateTrddCandidate } from './trdd-candidate'
+import { archivedCorrectionVerdict, archivedEditRefusal, candidateFrontmatter, introducedViolations, validateTrddCandidate } from './trdd-candidate'
 
 /** A refused pillar edit — the CLIs print it as `BLOCKED <tool>: …` and exit 2. */
 export class GuardedEditError extends Error {
@@ -391,8 +391,25 @@ function perDocumentCheck(
   const zone = (TRDD_ZONES as readonly string[]).includes(parent) ? (parent as TrddZone) : null
   // G5 (D8): a raw line edit of an archived card is refused whatever it changes — body or
   // frontmatter. `AIM_PILLAR_ALLOW_WRITE` lifts the tool-level write gate, never this.
-  const archived = archivedWriteRefusal(zone, 'the edit')
-  if (archived) return () => { throw new GuardedEditError(archived) }
+  //
+  // THE ONE EXCEPTION (ai-maestro#179), and it is NARROW by construction. IND rule 12
+  // permits removing a body line that FALSELY and MACHINE-VERIFIABLY contradicts the
+  // terminal `column:`; before #179 no verb could express that, so the refusal was
+  // absolute and a card that froze a false fact was unfixable by any sanctioned route.
+  // The exception is checked on the DIFF (exactly one changed line, and that line must
+  // BE a contradicting pipeline-state claim), so it cannot become a general unfreeze.
+  //
+  // It is NOT wired to `AIM_PILLAR_ALLOW_WRITE=1`: that flag lifts the TOOL-level write
+  // gate (lib/pillar/write-gate.ts), a different guard, and this one stays closed to it —
+  // a card's immutability is not a tool-level permission.
+  if (zone === 'archived') {
+    return ({ prevLines, nextLines, changedLines }) => {
+      const column = candidateFrontmatter(prevLines)?.['column'] ?? ''
+      const verdict = archivedCorrectionVerdict(prevLines, nextLines, changedLines, column)
+      if (verdict.ok) return
+      throw new GuardedEditError(archivedEditRefusal(verdict, column))
+    }
+  }
   return ({ prevLines, nextLines }) => {
     const violations = zone
       ? introducedViolations(

@@ -32,6 +32,10 @@ import {
   expectedZone,
   TRDD_STATUSES,
   statusForZone,
+  splitFlowList,
+  isDecisionBlocker,
+  parseDecisionBlocker,
+  decisionBlockerViolation,
 } from './trdd-vocabulary'
 import type { TrddZone } from './pillar/kinds'
 import { archivedWriteRefusal, WRITE_ONCE_FIELDS, RECORD_ONLY_FIELDS, recordOnlyRefusal } from './pillar/trdd-candidate'
@@ -63,20 +67,33 @@ function normalizeRef(ref: string): string {
  * normalized ids. `[]` / `null` / empty ⇒ no references.
  */
 function parseRefList(raw: string): string[] {
-  const trimmed = raw.trim()
-  if (!trimmed || trimmed === '[]' || trimmed.toLowerCase() === 'null') return []
-  const inner = trimmed.startsWith('[') && trimmed.endsWith(']') ? trimmed.slice(1, -1) : trimmed
-  return inner
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
+  return splitFlowList(raw)
+    .filter((s) => !isDecisionBlocker(s))
     .map(normalizeRef)
+    .filter(Boolean)
+}
+
+/** The `decision:` entries of a frontmatter reference VALUE — the human-only blockers. */
+function decisionRefsFrom(raw: string): string[] {
+  return splitFlowList(raw).filter((s) => isDecisionBlocker(s))
 }
 
 /** Same parse, applied to whatever value ALREADY sits in frontmatter (array, string, or absent). */
 function refsFromCurrentValue(v: unknown): string[] {
-  if (Array.isArray(v)) return v.map((x) => normalizeRef(String(x))).filter(Boolean)
+  if (Array.isArray(v)) {
+    return v
+      .filter((x) => !isDecisionBlocker(x))
+      .map((x) => normalizeRef(String(x)))
+      .filter(Boolean)
+  }
   if (typeof v === 'string') return parseRefList(v)
+  return []
+}
+
+/** The `decision:` entries ALREADY sitting in frontmatter (array, string, or absent). */
+function decisionRefsFromCurrentValue(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x) => isDecisionBlocker(x)).map((x) => String(x).trim())
+  if (typeof v === 'string') return decisionRefsFrom(v)
   return []
 }
 
@@ -219,17 +236,44 @@ export function validateTrddFieldEdits(
   // ── blocked-by non-empty ⟺ column: blocked (IND base) ──
   const resultBlockedBy =
     'blocked-by' in fields ? parseRefList(fields['blocked-by']) : refsFromCurrentValue(current['blocked-by'])
-  if (resultBlockedBy.length > 0 && resultColumn !== 'blocked') {
+  // A `decision:` ref IS a blocker — it is why the card is parked — so it counts here
+  // exactly like a card id. A card blocked on a pending human decision is blocked, and
+  // the rule that a non-empty `blocked-by` requires `column: blocked` applies to it.
+  const resultDecisions =
+    'blocked-by' in fields
+      ? decisionRefsFrom(fields['blocked-by'])
+      : decisionRefsFromCurrentValue(current['blocked-by'])
+  const resultAllBlockers = [...resultBlockedBy, ...resultDecisions]
+  if (resultAllBlockers.length > 0 && resultColumn !== 'blocked') {
     return {
       ok: false,
-      error: `"blocked-by" is non-empty ([${resultBlockedBy.join(', ')}]) but the resulting column is "${resultColumn}" — blocked-by non-empty requires column: blocked`,
+      error: `"blocked-by" is non-empty ([${resultAllBlockers.join(', ')}]) but the resulting column is "${resultColumn}" — blocked-by non-empty requires column: blocked`,
     }
   }
-  if (resultBlockedBy.length === 0 && resultColumn === 'blocked' && 'column' in fields) {
+  if (resultAllBlockers.length === 0 && resultColumn === 'blocked' && 'column' in fields) {
     return {
       ok: false,
       error: `column is being set to "blocked" but "blocked-by" would be empty — column: blocked requires a non-empty blocked-by`,
     }
+  }
+
+  // ── a MALFORMED decision ref is refused (TRDD-YNZO5DX4) ──
+  //
+  // `decision:` with no text after the colon names nobody, so it records no reason the
+  // card is blocked. The IND base rule says a malformed predicate MUST FAIL OPEN — stay
+  // blocked — and a malformed one that is ACCEPTED is a card parked on nothing, which is
+  // exactly the silent abandonment BLOCKED-WITHOUT-BLOCKER exists to catch. So the write
+  // is refused here, and the linter reports the same shape on a card that already carries
+  // one. The two agree because they read the SAME grammar.
+  {
+    // The SHARED predicate — the same `decisionBlockerViolation` the `set` verb's gate
+    // calls, so the two write paths cannot disagree about one ref (one of them already
+    // did: the `edit` gate refused a malformed decision ref while `set` accepted it).
+    const raw = 'blocked-by' in fields
+      ? fields['blocked-by']
+      : (typeof current['blocked-by'] === 'string' ? current['blocked-by'] : '')
+    const violation = decisionBlockerViolation('blocked-by', raw)
+    if (violation) return { ok: false, error: violation }
   }
 
   // ── every referenced TRDD id must resolve in the corpus ──

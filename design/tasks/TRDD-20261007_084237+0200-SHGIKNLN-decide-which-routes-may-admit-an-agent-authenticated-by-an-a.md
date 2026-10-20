@@ -4,7 +4,7 @@ title: Decide which routes may admit an agent authenticated by an AMP key alone
 column: todo
 status: tasked
 created: 2026-10-07T08:42:37+0200
-updated: 2026-10-20T09:27:11+0200
+updated: 2026-10-20T09:30:31+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -28,6 +28,7 @@ From the credential spec (CRED-GAP-07, CRED-UNV-07): lib/aid-token.ts describes 
 - 2026-10-07T08:42:37+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-07T10:17:57+0200 — column → dev by main-agent@ai-maestro.
 - 2026-10-20T09:27:11+0200 — column → todo by main-agent@ai-maestro. no agent is working it: the card's own Current state block says the next action is the unit test plus THREE owner rulings (q1 may an AMP-key agent create/recreate the singleton assistant, q2 the ungated stale-cleanup delete, q3 the system-owner carve-out for the repair path), and the CREATE path is broken today for every caller (runtime.createSession's validateCwd refuses) which is a separate work item; blocked needs a blocked-by card and none exists for an owner decision
+- 2026-10-20T09:55:00+0200 — MOVE-REASON REFINEMENT (eleventh adversarial review, finding F2, accepted): the 09:27 move reason said 'no agent is working it', which UNDERSTATED the card — its own Current state block puts a UNIT TEST FIRST ('the unit test is now unambiguously the last pre-ruling action'), and that unit test is AGENT-WORKABLE with no owner ruling attached to it: it asserts createAssistantAgent's create path fails with the workdir reason at runtime.createSession's validateCwd, with no tmux session surviving and status 500. The card is in 'todo' rather than 'blocked' because the RULING gates the FIX SHAPE, not the measurement, and 'blocked' requires a 'blocked-by:' card, and none exists for an owner decision (the TRDD-CFNN5M55 precedent). But a reader of the reason must not conclude there is nothing an agent can do: the unit test is available NOW, and the three rulings (q1 may an AMP-key agent create/recreate the singleton assistant, q2 the ungated stale-cleanup delete, q3 the system-owner carve-out for the repair path) gate only the fix that follows it. The measured, non-owner-gated defect this card also carries — the create path of POST /api/help/agent is broken today for EVERY caller — is a SEPARATE work item and is not one of the three questions.
 
 ## Notes
 

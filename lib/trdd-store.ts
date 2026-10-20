@@ -25,7 +25,7 @@
 import fs from 'fs'
 import path from 'path'
 import { execFileSync } from 'child_process'
-import { TRDD_KIND, TRDD_ZONES, trddIdFromFilename, type TrddZone } from './pillar/kinds'
+import { TRDD_KIND, TRDD_ZONES, splitTrddFilename, trddIdFromFilename, trddSlugFromTitle, type TrddZone } from './pillar/kinds'
 import { assertCorpusRoot, listDocuments, readDocument, walkDocuments } from './pillar/store'
 import { validateTrddFieldEdits } from './trdd-edit-guard'
 import { VALID_COLUMNS, expectedZone, TIER_TO_REQUIREMENT, TERMINAL_DONE, isDefinitiveCard, isParkedByOtherForm, statusForZone } from './trdd-vocabulary'
@@ -560,6 +560,134 @@ function stageMovedFile(designDir: string, filePath: string): void {
   } catch {
     // The move and the edit both succeeded; the file on disk is correct. A failed
     // `git add` leaves the edit unstaged — never fail the transition over it.
+  }
+}
+
+/**
+ * The new filename for a card whose TITLE changed — the identifying part of the name
+ * preserved VERBATIM, only the slug tail re-derived from the new title.
+ *
+ * Returns null when the card's current name is not a TRDD filename the grammar
+ * recognises. That is not a shape a card can have (the store resolves cards through
+ * the same grammar), but a rename that cannot preserve the identifying part must not
+ * guess one — the caller refuses instead, because a wrong id segment would make the
+ * card unreachable by every id-based query while still being on disk.
+ */
+function renamedTrddPath(trdd: ParsedTrdd, newTitle: string): string | null {
+  const base = path.basename(trdd.filePath)
+  const parts = splitTrddFilename(base)
+  if (!parts) return null
+  const slug = trddSlugFromTitle(newTitle)
+  const nextName = `${parts.prefix}${slug}.md`
+  return path.join(path.dirname(trdd.filePath), nextName)
+}
+
+/**
+ * Sync a card's BODY H1 to its new title.
+ *
+ * WHY. The create path writes the body's first line as `# <title>`
+ * (`lib/trdd-create.ts`), so a card's H1 and its frontmatter title are two statements of
+ * the same thing. When `set <id> title …` rewrote only the frontmatter, the card's
+ * heading kept saying the OLD title — and a reader who opens the card sees the heading,
+ * not the frontmatter. Renaming the FILE alone would have left the same defect in a
+ * new place: the name says the new title, the heading says the old one.
+ *
+ * WHAT IT MATCHES, and why not more. The H1 is rewritten ONLY when it is EXACTLY
+ * `# <the previous title>` — the shape the create path mints. A card whose heading is a
+ * DIFFERENT sentence (40 of the live corpus prefix the id: `# TRDD-8e8be91a — Upstream
+ * AMP Sync …`; many more are a summary the author wrote) is left ALONE: an author's
+ * prose heading is not a mirror of the title, and rewriting it would destroy prose.
+ * The live corpus carries 362 cards whose H1 is exactly `# <title>` and 259 whose H1 is
+ * something else — the two shapes are distinguishable, so the rule is decidable rather
+ * than a guess.
+ *
+ * A card with NO H1 at all (140 of the live corpus open with a `## ` section) is left
+ * alone too: there is nothing to sync, and inventing a heading would change the
+ * card's structure rather than its title.
+ */
+function syncBodyH1(content: string, oldTitle: string, newTitle: string): string {
+  if (!oldTitle || oldTitle === newTitle) return content
+  const end = content.indexOf('\n---', 4)
+  if (!content.startsWith('---') || end < 0) return content
+  const body = content.slice(end + 4)
+  // The first NON-BLANK line of the body, and its offset in the original string.
+  const lines = body.split('\n')
+  let idx = -1
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim() === '') continue
+    idx = i
+    break
+  }
+  if (idx < 0) return content
+  if (lines[idx] !== `# ${oldTitle}`) return content
+  lines[idx] = `# ${newTitle}`
+  return content.slice(0, end + 4) + lines.join('\n')
+}
+
+/**
+ * Rename a card's file IN PLACE, preferring `git mv` so the history follows the card.
+ *
+ * SHARES `moveZone`'s MECHANISM (the same `git mv`, the same plain-rename fallback)
+ * because a SECOND rename path with a second predicate is exactly how two paths drift
+ * apart. It does NOT share its hazard profile, and that difference is load-bearing:
+ * `moveZone`'s target is a ZONE DIRECTORY (no card filename can collide with a
+ * directory path), while THIS target is a card FILENAME.
+ *
+ * SO `git mv`'s REFUSAL TO OVERWRITE IS PRESERVED HERE. `git mv` refuses a destination
+ * that already exists — a safety property — and a catch-all fallback would convert
+ * that refusal into a POSIX rename, which REPLACES the destination. The two uses have
+ * opposite safety profiles, so sharing the mechanism must not share the hazard only one
+ * of them has: a destination-exists failure REFUSES here, and only the genuine
+ * "not a git repo / untracked file" case falls back to the plain rename.
+ *
+ * The plain fallback re-checks the destination's existence, because the caller's
+ * pre-check is not ATOMIC with this call: between them a peer could create the
+ * destination, and a rename that overwrites it would destroy a card.
+ */
+function renameTrddFile(
+  designDir: string,
+  fromPath: string,
+  toPath: string,
+): { tracked: boolean } {
+  const projectRoot = path.dirname(designDir)
+  try {
+    execFileSync('git', ['mv', fromPath, toPath], { cwd: projectRoot, stdio: 'pipe' })
+    return { tracked: true }
+  } catch (err) {
+    const stderr = String((err as { stderr?: unknown })?.stderr ?? '')
+    if (/destination exists/i.test(stderr)) {
+      throw new Error(`the destination ${path.basename(toPath)} already exists — refusing to overwrite it`)
+    }
+    // Not a git repo, or the file is untracked: a plain rename still moves it (no data
+    // loss). It must not OVERWRITE either — see the note above.
+    if (fs.existsSync(toPath)) {
+      throw new Error(`the destination ${path.basename(toPath)} already exists — refusing to overwrite it`)
+    }
+    fs.renameSync(fromPath, toPath)
+    return { tracked: false }
+  }
+}
+
+/**
+ * Reverse a {@link renameTrddFile}. Called only when the content write that was
+ * supposed to follow the rename failed, so the card does not carry a NEW title under
+ * its OLD name (or, worse, a NEW title with no name at all).
+ *
+ * Best-effort by construction, for the same reason {@link undoMoveZone} is: if the
+ * reversal itself fails there is nothing further this process can do, and the ORIGINAL
+ * error is the one worth propagating.
+ */
+function undoRenameTrddFile(designDir: string, fromPath: string, toPath: string, tracked: boolean): void {
+  const projectRoot = path.dirname(designDir)
+  try {
+    if (tracked) execFileSync('git', ['mv', toPath, fromPath], { cwd: projectRoot, stdio: 'pipe' })
+    else fs.renameSync(toPath, fromPath)
+  } catch {
+    try {
+      fs.renameSync(toPath, fromPath)
+    } catch {
+      /* nothing left to try — the caller's error is the real failure */
+    }
   }
 }
 
@@ -1114,8 +1242,105 @@ export function setTrddField(
     if (violations.length) {
       return { ok: false, status: 409, error: `refusing the set — it would introduce: ${violations.join('; ')}` }
     }
-    atomicWriteSync(trdd.filePath, content)
-    return { ok: true, id: trdd.id, column: trdd.column ?? '', filePath: trdd.filePath }
+
+
+    // ── THE RENAME (ai-maestro#171) ────────────────────────────────────────────────────
+    //
+    // WHY A TITLE WRITE RENAMES THE FILE. The card's filename carries a slug derived
+    // from its title, and the create path derives it that way (`lib/trdd-create.ts`,
+    // `trddSlugFromTitle`). `set <id> title …` rewrote the frontmatter and left the OLD
+    // slug in the name, so the file no longer said what the card said — a reader, a
+    // `ls`, and the create path's own derivation all disagreed. The id is extracted
+    // POSITIONALLY from the filename (`TRDD_V2_FILENAME_RE`), so changing only the slug
+    // tail cannot change the id: the card stays reachable by the id it always had.
+    //
+    // THE THREE STATEMENTS OF THE TITLE ARE ONE UNIT: the FILENAME's slug, the
+    // FRONTMATTER's `title:`, and the BODY's H1. The create path mints all three from
+    // the title, so a title write that updates only one of them leaves the card saying
+    // two different things. The H1 is synced only when it is exactly `# <old title>`
+    // (the shape the create path writes) — an author's own prose heading is not a
+    // mirror of the title and is left alone. See `syncBodyH1`.
+    //
+    // ONLY FOR `title`. Every other field is metadata about the card, and a card whose
+    // name changed because its `severity` changed would be a card nobody could find.
+    //
+    // THE COLLISION IS REFUSED, NEVER OVERWRITTEN. The guard is on the FULL TARGET PATH
+    // (the card's own prefix — stamp and id8 — plus the new slug), not on the slug
+    // alone: the id8 is part of the filename prefix, so two cards titled alike get two
+    // DIFFERENT paths and coexist harmlessly. What the guard actually protects against
+    // is a file already sitting at the exact target path — a stray artefact, or a second
+    // card carrying the SAME stamp and id8 (a duplicate id, which the corpus should
+    // never hold but which a hand-made fixture does). Overwriting would destroy
+    // whatever is there. Refusing changes NOTHING: the refusal happens before the first
+    // write, so the card keeps its old name, its old title, and its old bytes.
+    //
+    // ATOMIC WITH THE CONTENT WRITE. The rename happens FIRST, and everything that
+    // follows — the content write AND the index re-stage — is compensated by undoing
+    // the rename if it throws. The same find → move → edit → compensate shape
+    // {@link editAfterMove} uses for the zone moves. The inverse order (write the
+    // content, then rename) would leave a card with the NEW title under the OLD name if
+    // the rename failed, which is precisely the half-applied state this must never
+    // produce.
+    //
+    // NOT ENFORCED ON THE `edit` VERB — a KNOWN GAP, named so the next reader does not
+    // assume the invariant is corpus-wide. `trddgrep edit` can rewrite a body H1 (or
+    // anything else) and does not rename the file, so a card edited that way can carry
+    // a heading that disagrees with its filename. Widening the rename to `edit` is a
+    // SCOPE CHANGE beyond this fix (an `edit` may touch any line, and deciding which of
+    // those is "the title" is a different question); it is recorded here rather than
+    // silently left for someone to discover.
+    let renamedTo: string | null = null
+    let renameTracked = false
+    if (field === 'title') {
+      const target = renamedTrddPath(trdd, value)
+      if (!target) {
+        return {
+          ok: false,
+          status: 409,
+          error: `refusing to rename ${trdd.id} — its filename is not a TRDD filename the slug grammar recognises, so the identifying part cannot be preserved`,
+        }
+      }
+      if (target !== trdd.filePath) {
+        if (fs.existsSync(target)) {
+          return {
+            ok: false,
+            status: 409,
+            error: `refusing to rename ${trdd.id} — ${path.basename(target)} already exists in design/${trdd.zone}/; nothing was changed`,
+          }
+        }
+        try {
+          renameTracked = renameTrddFile(designDir, trdd.filePath, target).tracked
+        } catch (err) {
+          return {
+            ok: false,
+            status: 409,
+            error: `refusing to rename ${trdd.id} — ${(err as Error).message}`,
+          }
+        }
+        renamedTo = target
+        // The H1 travels with the rename: the card's heading must not keep saying the
+        // title the filename and the frontmatter have both moved past.
+        content = syncBodyH1(content, trdd.title ?? '', value)
+      }
+    }
+
+    try {
+      atomicWriteSync(renamedTo ?? trdd.filePath, content)
+      // The `git mv` renamed the INDEX ENTRY: it carries over the blob already staged
+      // for the old path and never re-reads the working tree. The content write above
+      // landed in the WORKING TREE only, so without this the index would record a
+      // rename carrying none of the edit — the same defect `stageMovedFile` exists for.
+      //
+      // INSIDE the compensated region, deliberately. A `git add` that fails (a lock, a
+      // concurrent writer) would otherwise leave the card renamed and carrying the new
+      // content while the index held the OLD blob at the NEW path — a half-applied
+      // state the comment above says this must never produce.
+      if (renamedTo && renameTracked) stageMovedFile(designDir, renamedTo)
+    } catch (err) {
+      if (renamedTo) undoRenameTrddFile(designDir, trdd.filePath, renamedTo, renameTracked)
+      throw err
+    }
+    return { ok: true, id: trdd.id, column: trdd.column ?? '', filePath: renamedTo ?? trdd.filePath }
   })
 }
 

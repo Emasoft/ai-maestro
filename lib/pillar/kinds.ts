@@ -113,6 +113,58 @@ export function trddIdFromFilename(name: string): string | null {
   return v1 ? v1[1].toUpperCase() : null
 }
 
+/**
+ * The slug a card's TITLE derives into — the ONE derivation, shared by the create path
+ * (`lib/trdd-create.ts`, which mints the name) and the rename path (`lib/trdd-store.ts`,
+ * which keeps it in step when the title changes). Two copies of this expression are two
+ * grammars, and a card minted by one and renamed by the other would carry a filename no
+ * reader could derive from its title.
+ *
+ * The shape is the one the create path has always used: lowercased, every run of
+ * non-alphanumerics collapsed to a single dash, no leading or trailing dash, at most 60
+ * characters, and `untitled` for a title that carries no alphanumerics at all.
+ */
+export function trddSlugFromTitle(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled'
+}
+
+/**
+ * A TRDD filename, split into the part that IDENTIFIES the card and the SLUG TAIL that
+ * the title derives.
+ *
+ * The identifying part is preserved VERBATIM when a card is renamed, and it is not the
+ * same shape for a v2 and a v1 name:
+ *
+ *   v2 — `TRDD-<stamp>-<id8>-<slug>.md`  (the stamp may itself carry a `-`, so the id
+ *        is taken POSITIONALLY, never by splitting on a dash)
+ *   v1 — `TRDD-<id8>[-<uuid>]-<slug>.md`  (no stamp at all)
+ *
+ * Only the tail after the last identifying separator is the slug, so renaming a v1-era
+ * card keeps its v1-era name SHAPE — the id stays exactly where the id-extraction
+ * grammar finds it, and no reader has to learn a second filename dialect.
+ *
+ * A v2-SHAPED NAME IS NEVER CLAIMED BY THE v1 BRANCH. `TRDD-20260101_120000+0200-…`
+ * begins with eight hex digits, so the v1 pattern would read `20260101` as an id and
+ * the rest as the slug — and a rename built on that would DESTROY the stamp and the
+ * real id. The v2 pattern is tried first and matches every well-formed v2 name, so this
+ * is a guard against a MALFORMED v2 name, not against the normal case: such a name is
+ * REFUSED (null) rather than mangled, because a card whose id segment is wrong is
+ * unreachable by every id-based query while still being on disk.
+ *
+ * Returns null for a name that is not a TRDD filename at all — a shape no card can
+ * carry, since the store only ever resolves cards through this same grammar.
+ */
+export function splitTrddFilename(name: string): { prefix: string; slug: string } | null {
+  const v2 = name.match(/^(TRDD-\d{8}_\d{6}[+-]\d{4}-[A-Za-z0-9]{8}-)(.+)\.md$/)
+  if (v2) return { prefix: v2[1], slug: v2[2] }
+  // v2-SHAPED but not v2-matching (a malformed id segment): refuse rather than let the
+  // v1 branch read the stamp as the id.
+  if (/^TRDD-\d{8}_\d{6}[+-]\d{4}-/.test(name)) return null
+  const v1 = name.match(/^(TRDD-[0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?-)(.+)\.md$/i)
+  if (v1) return { prefix: v1[1], slug: v1[2] }
+  return null
+}
+
 // The typed zone tuple lives HERE so `TRDD_KIND.zones` and the `TrddZone` union
 // cannot drift apart; `lib/trdd-store.ts` re-exports both as its public API.
 //

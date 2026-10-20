@@ -24,7 +24,7 @@ import { TRDD_ZONES, isoLocal, type TrddZone } from '@/lib/trdd-store'
 import {
   AUTHORITY_RANK, VALID_COLUMNS, expectedZone, statusForZone, parseTrddIdentity, TRDD_IDENTITY_FORMS,
 } from '@/lib/trdd-vocabulary'
-import { scopeOfDesignDir } from '@/lib/pillar/kinds'
+import { scopeOfDesignDir, trddSlugFromTitle } from '@/lib/pillar/kinds'
 import { mainAgentProjectMismatch } from '@/lib/trdd-identity'
 
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' // 8-char UPPERCASE base36 — the canonical id
@@ -277,7 +277,9 @@ export function createTrdd(designDir: string, opts: CreateTrddOpts): CreateTrddR
   if (!id) throw new Error('could not mint a collision-free id in 10 tries — check the RNG')
 
   const { iso, stamp } = isoNow()
-  const slugPart = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled'
+  // The ONE slug derivation — shared with the rename path (`lib/trdd-store.ts`), so a card
+  // minted here and renamed there carries one grammar, not two.
+  const slugPart = trddSlugFromTitle(title)
   const dir = path.join(designDir, zone)
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, `TRDD-${stamp}-${id}-${slugPart}.md`)

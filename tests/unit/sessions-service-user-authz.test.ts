@@ -30,6 +30,12 @@ const m = vi.hoisted(() => ({
     sessionExists: vi.fn(async (_name: string) => true),
     killSession: vi.fn(async (_name: string) => {}),
     sendKeys: vi.fn(async (_name: string, _keys: string, _opts?: unknown) => {}),
+    // MEASURED: pre-fix, sendCommand and interruptSession reach runtime.cancelCopyMode
+    // BEFORE sendKeys (services/sessions-service.ts:1404 and :1512). Without it in the
+    // mock, the pre-fix run THREW 'runtime.cancelCopyMode is not a function' instead of
+    // demonstrating the side effect — so the absence assertions could not discriminate.
+    // The mock must cover the whole path, or the neuter measures a crash, not the defect.
+    cancelCopyMode: vi.fn(async (_name: string) => {}),
   },
   unpersist: [] as string[],
 }))

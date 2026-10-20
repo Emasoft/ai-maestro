@@ -41,6 +41,16 @@ import { buildAuthContext, type AgentAuthResult } from '@/lib/agent-auth'
  *    delegates only program/programArgs/workingDirectory bodies, so governanceTitle/name/avatar/githubRepo skip the table
  *    (a MANAGER self-rename is refused in full mode and allowed headless). Widening the delegation changes owner sudo,
  *    the governanceTitle pipeline and the response shape: increment B.
+ *  - DELETE /api/agents/[id]/session: full mode's SESSION-ONLY branch (no `?deleteAgent=true`) decides in the handler and
+ *    never consults the table. The route calls requireSudoToken only on the deleteAgent branch (route.ts:207); the
+ *    session-only branch goes straight to the service (route.ts:238-241), which calls `authorize()` itself
+ *    (services/agents-core-service.ts:1899) and returns the reason as the error string. So gating here would give the
+ *    agent a DIFFERENT envelope than full mode produces: the gate answers `{error: 'aid_title_forbidden', message, route}`
+ *    while full mode answers `{error: <the same authorize() reason>}` — same verdict, different body shape, so a client
+ *    branching on the error code behaves differently by mode. The route IS strict (security-registry.json:
+ *    "DELETE_/api/agents/[id]/session": "strict") and DOES have a STRICT_AGENT_RULES entry (lib/sudo-guard.ts:417,
+ *    `delete-session`), so the table would decide it — with an envelope full mode never produces. Deferring aligns the two
+ *    modes on full mode's shape. TRDD-FUAK2C18.
  * A key is honoured only if it also has a STRICT_AGENT_RULES entry (see headlessStrictDecision), and a test pins that
  * each deferred handler still contains its own agent check.
  */
@@ -48,6 +58,7 @@ export const HEADLESS_DEFER_TO_HANDLER: ReadonlySet<string> = new Set([
   'PUT /api/teams/[id]/orchestrator',
   'DELETE /api/teams/[id]/orchestrator',
   'PATCH /api/agents/[id]',
+  'DELETE /api/agents/[id]/session',
 ])
 
 export interface HeadlessStrictTables {

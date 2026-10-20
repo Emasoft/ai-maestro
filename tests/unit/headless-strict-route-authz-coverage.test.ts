@@ -441,7 +441,6 @@ describe('headless strict-route authorization coverage (TRDD-HGE9T6VT box 188, d
     const gated = servedHeadless.filter((k) => !exempt.has(k.replace('_', ' ')))
     expect(gated).toEqual([
       'DELETE_/api/agents/[id]',
-      'DELETE_/api/agents/[id]/session',
       'DELETE_/api/agents/role-plugins',
       'DELETE_/api/agents/role-plugins/install',
       'DELETE_/api/sessions/[id]',

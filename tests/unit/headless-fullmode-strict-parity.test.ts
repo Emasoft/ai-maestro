@@ -224,13 +224,15 @@ export const UNEXPECTED_DIVERGENCES: Record<string, Div> = {}
 export const UNEXPECTED_BODY_DIVERGENCES: Record<string, { full: string; headless: string }> = {}
 /**
  * Rows where both modes refuse but categorise the refusal differently, so the refusal does not come from the same place.
- * Row 9 (DELETE /api/agents/[id]/session): full mode's inline handler answers `{ error: <text> }` with no code, headless's
- * central gate answers `aid_title_forbidden` + the same text as message. Rows 151/152 as AUTONOMOUS and MEMBER (PATCH /api/agents/[id],
- * plain-field `name` body): full mode's table answers `aid_title_forbidden`, headless's handler answers its inline text
- * (the increment B gap). Same decision, different client-visible shape. Asserted as current.
+ * Row 9 (DELETE /api/agents/[id]/session) was here until TRDD-FUAK2C18: full mode's inline handler answers `{ error: <text> }`
+ * with no code, headless's central gate answered `aid_title_forbidden` + the same text as message. Deferring the route to its
+ * handler in headless (HEADLESS_DEFER_TO_HANDLER) made both modes answer the handler's shape, so the three row-9 entries
+ * (COS-other-team, AUTONOMOUS, MEMBER(self)) are GONE and the count below is 4, not 7.
+ * Rows 151/152 as AUTONOMOUS and MEMBER (PATCH /api/agents/[id], plain-field `name` body): full mode's table answers
+ * `aid_title_forbidden`, headless's handler answers its inline text (the increment B gap). Same decision, different
+ * client-visible shape. Asserted as current.
  */
 export const UNEXPECTED_CATEGORY_DIVERGENCES: Record<string, { full: Category; headless: Category }> = {
-  ...Object.fromEntries(['COS-other-team', 'AUTONOMOUS', 'MEMBER(self)'].map((c) => [`9|${c}`, { full: 'message' as Category, headless: 'code' as Category }])),
   ...Object.fromEntries(['151', '152'].flatMap((id) => ['AUTONOMOUS', 'MEMBER(self)'].map((c) => [`${id}|${c}`, { full: 'code' as Category, headless: 'message' as Category }]))),
 }
 /** Routes whose refusals are message-matched in full mode, so their refusal is not the gate's code and gate attribution (aid_title_forbidden) is not determinable. */
@@ -245,8 +247,8 @@ describe('pins', () => {
   })
   it('the unexpected tables are pinned by count', () => {
     expect(Object.keys(UNEXPECTED_DIVERGENCES)).toHaveLength(0)
+    expect(Object.keys(UNEXPECTED_CATEGORY_DIVERGENCES)).toHaveLength(4)
     expect(Object.keys(UNEXPECTED_BODY_DIVERGENCES)).toHaveLength(0)
-    expect(Object.keys(UNEXPECTED_CATEGORY_DIVERGENCES)).toHaveLength(7)
   })
   it('the matrix covers 18 non-delegated strict routes (row 15 split into 3 bodies: ids 15, 151, 152) and 7 callers', () => {
     expect(new Set(ROWS.map((r) => `${r.method} ${r.template}`)).size).toBe(18)

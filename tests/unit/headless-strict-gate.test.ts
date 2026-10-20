@@ -119,6 +119,7 @@ describe('headlessStrictDecision — the defer-to-handler set', () => {
   it('pins the exact defer set and that every member has an agent rule', () => {
     /** Adding a key must be a reviewed decision; a deferred key with no rule is dead */
     expect([...HEADLESS_DEFER_TO_HANDLER].sort()).toEqual([
+      'DELETE /api/agents/[id]/session',
       'DELETE /api/teams/[id]/orchestrator',
       'PATCH /api/agents/[id]',
       'PUT /api/teams/[id]/orchestrator',

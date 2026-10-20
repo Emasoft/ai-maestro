@@ -4,7 +4,7 @@ title: A signed-in non-owner user is granted agent-session access because the se
 column: dev
 status: tasked
 created: 2026-10-20T06:33:13+0200
-updated: 2026-10-20T09:32:43+0200
+updated: 2026-10-20T09:34:52+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T06:33:13+0200
+external-refs: Found during the 2026-10-20 open-issue triage of Emasoft/ai-maestro; independently measured by the tenth adversarial review of TRDD-1XK1DGKH. ISSUE-COVERAGE NOTE: the sweep's claim that every open issue has a card was REFUTED against the corpus by the eleventh review — #61 and #72 are cross-plugin coordination threads, answered in-thread on 2026-07-16, and deliberately not carded (a coordination conversation is not an executable work item). The honest claim is: every open issue that is ai-maestro CODE WORK has a card.
 ---
 
 # A signed-in non-owner user is granted agent-session access because the service's Gate 0 drops the userId authorize() needs

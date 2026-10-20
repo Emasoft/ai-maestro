@@ -1,10 +1,10 @@
 ---
 trdd-id: EDUFXH8J
 title: A supersession pointer reaches a reader only through body prose, and four of the thirteen recorded supersessions reach no reader at all
-column: backburner
-status: tasked
+column: superseded
+status: archived
 created: 2026-10-20T03:31:23+0200
-updated: 2026-10-20T05:07:01+0200
+updated: 2026-10-20T05:41:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T03:31:23+0200
+superseded-by: [0L48DC4I]
 ---
 
 # A supersession pointer reaches a reader only through body prose, and four of the thirteen recorded supersessions reach no reader at all
@@ -95,6 +96,7 @@ Applying them before the direction is settled would mutate 7 live cards under a 
 - 2026-10-20T05:00:21+0200 — BODY WRITTEN, recording the measurements and the open decision, and NOT pre-deciding the direction. Two adversarial REVIEW forks and one MEASURE fork ran before this; the MEASURE fork found the falsification of the 13/13 claim (it is 12/13) and the REVIEW fork found that the "doctor output is byte-identical" evidence had collapsed the multiplicity and could not detect one finding replacing another — re-run on the raw lines WITH card ids, the claim holds (17 findings, same 17 cards, same codes). The REVIEW fork's "strongest reason NOT" is accepted and is why the 7 back-fills wait.
 - 2026-10-20T05:07:00+0200 — REVISED AFTER AN ADVERSARIAL REVIEW OF COMMIT 5a418a007. Four corrections: (1) the reader gaps are FOUR, not one — the reverse direction (successor names predecessor) fails in 3 cases, measured body-only; (2) the claim that the pointer is "mirrored" was WRONG — the only team with a `githubProject` configured is a test fixture, so the mirror has never carried this corpus; (3) "11 of the 13 lack the matching half" read as a damage count when 2 of the 13 are the only COMPLETE records — restated as "recorded in ONE direction only", naming the 2; (4) the title said "one archived card", corrected to "four of the thirteen". The column moved planned -> backburner: the card's subject is gated on a manager ruling that cannot happen in this session, and `planned` asserts work that is queued and startable. The unreviewed-commit note was MOVED OUT of this log into the STATE block, because an Approval log records approval events for THIS card and a note about another commit's review status is neither. The commit `930db72b7` earlier in this session (a `metadata:` block on one wikimem page + the CLAUDE.md wikimem-index digest rewrite, both produced by the janitor's own repair pass) was VERIFIED BY MEASUREMENT ONLY (76 of 78 PROJECT pages carry the block; memgrep validate and lint report 0 findings) and was NEVER adversarially reviewed. It is not part of this card's subject and it is not claimed as reviewed.
 - 2026-10-20T05:07:01+0200 — column → backburner by main-agent@ai-maestro.
+- 2026-10-20T05:41:15+0200 — SUPERSEDED by main-agent@ai-maestro. Superseded by 0L48DC4I, which carries the corrected census (5 of 14 relations, 2 fixable) and the third adversarial review's nine corrections.
 
 
 

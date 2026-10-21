@@ -57,6 +57,7 @@ import {
   MAIN_PLUGIN_NAME,
 } from '@/lib/ecosystem-constants'
 import { writeMarketplaceManifest, isMarketplaceSupported, type MarketplacePluginEntry } from '@/lib/converter/marketplace-emitters'
+import { publishDirectoryAtomically } from '@/lib/atomic-publish'
 
 // Container roots
 const CUSTOM_PLUGINS_DIR = getCustomPluginsContainerPath()
@@ -200,13 +201,14 @@ export async function convertAndStorePlugin(
         console.log(`[plugin-storage] Overwriting existing role-plugin: ${targetDir} (R20.26 update-in-place)`)
       }
 
-      const emitted = await emitPluginToDir(sourceName, targetClient, targetDir)
-      if (emitted) {
+      const emitted = await emitPluginToDir(sourceName, targetClient, targetDir, async (stagingDir) => {
         // Write updated .agent.toml with new compatible-clients (the ONLY way to indicate target client)
         // R20.23: toml keeps ALL compatible clients, not just the target
-        await writeConvertedAgentProfile(targetDir, universalIR, rolePluginName, targetClients)
+        await writeConvertedAgentProfile(stagingDir, universalIR, rolePluginName, targetClients)
         // Ensure fourfold identity
-        await ensureFourfoldIdentity(targetDir, rolePluginName)
+        await ensureFourfoldIdentity(stagingDir, rolePluginName)
+      })
+      if (emitted) {
         // Register with the local roles marketplace. Claude keeps its own
         // legacy path (role-plugin-service.ts); every other client goes
         // through the generic per-client ROLE marketplace helpers above,
@@ -235,7 +237,6 @@ export async function convertAndStorePlugin(
       if (existsSync(targetDir)) {
         console.log(`[plugin-storage] Overwriting core plugin: ${targetDir} (R20.26)`)
       }
-      await mkdir(targetDir, { recursive: true })
       const emitted = await emitPluginToDir(sourceName, targetClient, targetDir)
       if (emitted) {
         emittedDirs[targetClient] = targetDir
@@ -250,7 +251,6 @@ export async function convertAndStorePlugin(
       if (existsSync(targetDir)) {
         console.log(`[plugin-storage] Overwriting custom plugin: ${targetDir} (R20.26)`)
       }
-      await mkdir(targetDir, { recursive: true })
       const emitted = await emitPluginToDir(sourceName, targetClient, targetDir)
       if (emitted) {
         await ensureCustomClientMarketplace(targetClient)
@@ -345,18 +345,23 @@ export async function emitForClient(
   if (existsSync(targetDir)) {
     console.log(`[plugin-storage] emitForClient: overwriting ${targetDir} (R20.26)`)
   }
-  await mkdir(targetDir, { recursive: true })
 
-  for (const file of files) {
-    const fullPath = path.join(targetDir, file.path)
-    await mkdir(path.dirname(fullPath), { recursive: true })
-    // R20.26: the manifest's `name` field MUST equal the target folder name.
-    // The upstream emitters use the source plugin name verbatim; patch it to
-    // the suffixed target name so manifest-name = folder-name always holds.
-    const patchedContent = patchManifestName(file.path, file.content, targetName)
-    await writeFile(fullPath, patchedContent, 'utf-8')
-  }
-
+  // ATOMIC PUBLICATION (TRDD-NPAEP3QJ / issue #150) — the tree is built in a
+  // staging directory and swapped in with `rename(2)`, so the destination is
+  // never observed half-written. The destination is seeded into the staging
+  // directory first, so the published CONTENT is identical to the in-place
+  // write this replaces; only the transition becomes atomic.
+  await publishDirectoryAtomically(targetDir, async (stagingDir) => {
+    for (const file of files) {
+      const fullPath = path.join(stagingDir, file.path)
+      await mkdir(path.dirname(fullPath), { recursive: true })
+      // R20.26: the manifest's `name` field MUST equal the target folder name.
+      // The upstream emitters use the source plugin name verbatim; patch it to
+      // the suffixed target name so manifest-name = folder-name always holds.
+      const patchedContent = patchManifestName(file.path, file.content, targetName)
+      await writeFile(fullPath, patchedContent, 'utf-8')
+    }
+  })
   return targetDir
 }
 
@@ -693,9 +698,25 @@ async function writeProviderNeutralFiles(abstractDir: string, project: ProjectIR
 
 /**
  * Emit a plugin to a specific directory (used for role-plugins that go to ~/agents/role-plugins/).
+ *
+ * ATOMIC PUBLICATION (TRDD-NPAEP3QJ / issue #150). The tree is built in a
+ * STAGING directory and swapped into place with `rename(2)`, so the
+ * destination is never observed half-written. The destination used to be
+ * populated IN PLACE — one `writeFile` per file, straight into the live
+ * directory — and a reader could not tell a partial tree from a complete one.
+ * Measured 2026-08-19 (TRDD-4OFMHOZ7 post-mortem): a plugin-cache version
+ * directory holding 120 of 1758 files was loaded by the harness WITHOUT
+ * COMPLAINT and bricked every session's tools for ~20 minutes.
+ *
+ * `targetName` is derived from the DESTINATION's basename, which is what
+ * R20.26 requires (manifest name == folder name). The staging directory's
+ * basename is a dot-prefixed sibling name, so it must never be used for that.
  */
 async function emitPluginToDir(
-  pluginName: string, targetClient: ClientType, targetDir: string
+  pluginName: string,
+  targetClient: ClientType,
+  targetDir: string,
+  finalize?: (stagingDir: string) => Promise<void>,
 ): Promise<boolean> {
   const targetProviderId = clientTypeToProviderId(targetClient)
   if (!targetProviderId) return false
@@ -717,14 +738,27 @@ async function emitPluginToDir(
   // R20.26: manifest name MUST match folder name. Derive the target name
   // from targetDir's basename so this helper works regardless of caller.
   const targetName = path.basename(targetDir)
-
-  await mkdir(targetDir, { recursive: true })
-  for (const file of files) {
-    const fullPath = path.join(targetDir, file.path)
-    await mkdir(path.dirname(fullPath), { recursive: true })
-    const patched = patchManifestName(file.path, file.content, targetName)
-    await writeFile(fullPath, patched, 'utf-8')
-  }
+  // The tree is BUILT in a staging directory and swapped in afterwards. On
+  // failure `publishDirectoryAtomically` restores the destination and re-throws,
+  // so a failed emit leaves the OLD tree intact rather than a partial one.
+  //
+  // The destination is SEEDED into the staging directory first, so the build
+  // starts from the same state an in-place write would have started from: a
+  // file this emit does not produce stays exactly as it was, byte for byte.
+  // Only the TRANSITION becomes atomic — the published content is unchanged.
+  await publishDirectoryAtomically(targetDir, async (stagingDir) => {
+    for (const file of files) {
+      const fullPath = path.join(stagingDir, file.path)
+      await mkdir(path.dirname(fullPath), { recursive: true })
+      const patched = patchManifestName(file.path, file.content, targetName)
+      await writeFile(fullPath, patched, 'utf-8')
+    }
+    // The post-emit fixes (the .agent.toml rewrite and the fourfold identity
+    // enforcement) belong to the SAME atomic publication: they mutate files of
+    // the very tree being published, so running them against the live
+    // destination would put them back outside the atomic window.
+    if (finalize) await finalize(stagingDir)
+  })
   return true
 }
 

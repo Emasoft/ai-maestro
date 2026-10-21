@@ -26,6 +26,7 @@ import {
 } from '@/lib/trdd-vocabulary'
 import { scopeOfDesignDir, trddSlugFromTitle } from '@/lib/pillar/kinds'
 import { mainAgentProjectMismatch } from '@/lib/trdd-identity'
+import { userDesignRoot } from '@/lib/pillar/user-design-root'
 
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' // 8-char UPPERCASE base36 — the canonical id
 
@@ -46,7 +47,7 @@ export function collisionRoots(projectDesignDir: string): string[] {
   const roots = [
     projectDesignDir,
     path.join(home, '.claude', 'projects', slug, 'design'),
-    path.join(home, '.claude', 'plugins', 'data', 'ai-maestro-janitor-ai-maestro-plugins', 'design'),
+    userDesignRoot(),
   ]
   return roots.filter((r) => fs.existsSync(r))
 }

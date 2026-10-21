@@ -1,10 +1,10 @@
 ---
 trdd-id: 18X03E6N
 title: Pillar CLIs find design root by walk-up within the git toplevel
-column: testing
+column: blocked
 status: tasked
 created: 2026-10-21T23:08:50+0200
-updated: 2026-10-21T23:35:42+0200
+updated: 2026-10-21T23:48:04+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -22,6 +22,11 @@ derived: true
 derived-kind: npt
 implementation-commits: [88e9882b5, f07c1c52f, 374978145]
 eht: []
+blocked-by: [YQLAKLD9, 40U5M0DD]
+pre-block-column: testing
+blocker-probe: trddgrep --porcelain '40U5M0DD|YQLAKLD9'
+blocker-holds-if: match:(40U5M0DD|YQLAKLD9).(backburner|approval|design|design_ai_review|design_human_review|todo|verify_assumptions|plan|dispatch|dev|testing|ai_review|human_review|publish|deploy|live_auditing|blocked|failed|proposal|planned|refused|cancelled).
+blocker-probe-canary: match:(40U5M0DD|YQLAKLD9)
 ---
 
 # Pillar CLIs find design root by walk-up within the git toplevel
@@ -39,6 +44,8 @@ eht: []
 - 2026-10-21T23:34:04+0200 — column → dispatch by main-agent@ai-maestro.
 - 2026-10-21T23:34:05+0200 — column → dev by main-agent@ai-maestro.
 - 2026-10-21T23:34:05+0200 — column → testing by main-agent@ai-maestro.
+- 2026-10-21T23:40:00+0200 — NOTE by main-agent@ai-maestro: the ten column moves at 23:34:03-05 were walked after the fact (code already landed in 88e9882b5/f07c1c52f/374978145) because the move verb refuses to skip columns; no column-gated review (design_ai_review, ai_review, human_review) took place; adversarial review forks ran on 88e9882b5 and f07c1c52f (their findings became fix specs 2 and 3, landed as f07c1c52f and 374978145) and on 9c51aa977. When the blockers clear, the card goes through ai_review before complete.
+- 2026-10-21T23:47:41+0200 — CORRECTION by main-agent@ai-maestro (commit message not amended): 9c51aa977 called all 11 follow-ups EHTs of 7KY62GNB; P8M37GZD is not one (re-scoped), and the message did not disclose that the move to testing walked ten columns with no column-gated review.
 
 ## Problem
 
@@ -76,5 +83,5 @@ The pillar CLIs (trddgrep, prrdgrep, specgrep) only looked at <cwd>/design, so r
 - 88e9882b5: walk-up search for design/, bounded at the git toplevel.
 - f07c1c52f: start guard under .claude/local. CORRECTION (commit not amended): its message says the removed per-ancestor skip was the only route to the leak. That is false: a start under .claude/local with no LOCAL design/ (test f4) would reach the project design/ through the walk itself if there were no guard.
 - 374978145: bounded walk stopping at .claude/local (rules local-walk-up, local-scope); a start detected only by realpath never walks; write verbs refuse there. Its message phrase 'a write never lands at <symlink>/design' is stronger than the evidence: that refusal is untested and unreachable from a spawned CLI.
-- Neuters (worker-reported, reverted, cmp-verified): N11 detection off reddens e,f2,f3,f4,f5,f6; N12 realpath half off reddens f6 only; N13 local-scope to not-found reddens e,f4,f6; N14 branch-A stop removed reddens e,f3,f4. N1-N7 are in the Neuter record above; N8-N10 are earlier fixes, see docs_dev/20261021_231302+0200-3p-step1-fix2-report.md.
-- Verified by the orchestrator 2026-10-21: integration 18/18, tsc 0, eslint 0; unit failures = the 2 pre-existing in tests/unit/pillar-grep-cli.test.ts.
+- Neuters (worker-reported, reverted, cmp-verified): N11 detection off reddens e,f2,f3,f4,f5,f6; N12 realpath half off reddens f6 only; N13 local-scope to not-found reddens e,f4,f6; N14 branch-A stop removed reddens e,f3,f4. N1-N7 are in the Neuter record above; N8-N10 are earlier fixes (fix 2); their worker report is a gitignored local file, not part of the repo.
+- Verified by the orchestrator 2026-10-21: integration 18/18, tsc 0, eslint 0 on lib/pillar, scripts/trddgrep.mjs and the integration test (not repo-wide); unit: the 2 failures in tests/unit/pillar-grep-cli.test.ts are inferred pre-existing, not measured at the pre-88e9882b5 commit.

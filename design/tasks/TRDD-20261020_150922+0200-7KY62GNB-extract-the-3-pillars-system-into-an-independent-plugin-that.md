@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: planned
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-21T23:35:42+0200
+updated: 2026-10-21T23:48:16+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -19,7 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5]
 npt: [18X03E6N]
-eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, P8M37GZD, PJ7HL21I, YQLAKLD9, 40U5M0DD]
+eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on
@@ -45,3 +45,5 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 - 2026-10-21T20:57:14+0200 — STEP 0b DONE: TRDD-S4CJ7CSY filed (commits 6abddc3c7, a8b815d53, dc593cc32, caa814668), janitor told. STEP 0c: rule 12 wording decided — its carve-outs apply to a terminal card NOT yet archived; an archived card allows only the single-line correction of a pipeline-state claim that contradicts its column (lib/pillar/edit-guard.ts:392-410, ai-maestro#179); appends to an archived card are refused (lib/trdd-store.ts appendTrddSection G2). The tool stays as is. The wording ships in the plugin skill (Step 5); the janitor was asked by session message to fix its own copy, instead of an issue posted from this session.
 - 2026-10-21T20:59:57+0200 — CORRECTIONS AND ADDITIONS to the 20:57 entry, after review. (1) Who decided: the rule-12 wording is the orchestrator's decision under plan Step 0c (fix the rule text, keep the tool), not a USER approval. (2) Janitor acknowledged: it filed TRDD-WBDGJS2Y (backburner, linked to its rule-handover card TRDD-OM7ACUMG) with that wording, and confirmed the four required fields of TRDD-S4CJ7CSY. WBDGJS2Y replaces the GitHub issue on Emasoft/ai-maestro-janitor that the plan named, so plan Step 9's item for that issue is covered. (3) Citations re-read: lib/trdd-store.ts appendTrddSection carries G2 (D8), which returns 409 for any append to an archived card, Approval log included; the archived branch in lib/pillar/edit-guard.ts spans lines 392-411, not 392-410. (4) STEP 0.5 DONE: the scratch worktree headwt was removed after its tracked content was committed (4a1203cba); its only ignored entry was a node_modules symlink to the main checkout; the empty scratch folder livecorpus was moved to tests_dev/3p-livecorpus-20261021. (5) This card has no STATE block yet; the approved plan file is the resume point until one is added.
 - 2026-10-21T21:00:15+0200 — CORRECTION to (1) of the entry above: the rule-12 wording is NOT decided. trdd-design-tasks.md is a user-owned rule, and the wording narrows it (today rule 12 lets a falsely contradicting body line be removed with no archival limit; the wording allows only one changed pipeline-state line once a card is archived). So it is a PROPOSAL awaiting USER ratification, recorded as such on the janitor's TRDD-WBDGJS2Y. What the orchestrator decided is only that the tool stays as is. Two questions open before the wording is final: (a) where a late approval goes once a card is archived, since G2 refuses every append to an archived card, Approval log included; (b) the archived test is path-based (zone archived), so a failed card still in design/tasks/ is not frozen, which matches the open-for-retry ruling.
+- 2026-10-21T23:40:00+0200 — NOTE by main-agent@ai-maestro: approved: false is left as is although approval-judge is set; the approval fields are written only by the approval tool, never by hand. Re-scoped 7OX24FZU and P8M37GZD out of eht (not effects of this card).
+- 2026-10-21T23:47:41+0200 — NOTE by main-agent@ai-maestro: 7OX24FZU restored to eht: plan Step 5 writes the plugin skill from the overlay text, and the skill must state one spelling of mandated-by for self-mandates, so the mismatch is an effect this extraction must handle. P8M37GZD stays out: it edits the orchestrator's working plan under ~/.claude/plans, outside every repo, and no deliverable of this card depends on its wording. Step 2 onward waits on the npt 18X03E6N, which is blocked until YQLAKLD9 and 40U5M0DD reach a terminal column; those two are the next work.

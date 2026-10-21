@@ -4,7 +4,7 @@ title: mandated-by none written by tools vs overlay self spelling
 column: backburner
 status: tasked
 created: 2026-10-21T23:34:37+0200
-updated: 2026-10-21T23:35:52+0200
+updated: 2026-10-21T23:48:17+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -29,3 +29,7 @@ Tools write mandated-by: none on self-mandated cards while the aimaestro overlay
 ## Approval log
 
 - 2026-10-21T23:34:37+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Scope note
+
+Effect of 7KY62GNB (restored to its eht; see the NOTE there): the plugin skill must state one spelling of mandated-by.

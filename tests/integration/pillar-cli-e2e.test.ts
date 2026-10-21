@@ -651,7 +651,7 @@ describe.skipIf(!HAVE_MEMGREP)('memgrep (real CLI, real temp corpus)', () => {
   });
 });
 
-describe('containment + write gate', () => {
+describe('containment (the cwd write gate is gone)', () => {
   it('29 · writes NOTHING anywhere under the developer real ~/.aimaestro, at any depth', () => {
     // NON-VACUITY GUARD: realStateListing() returns [] when the dir is absent, so on a
     // fresh clone or a CI box the comparison below is [] vs [] — passing forever while
@@ -667,7 +667,7 @@ describe('containment + write gate', () => {
   // TRDD-7KY62GNB: the cwd write gate was removed by USER ruling. A write run from a
   // project OUTSIDE the ai-maestro checkout lands in THAT project's corpus (the gate was
   // removed in b48085869). The env drops AIM_PILLAR_ALLOW_WRITE, a variable no code reads any
-  // more, so no ambient env can mask a regression.
+  // more; it is the only variable scrubbed, so the retired bypass name cannot mask a regression.
   function envNoBypass(): NodeJS.ProcessEnv {
     const env = { ...process.env };
     delete env.AIM_PILLAR_ALLOW_WRITE;

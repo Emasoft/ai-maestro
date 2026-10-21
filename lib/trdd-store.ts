@@ -924,6 +924,69 @@ function minApprovalSuffix(fm: Record<string, unknown>): string {
   return label ? ` (min-approval-requirement: ${label})` : ''
 }
 
+/**
+ * The columns that assert NO RULING HAS HAPPENED YET — the mirror of the doctor's own
+ * `PENDING_COLUMNS` (lib/trdd-doctor.ts). A card in one of these carries `approved:
+ * false`, and that is CORRECT: it says the work is not authorized yet.
+ *
+ * WHY IT IS DECLARED HERE AND NOT IMPORTED. The doctor imports the STORE, so a
+ * store -> doctor import would close the cycle; the doctor imports its copy from
+ * `lib/trdd-vocabulary.ts` (the leaf both can import) for exactly that reason. This
+ * constant is the store's own use of the same rule, and the two are kept in step by
+ * the test that asserts the approval record is never written on a pending column.
+ */
+const PENDING_COLUMNS: ReadonlySet<string> = new Set(['proposal', 'superseded'])
+
+/**
+ * THE APPROVAL RECORD, when a transition NAMES an approver (ai-maestro#181).
+ *
+ * `approved:` / `approval-judge:` / `approval-datetime:` are ONE record, not three
+ * fields: the doctor's APPROVAL-NO-JUDGE rule reads an approval nobody can attribute
+ * as a broken record, and a record with no datetime says the ruling happened at no
+ * particular moment. They are written together, or not at all.
+ *
+ * WHY IT IS NOT ALWAYS WRITTEN. Three guards, all load-bearing:
+ *
+ *  - NO APPROVER NAMED ⇒ no record. The trigger is the PRESENCE of an approver, never
+ *    the destination column. A move that names nobody has nobody to record, and a card
+ *    whose own authority already covers it is a self-mandate that needs no round-trip.
+ *    (A tool that filled the field in from the destination column would stamp an
+ *    approval nobody gave — the exact forge this repo keeps refusing.)
+ *
+ *  - A PENDING COLUMN ⇒ no record. `approved: false` is CORRECT on a card that says
+ *    nobody has ruled yet, so writing `true` there would trade one contradiction for
+ *    another.
+ *
+ *  - ALREADY APPROVED ⇒ the existing record STANDS. A card approved on 2026-01-01 and
+ *    advanced next month keeps the judge and the date of THAT approval: rewriting them
+ *    would erase the only record of who actually ruled. This only ever fills a record
+ *    that is absent or pending, and never overwrites one that exists.
+ */
+function approvalRecordEdits(
+  approval: { judge: string; datetime: string } | undefined,
+  fm: Record<string, unknown> | undefined,
+  column: string,
+): Array<[string, string]> {
+  if (!approval) return []
+  // A card in a PENDING column asserts that nobody has ruled on it yet — `approved:
+  // false` IS the correct value there (the doctor's PENDING_COLUMNS set). Writing
+  // `approved: true` onto one would claim a ruling that the column says has not
+  // happened, which is a NEW contradiction rather than the repair of one. So the
+  // record is only ever written on a card that is past the pending columns.
+  if (PENDING_COLUMNS.has(column)) return []
+  // An existing approval STANDS. A card approved on 2026-01-01 and advanced next
+  // month keeps the judge and the date of THAT approval: rewriting them would erase
+  // the only record of who actually ruled. This only ever fills a record that is
+  // absent or pending.
+  const current = fm?.['approved']
+  if (current === true || current === 'true') return []
+  return [
+    ['approved', 'true'],
+    ['approval-judge', approval.judge],
+    ['approval-datetime', approval.datetime],
+  ]
+}
+
 /** APPROVE / PROMOTE a proposal → planned (git mv proposals/ → tasks/). */
 export function promoteTrdd(
   designDir: string,
@@ -1049,7 +1112,29 @@ export function advanceColumn(
   designDir: string,
   id: string,
   column: string,
-  opts: { iso: string; note?: string; approver?: string; clearBlocker?: boolean; verdictToken?: string | null },
+  opts: {
+    iso: string
+    note?: string
+    approver?: string
+    clearBlocker?: boolean
+    verdictToken?: string | null
+    /**
+     * THE APPROVAL RECORD TO WRITE, when a judge was NAMED (ai-maestro#181).
+     *
+     * DISTINCT FROM `approver`, and the distinction is the whole fix. `approver` is
+     * the identity of whoever ACTED — the "by" in the Approval-log line — and it
+     * DEFAULTS to `main-agent@<project-id>` on a machine with no agent registry, so
+     * it cannot answer "was a judge named?". This option is set ONLY by a caller that
+     * received a judge BY NAME (the CLI's `--approver` flag); its absence means "no
+     * ruling was named", and no approval record is written.
+     *
+     * It is an OPTION rather than a derived value so the HTTP routes and the
+     * dedicated `archive` verb keep their current behaviour by construction: they
+     * pass no judge, so they write no record. A rule inferred from the destination
+     * column would have changed their behaviour without anyone deciding that.
+     */
+    approval?: { judge: string }
+  },
 ): Promise<TrddResult> {
   return withTrddLock(designDir, id, () => {
   const trdd = findTrdd(designDir, id)
@@ -1151,6 +1236,29 @@ export function advanceColumn(
   content = migrateLegacyApprovalTier(content).content
   content = setFrontmatterField(content, 'column', column)
   content = setFrontmatterField(content, 'updated', opts.iso)
+  // THE APPROVAL RECORD, WHEN A JUDGE WAS NAMED (ai-maestro#181).
+  //
+  // `opts.approval` is set ONLY by a caller that was given a judge BY NAME — the
+  // CLI's `--approver` flag. It is deliberately NOT `opts.approver`: that one is the
+  // identity of whoever ACTED (the "by" in the Approval-log line), and on a machine
+  // with no agent registry it DEFAULTS to `main-agent@<project-id>` even when nobody
+  // named a judge. Deriving the record from it would stamp an approval nobody gave —
+  // on every plain `move <id> complete` — and the field would then assert a ruling
+  // that never happened. The gate is the FLAG.
+  //
+  // WHY IT MATTERS ON A WORKING COLUMN TOO. `approved: false` on a card in a working
+  // column is ITSELF a lint finding (APPROVAL-UNAPPROVED-IN-WORK-ZONE: the card sits in
+  // the authorized-work set while asserting nobody approved it). A move that names a
+  // judge and leaves the field at `false` manufactures exactly that contradiction — and
+  // on a move to a terminal column the archive FREEZES it, so no verb can ever repair
+  // it (the defect the card records).
+  for (const [k, v] of approvalRecordEdits(
+    opts.approval ? { judge: opts.approval.judge, datetime: opts.iso } : undefined,
+    trdd.frontmatter,
+    column,
+  )) {
+    content = setFrontmatterField(content, k, v)
+  }
   // status: tasked (or, on the sole proposals/ transition this verb allows —
   // re-proposing back to column 'proposal' — status: proposed), only when the card
   // does not already carry one; advanceColumn never changes zone, so an existing
@@ -1546,6 +1654,21 @@ export function archiveTrdd(
     supersededBy?: string
     iso: string
     clearBlocker?: boolean
+    /**
+     * THE APPROVAL RECORD TO WRITE, when a judge was NAMED (ai-maestro#181).
+     *
+     * DISTINCT FROM `approver` — see `advanceColumn`'s own note. `approver` is who
+     * ACTED and defaults to `main-agent@<project-id>` on a registry-free machine, so
+     * it cannot answer "was a judge named?". This option is set ONLY by a caller that
+     * received a judge BY NAME (the `move` verb's `--approver` flag).
+     *
+     * It is an OPTION so the dedicated `archive` verb and the HTTP archive route keep
+     * their current behaviour by construction: they pass no judge, so they write no
+     * record. (The dedicated `archive` verb DOES record an approver in its log line
+     * and in the card's Approval log — that is a DIFFERENT fact from the approval
+     * RECORD, and this fix does not change it.)
+     */
+    approval?: { judge: string }
   },
 ): Promise<TrddResult> {
   return withTrddLock(designDir, id, async () => {
@@ -1642,6 +1765,29 @@ const stillOpen = refs.filter((ref) => {
   // `column` is written ONLY when a finished column was requested; as-is keeps it untouched.
   const edits: Array<[string, string]> = [['updated', opts.iso], ['status', statusForZone('archived')]]
   if (opts.state) edits.unshift(['column', opts.state])
+  // THE APPROVAL RECORD, WHEN THE MOVE NAMES AN APPROVER (ai-maestro#181).
+  //
+  // THE ORDER IS THE WHOLE POINT, and it is INHERENT rather than arranged: these fields
+  // go into the SAME `edits` array that `editAfterMove` writes, in the SAME atomic write
+  // that moves the card into design/archived/. So they land on disk together with the
+  // move — the card is never observed in a state where it is archived but still says
+  // `approved: false`, and the archive's freeze (IND rule 12 / D8) never has a
+  // contradiction to freeze. A two-write implementation (move, then edit) would put the
+  // card in archived/ BEFORE the record was written, and the second write would be
+  // REFUSED by the archived-card immutability guard — reproducing the very defect this
+  // fixes, one step later.
+  //
+  // The archive-immutability guard is NOT weakened: it refuses writes to a card that is
+  // ALREADY archived, and this write is the archiving transition's own closing write,
+  // which the guard's own contract exempts ("The archiving transition's own closing
+  // write is not a verb that calls this").
+  for (const [k, v] of approvalRecordEdits(
+    opts.approval ? { judge: opts.approval.judge, datetime: opts.iso } : undefined,
+    trdd.frontmatter,
+    finalColumn,
+  )) {
+    edits.push([k, v])
+  }
   if (opts.state === 'superseded' && opts.supersededBy) {
     edits.push(['superseded-by', `[${opts.supersededBy}]`])
   }

@@ -1443,13 +1443,30 @@ switch (cmd) {
     // An in-place advance records an approver only when one is given — and a given one must
     // still be an identity, never a free string on the card.
     const who = recordsApprover ? identityOrDie() : approver === undefined ? undefined : identityOrDie()
+    // THE APPROVAL RECORD, WHEN AN APPROVER WAS NAMED (ai-maestro#181).
+    //
+    // `who` CANNOT answer "was an approver named?", because on a machine with no agent
+    // registry `identityOrDie()` DEFAULTS to `main-agent@<project-id>` — so a move with
+    // no `--approver` still has an identity. The distinction the store needs is the
+    // PRESENCE OF THE FLAG, and only the CLI knows that: `approver !== undefined`.
+    //
+    // So the CLI passes the approver to the store ONLY when the flag was actually
+    // given, and passes `undefined` otherwise. The store's rule is then unambiguous:
+    // an approver argument means "this ruling happened"; its absence means "nobody
+    // named a judge, so no approval record is written".
+    //
+    // WHY NOT LET THE STORE DECIDE. A store that inferred the record from the
+    // destination column would stamp an approval nobody gave — on every plain
+    // `move <id> complete` — and the field would then assert a ruling that never
+    // happened. The gate is the FLAG, per the card's own risk note.
+    const namedApprover = approver === undefined ? undefined : who
     // `expectedZone` is the arbiter, not a table local to this file. `null` means the
     // column implies no zone constraint (a `complete` card with release-via publish
     // still has stages ahead of it), which is an in-place advance.
     const want = expectedZone(targetColumn, card.frontmatter ?? {}) ?? 'tasks'
     let res
     if (want === 'archived') {
-      res = await archiveTrdd(designDir, card.id, { approver: who, state: targetColumn, reason, supersededBy, iso, clearBlocker })
+      res = await archiveTrdd(designDir, card.id, { approver: who, state: targetColumn, reason, supersededBy, iso, clearBlocker, approval: namedApprover ? { judge: namedApprover } : undefined })
     } else if (targetColumn === 'refused') {
       // `refused` is a column, not a zone (owner ruling 2026-09-24) — the card stays
       // in proposals/, so this is never a folder move.
@@ -1466,7 +1483,7 @@ switch (cmd) {
         console.error(`trddgrep: moving a card BACK to column 'proposal' is not a supported transition — a card that left proposals/ was approved, and un-approving it is a governance decision, not a move`)
         process.exit(2)
       }
-      res = await advanceColumn(designDir, card.id, targetColumn, { iso, note: reason, approver: who, clearBlocker })
+      res = await advanceColumn(designDir, card.id, targetColumn, { iso, note: reason, approver: who, clearBlocker, approval: namedApprover ? { judge: namedApprover } : undefined })
     } else if (card.zone === 'proposals') {
       // proposals/ → tasks/ IS the approval event, and `promoteTrdd` is the verb that
       // writes the approval record for it. It lands on `planned` by definition, so a
@@ -1478,7 +1495,7 @@ switch (cmd) {
       }
       res = await promoteTrdd(designDir, card.id, { approver: who, rationale: reason, iso })
     } else {
-      res = await advanceColumn(designDir, card.id, targetColumn, { iso, note: reason, approver: who, clearBlocker })
+      res = await advanceColumn(designDir, card.id, targetColumn, { iso, note: reason, approver: who, clearBlocker, approval: namedApprover ? { judge: namedApprover } : undefined })
     }
 
     if (!res.ok) {

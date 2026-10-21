@@ -11,7 +11,7 @@ import path from 'path'
 import { DESIGN_DIRNAME } from './kinds'
 import { gitRoot } from './freshness'
 
-export type DesignRootRule = 'cwd' | 'walk-up' | 'not-found' | 'no-git'
+export type DesignRootRule = 'cwd' | 'walk-up' | 'local-walk-up' | 'not-found' | 'no-git' | 'local-scope'
 
 /**
  * Find the project design/ corpus from any subdirectory, never crossing a git boundary.
@@ -24,8 +24,8 @@ export type DesignRootRule = 'cwd' | 'walk-up' | 'not-found' | 'no-git'
  * is still what gets returned because the pillar index is keyed by the designDir string.
  * The boundary FAILS CLOSED: containment is tested with path.relative on realpaths (equality
  * alone would walk past the repo when it is reached through a symlink), and an unresolvable
- * dir ends the walk as not-found. A start at or under .claude/local never walks (start guard
- * below): its design/ is the gitignored LOCAL-scope corpus, not the project corpus.
+ * dir ends the walk as not-found. A start at or under .claude/local walks only up to .claude/local
+ * (bounded walk below): its design/ is the gitignored LOCAL-scope corpus, not the project corpus.
  */
 export function findDesignRoot(start: string = process.cwd()): {
   designDir: string
@@ -48,17 +48,18 @@ export function findDesignRoot(start: string = process.cwd()): {
   } catch {
     return notFound
   }
-  // WHY a START guard (TRDD-18X03E6N): <x>/.claude/local/design is the gitignored LOCAL-scope
-  // corpus. Walking up from anywhere at or under .claude/local would land on the git-tracked,
-  // PUSHED project design/ and let machine-private LOCAL work be written into it. So such a start
-  // never walks: it answers exactly what the CLIs answered before walk-up existed (<cwd>/design).
-  // The leading separator anchors to a real .claude dir (my.claude/local does not count).
+  // WHY a BOUNDED walk for a LOCAL-scope start (TRDD-18X03E6N): <x>/.claude/local/design is the
+  // gitignored LOCAL-scope corpus. Walking past .claude/local would land on the git-tracked, PUSHED
+  // project design/ and let machine-private LOCAL work be written into it. So a start lexically at
+  // or under a .claude/local dir walks normally but STOPS at that dir (inclusive); nothing found
+  // there answers the LOCAL root itself. The leading separator anchors to a real .claude dir
+  // (my.claude/local does not count).
   const localSuffix = path.sep + path.join('.claude', 'local')
+  let localDir: string | null = null
   for (let a = lexStart; ; a = path.dirname(a)) {
     if (a.endsWith(localSuffix)) {
-      const own = path.join(lexStart, DESIGN_DIRNAME)
-      const isDir = fs.existsSync(own) && fs.statSync(own).isDirectory()
-      return { designDir: own, rule: isDir ? 'cwd' : 'not-found', boundary: top }
+      localDir = a
+      break
     }
     let realA: string
     try {
@@ -67,6 +68,22 @@ export function findDesignRoot(start: string = process.cwd()): {
       break
     }
     if (realA === realTop || path.dirname(a) === a) break
+  }
+  // WHY the realpath-only half does NOT walk: a symlinked start (repo/shortcut -> repo/.claude/local/..)
+  // has no lexical .claude/local ancestor, and a lexical walk from it reaches the project design/ —
+  // the leak. Only the part of the realpath BELOW the toplevel is inspected, so a repo that merely
+  // lives under some .claude/local keeps its normal walk-up.
+  if (localDir === null) {
+    try {
+      const segs = path.relative(realTop, fs.realpathSync(lexStart)).split(path.sep)
+      for (let i = 0; i + 1 < segs.length; i++) {
+        if (segs[i] === '.claude' && segs[i + 1] === 'local') {
+          return { designDir: path.join(lexStart, DESIGN_DIRNAME), rule: 'local-scope', boundary: null }
+        }
+      }
+    } catch {
+      // keep the lexical-only answer
+    }
   }
   let d = lexStart
   for (;;) {
@@ -83,7 +100,11 @@ export function findDesignRoot(start: string = process.cwd()): {
     if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return notFound
     const cand = path.join(d, DESIGN_DIRNAME)
     if (fs.existsSync(cand) && fs.statSync(cand).isDirectory()) {
-      return { designDir: cand, rule: d === lexStart ? 'cwd' : 'walk-up', boundary: top }
+      if (d === lexStart) return { designDir: cand, rule: 'cwd', boundary: localDir ?? top }
+      return { designDir: cand, rule: localDir === null ? 'walk-up' : 'local-walk-up', boundary: localDir ?? top }
+    }
+    if (localDir !== null && d === localDir) {
+      return { designDir: path.join(localDir, DESIGN_DIRNAME), rule: 'local-scope', boundary: localDir }
     }
     if (realD === realTop) return notFound
     const parent = path.dirname(d)

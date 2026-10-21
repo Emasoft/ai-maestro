@@ -225,6 +225,9 @@ export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<ne
     if (found.rule === 'walk-up') {
       console.error(`${tool}: corpus ${designDir} (found by walk-up from ${process.cwd()})`)
     }
+    if (found.rule === 'local-walk-up') {
+      console.error(`${tool}: corpus ${designDir} (found by walk-up from ${process.cwd()}, bounded at ${found.boundary})`)
+    }
     const root = corpusRootFor(designDir, kind)
 
     const limit = limitVal === undefined ? 50 : Number(limitVal)
@@ -301,6 +304,13 @@ export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<ne
     // not tell the user how far the search went.
     if (found.rule === 'not-found' && !fs.existsSync(root)) {
       console.error(`${tool}: no design/ found from ${process.cwd()} up to git toplevel ${found.boundary}`)
+    }
+    if (found.rule === 'local-scope') {
+      console.error(`${tool}: start ${process.cwd()} is under .claude/local (LOCAL scope); no walk-up to the project design/`)
+    }
+    // WHY refuse writes (TRDD-18X03E6N): see the trddgrep.mjs twin.
+    if (found.rule === 'local-scope' && found.boundary === null && (cmd === 'edit' || cmd === 'add')) {
+      process.exit(2)
     }
     assertCorpusRoot(root, kind)
 

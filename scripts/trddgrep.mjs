@@ -202,6 +202,9 @@ const designDir = path.resolve(designDirVal ?? found.designDir)
 if (found.rule === 'walk-up') {
   console.error(`trddgrep: corpus ${designDir} (found by walk-up from ${process.cwd()})`)
 }
+if (found.rule === 'local-walk-up') {
+  console.error(`trddgrep: corpus ${designDir} (found by walk-up from ${process.cwd()}, bounded at ${found.boundary})`)
+}
 const argv = rest
 const cmd = argv[0] ?? 'board'
 const arg = argv[1]
@@ -364,6 +367,14 @@ if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
 // not tell the user how far the search went.
 if (cmd !== 'env' && found.rule === 'not-found' && !fs.existsSync(designDir)) {
   console.error(`trddgrep: no design/ found from ${process.cwd()} up to git toplevel ${found.boundary}`)
+}
+if (cmd !== 'env' && found.rule === 'local-scope') {
+  console.error(`trddgrep: start ${process.cwd()} is under .claude/local (LOCAL scope); no walk-up to the project design/`)
+}
+// WHY refuse writes (TRDD-18X03E6N): a realpath-only LOCAL start (boundary null) resolves no real
+// corpus; a write must never land at <symlink>/design or anywhere else from there.
+if (found.rule === 'local-scope' && found.boundary === null && (STRICT_PARSE_VERBS.has(cmd) || cmd === 'fix' || (cmd === 'index-verify' && argv.includes('--repair')))) {
+  process.exit(2)
 }
 if (cmd !== 'env') assertDesignDir(designDir)
 

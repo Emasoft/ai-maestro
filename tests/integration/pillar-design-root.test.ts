@@ -161,8 +161,14 @@ describe('findDesignRoot via the real CLIs', () => {
     expect(envLines(run('trddgrep', ['env'], bare)).corpus_rule).toBe('not-found')
     const nogit = fixture('e-nogit')
     expect(envLines(run('trddgrep', ['env'], nogit)).corpus_rule).toBe('no-git')
+    const local = mkdir(repo, '.claude', 'local', 'e-nodesign')
+    expect(envLines(run('trddgrep', ['env'], local)).corpus_rule).toBe('local-scope')
+    card(path.join(repo, '.claude', 'local', 'design'), 'e local card')
+    expect(envLines(run('trddgrep', ['env'], path.join(repo, '.claude', 'local', 'design', 'tasks'))).corpus_rule).toBe('local-walk-up')
   })
 
+  // f pins that the old per-ancestor skip stays REMOVED (a real LOCAL corpus at the start is used);
+  // it does not pin the start guard itself: f4/f5 do.
   it('f: from repo/.claude/local the LOCAL-scope corpus is used, never the project design/', () => {
     const { repo, id: projectId } = repoWithCard('f')
     const localId = card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
@@ -179,16 +185,20 @@ describe('findDesignRoot via the real CLIs', () => {
     expect(leak.out).toContain('no TRDD with id')
   })
 
-  it('f2: from repo/.claude/local/design/tasks the project design/ is not reached', () => {
+  it('f2: from repo/.claude/local/design/tasks the walk stops at .claude/local and the project design/ is not reached', () => {
     const { repo, id: projectId } = repoWithCard('f2')
-    card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
+    const localId = card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
     const deep = path.join(repo, '.claude', 'local', 'design', 'tasks')
+    const own = run('trddgrep', ['show', localId], deep)
+    expect(own.code).toBe(0)
+    expect(own.out).toContain(localId)
     const r = run('trddgrep', ['show', projectId], deep)
-    expect(r.code).toBe(2)
-    expect(r.out).not.toContain(projectId)
+    expect(r.code).not.toBe(0)
     expect(r.out).not.toContain('card of f2')
-    expect(r.err).toContain('no TRDD corpus at')
     expect(r.err).not.toContain(path.join(repo, 'design'))
+    const ed = envLines(run('trddgrep', ['env'], deep))
+    expect(ed.corpus).toBe(path.join(repo, '.claude', 'local', 'design'))
+    expect(ed.corpus_rule).toBe('local-walk-up')
   })
 
   it('f3: new from repo/.claude/local/sub never writes into the project design/', () => {
@@ -214,6 +224,64 @@ describe('findDesignRoot via the real CLIs', () => {
     expect(leaked).toEqual([])
   })
 
+  it('f4: a start under .claude/local with NO local design/ never resolves the project design/', () => {
+    const { repo, id: projectId } = repoWithCard('f4')
+    const start = mkdir(repo, '.claude', 'local', 'x')
+    const count = (d: string): number =>
+      fs.readdirSync(d, { withFileTypes: true }).reduce(
+        (n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1),
+        0,
+      )
+    const before = count(path.join(repo, 'design'))
+    const r = run('trddgrep', ['show', projectId], start)
+    expect(r.code).toBe(2)
+    expect(r.out).not.toContain(projectId)
+    expect(r.err).toContain('is under .claude/local (LOCAL scope); no walk-up to the project design/')
+    expect(r.err).not.toContain('up to git toplevel')
+    const e = envLines(run('trddgrep', ['env'], start))
+    expect(e.corpus_rule).toBe('local-scope')
+    expect(e.corpus).toBe(path.join(repo, '.claude', 'local', 'design'))
+    const localDesign = path.join(repo, '.claude', 'local', 'design')
+    for (const z of ['tasks', 'proposals', 'archived']) mkdir(localDesign, z)
+    const n = run('trddgrep', ['new', '--title', 'X', '--task-type', 'docs', '--author', 'user'], start)
+    expect(n.code).toBe(0)
+    expect(count(localDesign)).toBe(1)
+    expect(fs.existsSync(path.join(start, 'design'))).toBe(false)
+    expect(count(path.join(repo, 'design'))).toBe(before)
+  })
+  it('f5: a symlinked start into .claude/local (CLI cwd is the kernel realpath) never reaches the project design/', () => {
+    const { repo, id: projectId } = repoWithCard('f5')
+    const localDesign = path.join(repo, '.claude', 'local', 'design')
+    card(localDesign, 'local scope card')
+    const link = path.join(repo, 'shortcut')
+    fs.symlinkSync(path.join(localDesign, 'tasks'), link)
+    const before = fs.readdirSync(path.join(repo, 'design', 'tasks')).length
+    const r = run('trddgrep', ['show', projectId], link)
+    expect(r.code).not.toBe(0)
+    expect(r.out).not.toContain('card of f5')
+    expect(fs.readdirSync(path.join(repo, 'design', 'tasks')).length).toBe(before)
+    // WHY local-walk-up and not local-scope: a spawned CLI's process.cwd() is the kernel realpath, so
+    // the symlink is already resolved and the LEXICAL half fires. The realpath-only half (f6) is
+    // reachable only by passing a symlinked start to findDesignRoot directly.
+    expect(envLines(run('trddgrep', ['env'], link)).corpus_rule).toBe('local-walk-up')
+  })
+
+  it('f6: findDesignRoot on a symlinked start into .claude/local answers local-scope and does not walk', () => {
+    const { repo } = repoWithCard('f6')
+    const localDesign = path.join(repo, '.claude', 'local', 'design')
+    card(localDesign, 'local scope card')
+    const link = path.join(repo, 'shortcut')
+    fs.symlinkSync(path.join(localDesign, 'tasks'), link)
+    const found = findDesignRoot(link)
+    expect(found.rule).toBe('local-scope')
+    expect(found.boundary).toBeNull()
+    expect(found.designDir).toBe(path.join(link, 'design'))
+    // a repo that merely lives under some .claude/local keeps its normal walk-up
+    const outer = mkdir(fixture('f6-outer'), '.claude', 'local', 'proj')
+    gitInit(outer)
+    card(path.join(outer, 'design'), 'outer project card')
+    expect(findDesignRoot(mkdir(outer, 'sub')).rule).toBe('walk-up')
+  })
   it('g: new from a subdirectory writes into the walk-up corpus, not <cwd>/design', () => {
     const { repo } = repoWithCard('g')
     const sub = mkdir(repo, 'sub')

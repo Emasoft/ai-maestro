@@ -1,10 +1,10 @@
 ---
 trdd-id: JLA4OG1M
 title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
-column: backburner
+column: blocked
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-20T09:20:38+0200
+updated: 2026-10-21T01:29:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -17,9 +17,11 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T23:18:38+0200
-blocked-by: 
+blocked-by: ["decision: owner must rule on the manager-floor mandate"]
 pre-block-column: backburner
 external-refs: Emasoft/ai-maestro issue #173 (https://github.com/Emasoft/ai-maestro/issues/173)
+blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; f="$root/design/tasks/TRDD-20261008_231838+0200-JLA4OG1M-adopt-the-trddgrep-fix-row-in-governance-trdd-kanban-md-succ.md"; if [ -f "$f" ] && grep -q "^owner-ruling:" "$f"; then echo OWNER-RULING-RECORDED; else echo STILL-BLOCKED; fi'
+blocker-holds-if: not-match:^OWNER-RULING-RECORDED$
 ---
 
 # Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)

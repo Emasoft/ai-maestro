@@ -1762,14 +1762,25 @@ describe('THE GATE — the real corpus lints clean', () => {
     // (339cad77) — the "unrepairable BY RULE" reading above held only while rule 12's one
     // permitted terminal transition (complete -> superseded) had no verb; it has one now. Kept
     // EMPTY for the same reason as the set above.
-    // FOURTH set (WB3K4Y09 review path, 2026-10-09): the four MANDATE-FORGED cards the D4
-    // watchdog flags. 2JGN9GC8 and JLA4OG1M are OPEN (backburner, awaiting the owner's sudo
+    // FOURTH set (WB3K4Y09 review path, 2026-10-09): the MANDATE-FORGED cards the D4
+    // watchdog flags. 2JGN9GC8, JLA4OG1M and 41M8XTVK are OPEN (awaiting the owner's sudo
     // `mandate=false` — task #27); 0F5OXA7Y and KU4SI6MQ are ARCHIVED (frozen, IND §12) and
     // cannot be repaired by any agent — they need an explicit accept-the-red owner ruling.
+    // 41M8XTVK is the FIFTH: review commit 5b2282540 raised its floor to manager while its
+    // mandate line still authorized none, so authority(none)=0 did not meet
+    // authority(manager)=3 — the same conversion 7KY62GNB documents at length. Both
+    // `mandate` and `mandated-by` are RECORD_ONLY, so no agent can repair it by a generic
+    // field write; its own 2026-10-17 design-check entry already left it for the owner.
     // Excluded BY ID with a self-retiring pin: the day the owner revokes any of them (or a
     // ruling redacts an archived one), the pin below fires and forces this set to be
-    // re-justified rather than silently outliving its reason.
-    const OWNER_GATED_MANDATE_FORGED = new Set<string>(['2JGN9GC8', 'JLA4OG1M', '0F5OXA7Y', 'KU4SI6MQ'])
+    // re-justified rather than silently outliving its reason. The pin has two halves, and
+    // both are enforced below: SET EQUALITY (the set of cards erroring as MANDATE-FORGED
+    // must be exactly these five) and the PREMISE check (each of these five must still
+    // carry a `manager` floor and a `none` mandate issuer). The premise half is what keeps
+    // the exclusion from outliving its reason in the other direction: without it, a card
+    // that stopped erroring for some UNRELATED reason would still sit in the set and hide
+    // a future finding under that id.
+    const OWNER_GATED_MANDATE_FORGED = new Set<string>(['2JGN9GC8', 'JLA4OG1M', '41M8XTVK', '0F5OXA7Y', 'KU4SI6MQ'])
     const FROZEN_POST_BOUNDARY_TRUE_FINDINGS = new Set<string>([])
 
     const unexpected = errors.filter(
@@ -1847,9 +1858,40 @@ describe('THE GATE — the real corpus lints clean', () => {
     // Self-retiring pin for the FOURTH set: each excluded card must STILL error as
     // MANDATE-FORGED. The day any of them is repaired (owner sudo / ruling), this fires and
     // the set must be re-justified — an entry cannot outlive the finding that earned it.
+    //
+    // SET EQUALITY, NOT A COUNT (review B1/B2). A count of 5 is satisfied by ANY five
+    // MANDATE-FORGED cards: repair one of the named five and the corpus still errors on five
+    // (the new one is then caught by the `unexpected` assertion above, but only if the new id
+    // is not ALSO in this set — and the cheapest repair is to leave the stale id in the set
+    // and let the count drop to 4, which the old `toHaveLength(5)` did not notice).
+    // Equality pins BOTH halves in one assertion: the set of cards erroring as MANDATE-FORGED
+    // must be EXACTLY the five named below. A repair shrinks it and fails; a NEW forgery grows
+    // it and fails; a stale entry fails. It is also severity-sensitive on purpose — a
+    // downgrade from `error` to `warn` removes the card from `errors` and fails, because a
+    // downgrade of the one rule this gate exists to police must not pass as a repair.
     expect(
-      errors.filter((e) => e.rule === 'MANDATE-FORGED' && OWNER_GATED_MANDATE_FORGED.has(e.id)),
-    ).toHaveLength(4)
+      new Set(errors.filter((e) => e.rule === 'MANDATE-FORGED').map((e) => e.id)),
+    ).toEqual(OWNER_GATED_MANDATE_FORGED)
+    // PREMISE, NOT JUST IDENTITY (review B1 hardening). Set equality says WHICH cards error;
+    // it does not say WHY. A card could keep erroring as MANDATE-FORGED for an unrelated
+    // reason — a changed rule, a renamed field — and the set would still match, so the
+    // exclusion would outlive the defect that earned it. So each named card must still carry
+    // the defect's premise: a `manager` floor (rank 3) with the mandate issued by `none`
+    // (rank 0), which is exactly what the rule compares. If the owner repairs a card by
+    // raising its mandate issuer, or by lowering its floor, this fails and the set must be
+    // re-justified rather than quietly kept.
+    for (const id of OWNER_GATED_MANDATE_FORGED) {
+      const card = corpusById.get(id)
+      expect(card, `${id} must still be parsed by the doctor's walker`).toBeDefined()
+      expect(
+        String(card?.fm['min-approval-requirement'] ?? '').trim().toLowerCase(),
+        `${id}'s approval floor must still be the manager floor the rule compares against`,
+      ).toBe('manager')
+      expect(
+        String(card?.fm['mandated-by'] ?? '').trim().toLowerCase(),
+        `${id}'s mandate must still be issued by none for the mismatch to exist`,
+      ).toBe('none')
+    }
   })
 })
 

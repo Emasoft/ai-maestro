@@ -634,12 +634,17 @@ function printChain(c, depth = 0, path = new Set(), shown = new Set()) {
     return
   }
   if (shown.has(c.id)) {
-    // Already printed higher up THIS chain — a blocker shared by two cards is printed
-    // ONCE, so the id appears once and the reader is not handed two copies of the same
-    // node. The EDGE is still shown, because the reader must see that this card waits
-    // on something already listed, rather than an empty subtree. The id is NOT repeated
-    // here: naming it again is the duplication this fix removes.
-    console.log(`${pad}${C.d('↺ the blocker is already shown above')}`)
+    // Already printed ONCE in THIS chain, at whatever position it was reached first —
+    // a blocker shared by two cards is printed ONCE, so the id appears once and the
+    // reader is not handed two copies of the same node. The EDGE is still shown,
+    // because the reader must see that this card waits on something already listed,
+    // rather than an empty subtree. The id is NOT repeated here: naming it again is
+    // the duplication this fix removes.
+    //
+    // The marker names NO direction. The FIRST occurrence of a shared blocker can be
+    // DEEPER in the tree than the second one that trips this branch, so a wording
+    // like "above" would assert a direction the walk does not guarantee.
+    console.log(`${pad}${C.d('↺ the blocker is already shown in this chain')}`)
     return
   }
   // The refs of ONE card, de-duplicated: the same blocker named in both `npt:` and

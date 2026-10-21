@@ -14,7 +14,7 @@
  * `$HOME` is redirected per spawn (jailed) so the index lands in a temp state dir and
  * never in the developer's real `~/.aimaestro`.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -28,11 +28,11 @@ let home: string
  *  wants to relate, so they are stripped once here rather than in every assertion. */
 const stripAnsi = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, '')
 
-function runCli(args: string[]): { status: number; stdout: string; stderr: string } {
+function runCli(args: string[], dir?: string, homeDir?: string): { status: number; stdout: string; stderr: string } {
   const r = spawnSync(
     process.execPath,
-    ['--import', 'tsx', path.join('scripts', 'trddgrep.mjs'), ...args, '--design-dir', corpus, '--no-index'],
-    { cwd: REPO, encoding: 'utf-8', env: { ...process.env, TRDD_DEBUG: '', HOME: home } },
+    ['--import', 'tsx', path.join('scripts', 'trddgrep.mjs'), ...args, '--design-dir', dir ?? corpus, '--no-index'],
+    { cwd: REPO, encoding: 'utf-8', env: { ...process.env, TRDD_DEBUG: '', HOME: homeDir ?? home } },
   )
   return { status: r.status ?? -1, stdout: stripAnsi(r.stdout ?? ''), stderr: stripAnsi(r.stderr ?? '') }
 }
@@ -48,16 +48,17 @@ function runCli(args: string[]): { status: number; stdout: string; stderr: strin
  * an id appears, and a title carrying it would double every count for a reason that
  * has nothing to do with the chain.
  */
-function card(id: string, column: string, extra = ''): void {
+function card(id: string, column: string, extra = '', dir?: string): void {
   const fm = [
     `trdd-id: ${id}`,
     `title: a fixture card`,
     `column: ${column}`,
     ...(extra ? [extra] : []),
   ].join('\n')
-  fs.mkdirSync(path.join(corpus, 'tasks'), { recursive: true })
+  const target = dir ?? corpus
+  fs.mkdirSync(path.join(target, 'tasks'), { recursive: true })
   fs.writeFileSync(
-    path.join(corpus, 'tasks', `TRDD-20260101_000000+0000-${id}-fixture.md`),
+    path.join(target, 'tasks', `TRDD-20260101_000000+0000-${id}-fixture.md`),
     `---\n${fm}\n---\n\n# a fixture card\n`,
   )
 }
@@ -257,4 +258,102 @@ describe('`why` is still a READ verb — it writes nothing and its exit code is 
     const after = fs.readdirSync(path.join(corpus, 'tasks')).sort()
     expect(after).toEqual(before)
   })
+})
+
+
+/**
+ * The shared-blocker marker must not claim a DIRECTION.
+ *
+ * `printChain` remembers every card it has VISITED, and a card joins that set at its
+ * OWN position in the tree — so the FIRST occurrence of a shared blocker can be DEEPER
+ * than the second occurrence that trips the marker. The marker therefore cannot say
+ * "above": on this corpus the earlier occurrence is the DEEPER one, and the marker is
+ * printed at the shallower position.
+ *
+ * The corpus is shaped to produce exactly that: `shared` is reached FIRST through the
+ * deep path (ROOT → mid → deep → shared) and AGAIN from the shallower path
+ * (ROOT → shared). `shared` is NOT a root — it waits on `leaf` — so the ROOT CAUSE
+ * summary names `leaf`, and `shared` is named exactly ONCE in the WHOLE output: once
+ * in the chain, and not again in the summary. That is the de-duplication this chain
+ * printer exists for, and it must keep holding.
+ */
+describe('the shared-blocker marker names no DIRECTION — the walk does not guarantee one', () => {
+  /**
+   * ONE spawn, FOUR assertions.
+   *
+   * `runCli` SPAWNS the CLI as a child process, and this block used to spawn it four
+   * times — once per `it`. Under batch contention three of those spawns did not finish
+   * inside vitest's 30_000ms budget, so those tests failed as TIMEOUTS with zero
+   * assertions ever run. The corpus is FIXED and the query is FIXED, so the OUTPUT is
+   * fixed: the CLI runs ONCE in `beforeAll` and every assertion reads that SAME
+   * output. The four CLAIMS are unchanged — the same four assertions are made against
+   * the same bytes — and the block now costs one spawn instead of four.
+   *
+   * The corpus lives in a directory of its OWN, built here in `beforeAll`: the
+   * file-level `beforeEach`/`afterEach` own `corpus`/`home` and tear them down after
+   * every test, so a fixture living there would be gone before the assertions read it.
+   * That is also why there is NO `beforeEach` in this block: writing the fixture
+   * twice — once per test into a throwaway corpus, once into the one that is read —
+   * would leave a future reader editing the copy nothing reads.
+   */
+  let shared: { status: number; stdout: string; stderr: string } = { status: -1, stdout: '', stderr: '' }
+  let sharedCorpus = ''
+  let sharedHome = ''
+
+  beforeAll(() => {
+    sharedCorpus = fs.mkdtempSync(path.join(os.tmpdir(), 'why-chain-shared-'))
+    sharedHome = fs.mkdtempSync(path.join(os.tmpdir(), 'why-chain-shared-home-'))
+    fs.mkdirSync(path.join(sharedCorpus, 'tasks'), { recursive: true })
+    card('LEAFAA01', 'todo', '', sharedCorpus)
+    card('SHARAA02', 'blocked', 'blocked-by: [TRDD-LEAFAA01]', sharedCorpus)
+    card('DEEPAA03', 'blocked', 'blocked-by: [TRDD-SHARAA02]', sharedCorpus)
+    card('MIDBAA04', 'blocked', 'blocked-by: [TRDD-DEEPAA03]', sharedCorpus)
+    card('ROOTAA05', 'blocked', 'blocked-by: [TRDD-MIDBAA04, TRDD-SHARAA02]', sharedCorpus)
+    shared = runCli(['why', 'ROOTAA05'], sharedCorpus, sharedHome)
+    // A FAILED spawn must not reach the assertions as an empty string. The directional
+    // assertion below reads "the line carrying ↺" and would find NOTHING, so a
+    // `not.toMatch` on an absent line is VACUOUS — it passes on a crash. One shared
+    // spawn means one failure would sink all four assertions at once, so the spawn is
+    // checked HERE, where the real cause (the child's own stderr) is still available.
+    if (shared.status !== 0) {
+      throw new Error(
+        `the shared 'why' spawn failed (status ${shared.status}) — the assertions below would read an EMPTY output and pass vacuously.\n` +
+          `stdout: ${shared.stdout}\nstderr: ${shared.stderr}`,
+      )
+    }
+  }, 120000)
+
+  afterAll(() => {
+    fs.rmSync(sharedCorpus, { recursive: true, force: true })
+    fs.rmSync(sharedHome, { recursive: true, force: true })
+  })
+
+  it('the shared blocker is reached a SECOND time, so the marker is printed exactly once', () => {
+    expect(shared.status).toBe(0)
+    const markers = shared.stdout.split('\n').filter((l) => l.includes('↺'))
+    expect(markers.length).toBe(1)
+  }, 120000)
+
+  it('the shared blocker was reached FIRST through the DEEP path — so "above" would be backwards', () => {
+    // This is the fixture's PREMISE, asserted so the test cannot go vacuous: the
+    // earlier occurrence of the shared blocker is the DEEPER one, which is exactly the
+    // shape in which a directional claim is false.
+    const lines = shared.stdout.split('\n')
+    const sharedLine = lines.find((l) => l.includes('SHARAA02'))!
+    const markerLine = lines.find((l) => l.includes('↺'))!
+    expect(indentOf(sharedLine)).toBeGreaterThan(indentOf(markerLine))
+  }, 120000)
+
+  it('the marker names NO direction — the tree does not guarantee one', () => {
+    const marker = shared.stdout.split('\n').find((l) => l.includes('↺'))
+    // The marker line must EXIST before its wording can be judged: `not.toMatch` on an
+    // absent line passes vacuously, so the absence is asserted first.
+    expect(marker).toBeDefined()
+    expect(marker).not.toMatch(/\b(above|below|earlier|higher)\b/i)
+  }, 120000)
+
+  it('the shared blocker is still printed exactly ONCE in the WHOLE output', () => {
+    // Once in the chain, and NOT again in the ROOT CAUSE summary (that names `leaf`).
+    expect(occurrences(shared.stdout, 'SHARAA02')).toBe(1)
+  }, 120000)
 })

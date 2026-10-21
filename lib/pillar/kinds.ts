@@ -131,6 +131,8 @@ const TRDD_V1_FILENAME_RE =
   /^(TRDD-([0-9a-f]{8})(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?-)(.+)\.md$/i
 
 export function trddIdFromFilename(name: string): string | null {
+  // GROUP 2 is the id in both patterns — the identifying groups come first so that
+  // ONE pattern can serve the id-extraction AND the split (see `splitTrddFilename`).
   const v2 = name.match(TRDD_V2_FILENAME_RE)
   if (v2) return v2[2].toUpperCase()
   const v1 = name.match(TRDD_V1_FILENAME_RE)
@@ -155,8 +157,6 @@ export function trddSlugFromTitle(title: string): string {
 /**
  * A TRDD filename, split into the part that IDENTIFIES the card and the SLUG TAIL that
  * the title derives.
-  // GROUP 2 is the id in both patterns — the identifying groups come first so that
-  // ONE pattern can serve the id-extraction AND the split (see `splitTrddFilename`).
  *
  * The identifying part is preserved VERBATIM when a card is renamed, and it is not the
  * same shape for a v2 and a v1 name:
@@ -168,6 +168,19 @@ export function trddSlugFromTitle(title: string): string {
  * Only the tail after the last identifying separator is the slug, so renaming a v1-era
  * card keeps its v1-era name SHAPE — the id stays exactly where the id-extraction
  * grammar finds it, and no reader has to learn a second filename dialect.
+ *
+ * ONE GRAMMAR, ONE SOURCE. The patterns used here are the SAME constants
+ * `trddIdFromFilename` uses — `TRDD_V2_FILENAME_RE` and `TRDD_V1_FILENAME_RE` — not
+ * look-alike copies of them. Two copies of a filename grammar are two dialects, and
+ * the failure mode is not a crash but a DISAGREEMENT: a name the id-extraction pattern
+ * accepts and the split pattern does not (or the reverse) makes the two functions read
+ * DIFFERENT cards out of the SAME filename. The rename path depends on them AGREEING —
+ * it derives the card's new name from the split and relies on the id-extraction to keep
+ * the card reachable — so a divergence renames a card out from under its own id, and a
+ * card whose id segment is wrong is unreachable by every id-based query while still
+ * being on disk. The one pattern that is NOT shared — the "v2-SHAPED but not
+ * v2-matching" guard — is built from the same `TRDD_V2_STAMP` source string, so it
+ * cannot drift either.
  *
  * A v2-SHAPED NAME IS NEVER CLAIMED BY THE v1 BRANCH. `TRDD-20260101_120000+0200-…`
  * begins with eight hex digits, so the v1 pattern would read `20260101` as an id and
@@ -195,19 +208,6 @@ export function splitTrddFilename(name: string): { prefix: string; slug: string 
 }
 
 // The typed zone tuple lives HERE so `TRDD_KIND.zones` and the `TrddZone` union
- * ONE GRAMMAR, ONE SOURCE. The patterns used here are the SAME constants
- * `trddIdFromFilename` uses — `TRDD_V2_FILENAME_RE` and `TRDD_V1_FILENAME_RE` — not
- * look-alike copies of them. Two copies of a filename grammar are two dialects, and
- * the failure mode is not a crash but a DISAGREEMENT: a name the id-extraction pattern
- * accepts and the split pattern does not (or the reverse) makes the two functions read
- * DIFFERENT cards out of the SAME filename. The rename path depends on them AGREEING —
- * it derives the card's new name from the split and relies on the id-extraction to keep
- * the card reachable — so a divergence renames a card out from under its own id, and a
- * card whose id segment is wrong is unreachable by every id-based query while still
- * being on disk. The one pattern that is NOT shared — the "v2-SHAPED but not
- * v2-matching" guard — is built from the same `TRDD_V2_STAMP` source string, so it
- * cannot drift either.
- *
 // cannot drift apart; `lib/trdd-store.ts` re-exports both as its public API.
 //
 // `refused` is DELIBERATELY NOT a zone (owner ruling 2026-09-24, quoted in full on

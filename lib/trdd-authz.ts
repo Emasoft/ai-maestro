@@ -26,6 +26,7 @@ import { readTrdd, withTrddLock } from './trdd-store'
 import { countAcceptanceBoxes } from './trdd-doctor'
 import { getAgent, getAgentByNameAnyHost } from './agent-registry'
 import { parseTrddIdentity, formatTrddIdentity } from './trdd-vocabulary'
+import { ARCHIVABLE_STATES } from './trdd-archivable-states'
 
 /**
  * The only columns an `archive` may target.
@@ -36,7 +37,7 @@ import { parseTrddIdentity, formatTrddIdentity } from './trdd-vocabulary'
  * CHIEF-OF-STAFF may take (owner rulings 2026-09-24, TRDD-MQE5D28T D3 — enforced in
  * authorization.ts `case 'archive'` on the column read from disk).
  */
-export const ARCHIVABLE_STATES = new Set(['completed', 'cancelled', 'superseded'])
+export { ARCHIVABLE_STATES } from './trdd-archivable-states'
 
 /** The authority ladder of aimaestro-trdd-approval.md, verbatim. */
 const LADDER = new Set<string>(['none', 'orchestrator', 'chief-of-staff', 'manager', 'user'])

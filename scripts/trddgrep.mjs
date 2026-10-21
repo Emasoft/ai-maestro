@@ -1607,7 +1607,7 @@ switch (cmd) {
     const { resolveCliIdentity } = await import('../lib/trdd-identity.ts')
     const { readProjectId } = await import('../lib/trdd-create.ts')
     const { parseTrddIdentity } = await import('../lib/trdd-vocabulary.ts')
-    const { decideTrddVerb, ARCHIVABLE_STATES } = await import('../lib/trdd-authz.ts')
+    const { ARCHIVABLE_STATES } = await import('../lib/trdd-archivable-states.ts')
 
     // The same DATA invariant the API route enforces (trdd-authz.ts's own
     // `rejectUnarchivableState`, reimplemented here because that one returns a
@@ -1641,6 +1641,9 @@ switch (cmd) {
         }
       }
       if (who.source === 'aid') {
+        // Loaded only for a verified agent: the standalone archive path never pulls the
+        // harness modules (lib/trdd-authz.ts and what it imports) in.
+        const { decideTrddVerb } = await import('../lib/trdd-authz.ts')
         if (!identity || identity.kind !== 'agent') {
           return { ok: false, status: 2, error: 'internal error — AID-resolved identity is not an agent identity' }
         }

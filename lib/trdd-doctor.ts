@@ -33,7 +33,7 @@
 import fs from 'fs'
 import path from 'path'
 import { execFileSync } from 'child_process'
-import { bodyStartIndex, countAcceptanceBoxes } from './trdd-body'
+import { bodyStartIndex, bodyStateClaimLines, countAcceptanceBoxes } from './trdd-body'
 import { TRDD_ZONES, type TrddZone, listTrddFiles, parseTrddFile, isoLocal } from './trdd-store'
 import {
   toGraphNode,
@@ -64,6 +64,7 @@ import {
   parkReason,
   TRDD_STATUSES,
   statusForZone,
+  bodyClaimVerdict,
   isDefinitiveCard,
 } from './trdd-vocabulary'
 export { BRACKET_COLUMNS, VALID_COLUMNS, isPipelineStateValue, WORKING_COLUMNS, AUTHORITY_RANK, TIER_TO_REQUIREMENT, defaultColumnForMissing }
@@ -185,12 +186,16 @@ export function parseIsoMs(v: unknown): number | null {
  *  - BLOCKQUOTED lines (`> …`) are skipped — a quoted example or a relayed report is
  *    evidence, not the card's own claim.
  *
- * Returns the raw claimed value, or '' when the body makes no claim.
+ * Returns the raw claimed value of the FIRST claim, or '' when the body makes no claim.
+ *
+ * The WALK is `bodyStateClaimLines` from `lib/trdd-body.ts` — the ONE walker. It used to be
+ * a private copy here, and the archived-card write gate needed the same walk ("is this line
+ * a pipeline-state claim?"): two copies of one walk are two answers, and the two answers
+ * would eventually disagree about which line a write is allowed to touch. The linter and the
+ * gate now ask the same function.
  */
 export function findBodyStateClaim(body: string): string {
-  const lines = body.split('\n')
-  const start = bodyStartIndex(lines)
-  return start === null ? '' : (scanStateClaimLines(lines.slice(start))?.claim ?? '')
+  return bodyStateClaimLines(body.split('\n'))[0]?.claim ?? ''
 }
 
 /**
@@ -204,31 +209,6 @@ export function findBodyStateClaim(body: string): string {
  * body, so the guard is only latent; a function that is correct only because of what one caller
  * passes is a trap with a due date.
  */
-
-/**
- * The ONE line-walk behind the lint, the exported finder, and the auto-repair. It returns the
- * line INDEX as well as the value, because the repair must delete exactly the line the rule
- * matched — a literal string-replace would hit a fenced copy earlier in the file, i.e. the
- * self-match trap again, one layer down in the fixer.
- *
- * The fence handling is a TOGGLE, not a strip-by-regex: an unclosed fence then makes the rest
- * of the file fenced, which is the conservative direction (no claim found → nothing flagged,
- * nothing deleted). The regex form would have re-exposed the tail.
- */
-function scanStateClaimLines(lines: readonly string[]): { idx: number; claim: string } | null {
-  let inFence = false
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    if (/^\s*(?:```|~~~)/.test(line)) {
-      inFence = !inFence
-      continue
-    }
-    if (inFence || /^\s*>/.test(line)) continue
-    const m = line.match(/^\s*(?:\*\*(?:Status|Column):\*\*|(?:Status|Column):)\s*(\S.*)$/i)
-    if (m) return { idx: i, claim: (m[1] ?? '').trim() }
-  }
-  return null
-}
 
 /**
  * Count a body's ACCEPTANCE BOXES — `{ total, open }`, two integers, never the prose.
@@ -284,7 +264,6 @@ export const PROBE_GATE_SINCE = '2026-08-27'
 
 /** `blocker-holds-if:` grammar — deliberately tiny, no expression language (TRDD-CV5KDCB7). */
 export const BLOCKER_HOLDS_IF_RE = /^(exit-0|exit-nonzero|match:\S.*|not-match:\S.*)$/
-
 /**
  * Does a body state claim AGREE with the card's `column:`?
  *
@@ -292,6 +271,12 @@ export const BLOCKER_HOLDS_IF_RE = /^(exit-0|exit-nonzero|match:\S.*|not-match:\
  * STATUS-HOLDS-COLUMN-VALUE shipped earlier this session with two copies of its predicate —
  * the lint accepted only `VALID_COLUMNS` while the fixer also accepted `V1_STATUS_TO_COLUMN`,
  * so `--fix` silently REPAIRED a shape the lint never reported. One predicate, two callers.
+ * The PREDICATE itself moved to `bodyClaimVerdict` in `lib/trdd-vocabulary.ts`, because the
+ * archived-card write gate (ai-maestro#179) must judge the SAME question — "is this claim
+ * machine-verifiably false against the column?" — and IND rule 12's one narrow exception
+ * turns on exactly that answer. This wrapper keeps the boolean the lint and the fixer
+ * already speak; the three-way verdict lives beside it.
+ *
  *
  * Compares the LEADING clause, not the whole line. Every real claim in this corpus carries an
  * explanation ("Not started — deferred until…", "DONE — Phases 0-8 landed in…"), so a
@@ -305,21 +290,7 @@ export const BLOCKER_HOLDS_IF_RE = /^(exit-0|exit-nonzero|match:\S.*|not-match:\
  * tool guessing at which of two states a card is in, which is the one thing 3P-TRDD-10 forbids.
  */
 export function bodyClaimAgreesWithColumn(claim: string, column: string): boolean {
-  if (!claim || !column) return false
-  const key = claim
-    .split(/\s+[—–]\s+|\s+-\s+|[.(]/)[0]
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-  // The ONE inflection accepted beyond the two vocabularies: `done` beside a terminal column.
-  // It is not a synonym guess — it is the plain past participle of the terminal set itself, and
-  // every reader (human or machine) reads `**Status:** Done` on a `column: completed` card as
-  // agreement. Classifying that as a CONTRADICTION would be the tool misreporting, not the tool
-  // being careful: the conservative-when-unsure posture only applies where the tool genuinely
-  // cannot tell. Deliberately NOT extended to `implemented` / `shipped` / `fixed`, which name an
-  // ACTION rather than the pipeline position and can legitimately predate the column.
-  if (key === 'done' && TERMINAL_DONE.includes(column)) return true
-  return (V1_STATUS_TO_COLUMN[key] ?? key) === column || key === column
+  return bodyClaimVerdict(claim, column) === 'agrees'
 }
 
 /**
@@ -335,9 +306,9 @@ export function removeBodyStateClaimLine(text: string): string | null {
   const lines = text.split('\n')
   const bodyStart = bodyStartIndex(lines)
   if (bodyStart === null) return null // frontmatter opened and never closed: nothing is body yet
-  const hit = scanStateClaimLines(lines.slice(bodyStart))
+  const hit = bodyStateClaimLines(lines)[0]
   if (!hit) return null
-  lines.splice(bodyStart + hit.idx, 1)
+  lines.splice(hit.index, 1)
   return lines.join('\n')
 }
 

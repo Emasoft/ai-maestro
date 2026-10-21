@@ -16,7 +16,8 @@
  * derived-TRDD depth invariant) stays in `lib/trdd-doctor.ts`, which walks it. A gate
  * that had to load the corpus would put an O(N) walk inside the write lock.
  */
-import { VALID_COLUMNS, AUTHORITY_RANK, isPipelineStateValue, expectedZone, TRDD_STATUSES, statusForZone } from '../trdd-vocabulary'
+import { VALID_COLUMNS, AUTHORITY_RANK, isPipelineStateValue, expectedZone, TRDD_STATUSES, statusForZone, bodyClaimVerdict } from '../trdd-vocabulary'
+import { parseBodyStateClaimLine } from '../trdd-body'
 import { TRDD_ZONES, type TrddZone } from './kinds'
 
 /**
@@ -32,6 +33,177 @@ export function archivedWriteRefusal(zone: string | null | undefined, what: stri
     ? `refusing ${what}: the card is in design/archived/ — archived cards are immutable, definitive history (TRDD-MQE5D28T D8); nothing may change one, not even \`updated:\` or the Approval log`
     : null
 }
+
+/**
+ * IND rule 12's ONE narrow exception to the terminal freeze, expressed as a check.
+ *
+ * The rule: "a FALSELY, MACHINE-VERIFIABLY contradicting body line MAY be removed". Two of
+ * the rule's own clauses narrow it, and this check implements both:
+ *  - "MACHINE-VERIFIABLY" — the tool must be able to PROVE the contradiction, not accept a
+ *    human's word for it. The proof is `bodyClaimVerdict`: the claim's leading clause and the
+ *    card's `column:` are both drawn from one vocabulary, so "not-started beside `column:
+ *    complete`" is arithmetic. A claim that names no known position, or that merely disagrees
+ *    in wording, proves nothing.
+ *  - "a … body line" — the exception is about ONE LINE, and that line must BE the claim. An
+ *    edit that touches any other line is a body edit, and the freeze covers it.
+ *
+ * The exception is REMOVAL OR CORRECTION of that one line — the rule says "MAY be removed",
+ * and a caller who rewrites the line to the true value is making the same fact true by the
+ * same proof. Both are one line, one claim, one proof.
+ *
+ * WHY IT IS NOT A GENERAL UNFREEZE. The freeze protects a terminal card's ASSERTIONS: a
+ * reader who saw the card at close time must find the same words later. This check does not
+ * touch a word of the card's prose except a line that was demonstrably FALSE about the card's
+ * own state, and it cannot be reached by `AIM_PILLAR_ALLOW_WRITE=1` — that flag lifts the
+ * TOOL-level write gate (`lib/pillar/write-gate.ts`), a different guard, and this one is
+ * deliberately not wired to it.
+ *
+ * THE VERDICT, and why it is not a boolean. `agrees` and `unprovable` are DIFFERENT refusals
+ * with DIFFERENT remedies: an agreeing claim is a redundant second copy (rule 12 does not
+ * permit removing it — the freeze protects the duplicate too, and the linter reports it as a
+ * WARN, not a contradiction), and an unprovable claim is a line that ADDS CONTEXT and cannot
+ * be proven false (the ruling's own exclusion clause). A caller who is told only "not
+ * permitted" cannot tell which question to ask next, so the refusal names which.
+ */
+export type ArchivedCorrectionVerdict =
+  | { ok: true; claim: string; lineIndex: number }
+  | { ok: false; reason: 'not-a-claim' | 'agrees' | 'unprovable'; detail: string }
+
+/**
+ * Is this edit a PERMITTED correction of a machine-verifiably false body claim?
+ *
+ * `prevLines` is the document BEFORE the edit, `nextLines` AFTER it, and `changedLines` the
+ * 1-based line numbers the edit touched.
+ *
+ * The check is on the DIFF, not on the whole document: the exception is about ONE line, so
+ * an edit that touches two lines is not a permitted correction whatever the second line
+ * says. A one-line edit whose line is a contradicting claim IS a permitted correction.
+ *
+ * An edit that changes NOTHING (`prev === next`) is not a correction — it is a no-op, and
+ * `replaceAtLines` already refuses to write one.
+ */
+export function archivedCorrectionVerdict(
+  prevLines: readonly string[],
+  nextLines: readonly string[],
+  changedLines: readonly number[],
+  column: string,
+): ArchivedCorrectionVerdict {
+  if (changedLines.length !== 1) {
+    return {
+      ok: false,
+      reason: 'not-a-claim',
+      detail: `the exception covers exactly ONE body line, and this edit touches ${changedLines.length} (${changedLines.join(', ')})`,
+    }
+  }
+  const lineNo = changedLines[0]
+  if (lineNo === undefined) {
+    return { ok: false, reason: 'not-a-claim', detail: 'the edit names no line' }
+  }
+  // 1-based line number → 0-based index. The line is read from the PREVIOUS text: the claim
+  // is what the card SAID, and the correction is judged against what it said, not against
+  // what the edit turned it into.
+  const idx = lineNo - 1
+  const prevLine = prevLines[idx]
+  const nextLine = nextLines[idx]
+  if (prevLine === undefined || nextLine === undefined) {
+    return { ok: false, reason: 'not-a-claim', detail: `line ${lineNo} is not in the document` }
+  }
+  if (prevLine === nextLine) {
+    return { ok: false, reason: 'not-a-claim', detail: `line ${lineNo} is unchanged — this is a no-op, not a correction` }
+  }
+  const claim = parseBodyStateClaimLine(prevLine)
+  if (claim === null) {
+    return {
+      ok: false,
+      reason: 'not-a-claim',
+      detail: `line ${lineNo} carries no pipeline-state claim (${JSON.stringify(prevLine.slice(0, 80))}) — the exception covers a body line that falsely states the card's own state, and this line states none`,
+    }
+  }
+  const verdict = bodyClaimVerdict(claim, column)
+  if (verdict === 'agrees') {
+    return {
+      ok: false,
+      reason: 'agrees',
+      detail: `the claim "${claim}" AGREES with \`column: ${column}\` — it is a redundant second copy, not a false one, and rule 12's exception is for a contradiction`,
+    }
+  }
+  if (verdict === 'unprovable') {
+    return {
+      ok: false,
+      reason: 'unprovable',
+      detail: `the claim "${claim}" cannot be MACHINE-VERIFIABLY proven false against \`column: ${column}\` — it names no pipeline position the vocabulary knows, so a tool cannot prove the contradiction (a human's word is not a proof)`,
+    }
+  }
+  // AND THE REPLACEMENT IS JUDGED TOO. The rule permits the line to be REMOVED, or — the
+  // same fact made true by the same proof — CORRECTED. It does not permit a frozen card's
+  // line to become ARBITRARY PROSE, and a check that looked only at the OLD line would let
+  // `**Status:** Not started` become `# a heading`: the false claim would be gone, and so
+  // would the sentence. So the new line must be EITHER empty (a removal) or a claim that
+  // AGREES with the column (a correction). Anything else is a rewrite, and the freeze covers
+  // it.
+  if (nextLine.trim() !== '') {
+    const nextClaim = parseBodyStateClaimLine(nextLine)
+    if (nextClaim === null) {
+      return {
+        ok: false,
+        reason: 'not-a-claim',
+        detail: `the replacement is arbitrary prose (${JSON.stringify(nextLine.slice(0, 80))}) — the exception permits REMOVING the false line or CORRECTING it to a claim that agrees with \`column: ${column}\`, and nothing else`,
+      }
+    }
+    if (bodyClaimVerdict(nextClaim, column) !== 'agrees') {
+      return {
+        ok: false,
+        reason: 'not-a-claim',
+        detail: `the replacement claims "${nextClaim}", which does not AGREE with \`column: ${column}\` — the exception permits removing the false line or correcting it to the true position, and nothing else`,
+      }
+    }
+  }
+  return { ok: true, claim, lineIndex: idx }
+}
+
+
+/**
+ * The refusal an archived card gives when an edit is NOT a permitted correction.
+ *
+ * TWO MESSAGES, because they answer DIFFERENT questions and a caller who cannot tell them
+ * apart cannot act. The issue (#179) is that the archive guard's refusal names neither the
+ * rule's exception nor what the tool would need in order to allow the change — so an
+ * operator concludes the escape hatch is broken rather than that the change does not
+ * qualify.
+ *
+ *  - `not-a-claim` — the edit touches no pipeline-state claim at all. The card is simply
+ *    frozen; there is no correction in play.
+ *  - `agrees` / `unprovable` — the edit DOES target a claim, and it is a correction ATTEMPT
+ *    that does not qualify. The message names what the tool would need to check, and what it
+ *    found instead.
+ */
+export function archivedEditRefusal(
+  verdict: { ok: false; reason: 'not-a-claim' | 'agrees' | 'unprovable'; detail: string },
+  column: string,
+): string {
+  const frozen = 'the card is in design/archived/ — archived cards are immutable, definitive history (TRDD-MQE5D28T D8)'
+  if (verdict.reason === 'not-a-claim') {
+    return (
+      `refusing the edit: ${frozen}. ` +
+      'The ONE exception IND rule 12 allows is removing (or correcting) a body line that FALSELY and ' +
+      'MACHINE-VERIFIABLY contradicts the card\'s `column:` — and this edit does not qualify: ' +
+      `${verdict.detail}. ` +
+      `To be permitted it would have to touch exactly ONE body line carrying a pipeline-state claim whose ` +
+      `leading clause names a pipeline position that DIFFERS from \`column: ${column}\`, and replace it ` +
+      'either with nothing (a removal) or with a claim that AGREES with that column.'
+    )
+  }
+  return (
+    `refusing the edit: ${frozen}, with ONE exception: a body line that FALSELY and MACHINE-VERIFIABLY ` +
+    `contradicts \`column: ${column}\` may be removed or corrected. This edit targets a pipeline-state ` +
+    `claim, but it does not qualify: ${verdict.detail}. ` +
+    'The check the tool performs is mechanical: the claim\'s leading clause must name a pipeline position ' +
+    'the TRDD vocabulary KNOWS (the ratified column set, or the v1 `status:` map), and that position must ' +
+    'DIFFER from the card\'s `column:`. A claim that merely disagrees in wording, adds context, or names an ' +
+    'action rather than a pipeline position cannot be proven false by a machine, so it is not removable.'
+  )
+}
+
 
 /**
  * Identity fields (#168): set once at creation — or filled when missing, a repair — and never

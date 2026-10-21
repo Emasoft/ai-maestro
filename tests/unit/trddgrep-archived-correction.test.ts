@@ -219,7 +219,7 @@ describe('nothing bypasses the archive freeze', () => {
     // The retired bypass variable AIM_PILLAR_ALLOW_WRITE is set deliberately: archive immutability is
     // not a tool permission, so a bypass reintroduced under that old name would redden this test (not yet
     // proven by a neuter run). A bypass keyed on any other name fires only if that variable happens to be
-    // set in the inherited environment (runCli spreads process.env). One regression, not the class.
+    // set in the inherited environment (runCli spreads process.env), so this test does not pin it.
     const refused = runCli(
       ['edit', 'BYPASS01', '--at-line', String(HEADING_LINE), '--expect', '# a correction fixture', '--replace', '# rewritten'],
       { AIM_PILLAR_ALLOW_WRITE: '1' }

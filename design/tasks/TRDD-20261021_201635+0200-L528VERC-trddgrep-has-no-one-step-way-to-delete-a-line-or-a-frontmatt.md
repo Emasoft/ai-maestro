@@ -4,7 +4,7 @@ title: trddgrep has no one-step way to delete a line or a frontmatter field
 column: todo
 status: tasked
 created: 2026-10-21T20:16:35+0200
-updated: 2026-10-21T20:25:00+0200
+updated: 2026-10-21T20:27:42+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -39,10 +39,11 @@ REPRODUCED 2026-10-21 on a scratch corpus with no PRRD (real runs; output conden
 
 - 2026-10-21T20:16:35+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 
-## Reproduction output (condensed from a raw capture, 2026-10-21; placed after the log because trddgrep append only adds at the end)
+## Reproduction output (condensed from a raw capture, 2026-10-21)
 
 - A1 (line 10): edit --at-line 10 --expect "task-type: bugfix" --replace "" --allow-empty-replace -> "edited tasks/TRDD-...-I9MRPURO-probe-card.md", hunk "@@ line 10 @@ -task-type: bugfix +" (empty line left), rc=0
 - A2 (line 10): edit --at-line 10 --expect-blank --replace "" --allow-empty-replace -> "edited tasks/TRDD-...-I9MRPURO-probe-card.md", hunk "@@ line 10 @@ -" (line removed; line 10 now reads "min-approval-requirement: none"), rc=0
 - B (both edits on line 10, one invocation) -> "trddgrep: could not run — replaceAtLines: two edits target line 10. Their combined result would depend on application order, which breaks determinism — issue them as separate, re-read batches.", rc=2
 - C (one --expect spanning lines 10-11, replace with the line-11 text) -> "STALE trddgrep: could not run — The content of the TRDD/PRRD/SPEC file changed since your command was enqueued. Please reread the file first." with "line 10 expected to contain: task-type: bugfix\nmin-approval-requirement: none / line 10 actually reads: task-type: bugfix", rc=2, file unchanged
 - D (body line 22, the same two invocations as A1 and A2) -> both "edited ... @@ line 22 @@", rc=0; the line is gone and the surrounding blank lines are kept
+- Placement: this section follows the Approval log because append --create adds a new section at the end of the file. Recording it inside Problem with edit was possible and not done.

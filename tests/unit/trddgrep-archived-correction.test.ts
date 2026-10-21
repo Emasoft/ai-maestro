@@ -217,8 +217,8 @@ describe('nothing bypasses the archive freeze', () => {
     const file = card('archived', 'BYPASS01', 'complete', 'Not started')
     const before = fs.readFileSync(file, 'utf-8')
     // The retired bypass variable AIM_PILLAR_ALLOW_WRITE is set deliberately: archive immutability is
-    // not a tool permission, so a bypass reintroduced under that old name reddens this test. A bypass
-    // under any other name would not; this pins one regression, not the whole class.
+    // not a tool permission, so a bypass reintroduced under that old name would redden this test (not yet
+    // proven by a neuter run); a bypass under any other name would not. One regression, not the class.
     const refused = runCli(
       ['edit', 'BYPASS01', '--at-line', String(HEADING_LINE), '--expect', '# a correction fixture', '--replace', '# rewritten'],
       { AIM_PILLAR_ALLOW_WRITE: '1' }

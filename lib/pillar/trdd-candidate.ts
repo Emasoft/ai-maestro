@@ -16,7 +16,7 @@
  * derived-TRDD depth invariant) stays in `lib/trdd-doctor.ts`, which walks it. A gate
  * that had to load the corpus would put an O(N) walk inside the write lock.
  */
-import { VALID_COLUMNS, AUTHORITY_RANK, isPipelineStateValue, expectedZone, TRDD_STATUSES, statusForZone, bodyClaimVerdict } from '../trdd-vocabulary'
+import { VALID_COLUMNS, AUTHORITY_RANK, isPipelineStateValue, expectedZone, TRDD_STATUSES, statusForZone, bodyClaimVerdict, decisionBlockerViolation } from '../trdd-vocabulary'
 import { parseBodyStateClaimLine } from '../trdd-body'
 import { TRDD_ZONES, type TrddZone } from './kinds'
 
@@ -33,6 +33,7 @@ export function archivedWriteRefusal(zone: string | null | undefined, what: stri
     ? `refusing ${what}: the card is in design/archived/ — archived cards are immutable, definitive history (TRDD-MQE5D28T D8); nothing may change one, not even \`updated:\` or the Approval log`
     : null
 }
+
 
 /**
  * IND rule 12's ONE narrow exception to the terminal freeze, expressed as a check.
@@ -204,7 +205,6 @@ export function archivedEditRefusal(
   )
 }
 
-
 /**
  * Identity fields (#168): set once at creation — or filled when missing, a repair — and never
  * changed afterwards. Authorization reads `created-by` to decide who owns and who authored a
@@ -368,6 +368,15 @@ export function validateTrddCandidate(
           '(YYYY-MM-DDTHH:MM:SS±HHMM) — a bare or `Z` stamp sorts the board wrong',
       )
     }
+  }
+
+  // A MALFORMED `decision:` blocker is refused here — the ONE predicate the `set` verb
+  // and the `edit` gate both call, so the same ref cannot be written by one verb and
+  // refused by the other (TRDD-YNZO5DX4). The violation is the shared
+  // `decisionBlockerViolation`, so the two gates cannot drift.
+  if (has('blocked-by')) {
+    const decisionViolation = decisionBlockerViolation('blocked-by', fm['blocked-by'])
+    if (decisionViolation) bad.push(decisionViolation)
   }
 
   if (has('min-approval-requirement') && !Object.hasOwn(AUTHORITY_RANK, fm['min-approval-requirement'])) {

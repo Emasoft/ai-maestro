@@ -42,6 +42,8 @@ import {
   normalizeTrddRef,
   refList,
   localRefList,
+  externalRefList,
+  decisionRefList,
   BLOCKER_FIELDS,
   V1_STATUS_TO_COLUMN,
   TERMINAL_DONE as GRAPH_TERMINAL_DONE,
@@ -64,8 +66,9 @@ import {
   parkReason,
   TRDD_STATUSES,
   statusForZone,
-  bodyClaimVerdict,
   isDefinitiveCard,
+  bodyClaimVerdict,
+  parseDecisionBlocker,
 } from './trdd-vocabulary'
 export { BRACKET_COLUMNS, VALID_COLUMNS, isPipelineStateValue, WORKING_COLUMNS, AUTHORITY_RANK, TIER_TO_REQUIREMENT, defaultColumnForMissing }
 
@@ -271,12 +274,12 @@ export const BLOCKER_HOLDS_IF_RE = /^(exit-0|exit-nonzero|match:\S.*|not-match:\
  * STATUS-HOLDS-COLUMN-VALUE shipped earlier this session with two copies of its predicate —
  * the lint accepted only `VALID_COLUMNS` while the fixer also accepted `V1_STATUS_TO_COLUMN`,
  * so `--fix` silently REPAIRED a shape the lint never reported. One predicate, two callers.
+ *
  * The PREDICATE itself moved to `bodyClaimVerdict` in `lib/trdd-vocabulary.ts`, because the
  * archived-card write gate (ai-maestro#179) must judge the SAME question — "is this claim
  * machine-verifiably false against the column?" — and IND rule 12's one narrow exception
  * turns on exactly that answer. This wrapper keeps the boolean the lint and the fixer
  * already speak; the three-way verdict lives beside it.
- *
  *
  * Compares the LEADING clause, not the whole line. Every real claim in this corpus carries an
  * explanation ("Not started — deferred until…", "DONE — Phases 0-8 landed in…"), so a
@@ -1194,13 +1197,23 @@ export function lintCorpus(designDir: string): DoctorReport {
     // (`blockedNotBlocked`, `danglingBlocker`) and the delegation block at the end of
     // this function surfaces them. I originally re-implemented both, which is how this
     // file briefly became the second truth it exists to prevent.
-    const blockedBy = asList(c.fm['blocked-by']).map((x) => normalizeTrddRef(x))
+    // The `blocked-by:` refs, PARTITIONED the way the graph partitions them: the local card
+    // ids (the only ones the corpus can resolve), the non-local ones, and the `decision:`
+    // ones. A decision is a real blocker but not a card, so it must never be resolved as
+    // one — `normalizeTrddRef` would slice it to `DECISION` and the card would be
+    // reported as naming a card that does not exist (TRDD-YNZO5DX4).
+    const blockedBy = localRefList('blocked-by', c.fm['blocked-by'])
+    const decisionBlockers = decisionRefList(c.fm['blocked-by'])
+    const nonLocalBlockers = externalRefList(c.fm['blocked-by'])
+    // EVERY ref the card names — a blocker of ANY kind means the card is blocked, so the
+    // "blocked with no blocker" rule must count the non-local and decision kinds too.
+    const allBlockers = [...blockedBy, ...nonLocalBlockers, ...decisionBlockers]
     // An archived card is never unparked (definitive, D2/D8), so a parking finding on one is a
     // finding nobody may fix — the same reason dateFieldRepairable refuses frozen fields. The
     // three parking rules below therefore skip archived/.
     const archived = c.zone === 'archived'
 
-    if (!archived && c.column === 'blocked' && blockedBy.length === 0) {
+    if (!archived && c.column === 'blocked' && allBlockers.length === 0) {
       add({
         rule: 'BLOCKED-WITHOUT-BLOCKER',
         severity: 'error',
@@ -1257,7 +1270,7 @@ export function lintCorpus(designDir: string): DoctorReport {
       // too, never re-derived here from the fields, so the message below can only name a form
       // the predicate actually honoured.
       const otherReason = parkReason(c.fm, todayDay)
-      const parked = !archived && (c.column === 'blocked' || blockedBy.length > 0 || otherReason !== null)
+      const parked = !archived && (c.column === 'blocked' || allBlockers.length > 0 || otherReason !== null)
       if (parked) {
         const probe = String(c.fm['blocker-probe'] ?? '').trim()
         const holds = String(c.fm['blocker-holds-if'] ?? '').trim()
@@ -1271,7 +1284,7 @@ export function lintCorpus(designDir: string): DoctorReport {
             severity: sev,
             id: c.id,
             filePath: c.filePath,
-            message: `is parked (${c.column === 'blocked' ? 'column blocked' : blockedBy.length ? 'blocked-by non-empty' : otherReason === 'review-after' ? `review-after ${frontmatterDay(c.fm['review-after'])}` : `${otherReason} label`}) with no runnable blocker probe — its blocker is a VALUE with a silent timestamp and will rot while reading as current. Add \`blocker-probe: <argv>\` + \`blocker-holds-if: exit-0|exit-nonzero|match:<re>|not-match:<re>\` (take the needle from the EMITTER's source, never from vocabulary seen elsewhere). NOTE: a probe is an AGENT-RUNNABLE RECIPE, never self-firing — this doctor deliberately never executes it (frontmatter is git-tracked + agent-writable; validate spawning sh -c would be RCE for every linter caller) — so an agent or human must RUN it to reassess the block. Design the recipe so BOTH stdout and exit code fail closed: an echo-tailed recipe exits 0 in every arm, so key the verdict on the STDOUT string only`,
+            message: `is parked (${c.column === 'blocked' ? 'column blocked' : allBlockers.length ? 'blocked-by non-empty' : otherReason === 'review-after' ? `review-after ${frontmatterDay(c.fm['review-after'])}` : `${otherReason} label`}) with no runnable blocker probe — its blocker is a VALUE with a silent timestamp and will rot while reading as current. Add \`blocker-probe: <argv>\` + \`blocker-holds-if: exit-0|exit-nonzero|match:<re>|not-match:<re>\` (take the needle from the EMITTER's source, never from vocabulary seen elsewhere). NOTE: a probe is an AGENT-RUNNABLE RECIPE, never self-firing — this doctor deliberately never executes it (frontmatter is git-tracked + agent-writable; validate spawning sh -c would be RCE for every linter caller) — so an agent or human must RUN it to reassess the block. Design the recipe so BOTH stdout and exit code fail closed: an echo-tailed recipe exits 0 in every arm, so key the verdict on the STDOUT string only`,
             autofixable: false,
           })
         } else if (!BLOCKER_HOLDS_IF_RE.test(holds)) {
@@ -1323,7 +1336,7 @@ export function lintCorpus(designDir: string): DoctorReport {
     // Cards parked only by a future `review-after:` or a `hub-blocked`/`fleet-ask`
     // label carry no `blocked-by:` and are out of scope here — nothing in that shape
     // claims to be waiting on another CARD, so there is nothing to resolve.
-    if (c.column === 'blocked' && blockedBy.length > 0) {
+    if (c.column === 'blocked' && allBlockers.length > 0) {
       const unresolved = blockedBy.filter((b) => !byId.get(b)?.[0])
       if (unresolved.length > 0) {
         add({
@@ -1336,7 +1349,34 @@ export function lintCorpus(designDir: string): DoctorReport {
         })
       } else {
         const resolved = blockedBy.map((b) => ({ id: b, card: byId.get(b)![0] }))
-if (resolved.every((r) => SHIPPED.has(r.card.column))) {
+        // A `decision:` blocker NEVER releases the card. It is a HUMAN action, so no
+        // amount of terminal-done cards behind it clears the block: the IND base rule
+        // names `decision:` the only human-only predicate kind, and it never
+        // auto-clears. Without this, a card whose only card-blocker finished would be
+        // reported RELEASED while the decision that actually holds it is still pending.
+        if (decisionBlockers.length > 0) {
+          // A MALFORMED decision ref also blocks the release, and for the same reason: a
+          // decision never auto-clears, so a card parked on one stays parked until the
+          // decision is made AND RECORDED. The message says which of the two it is, so a
+          // reader is not told a nameless ref is a pending decision someone owes.
+          const malformed = decisionBlockers.filter((d) => (parseDecisionBlocker(d)?.who ?? '') === '')
+          const wellFormed = decisionBlockers.filter((d) => (parseDecisionBlocker(d)?.who ?? '') !== '')
+          const parts: string[] = []
+          if (wellFormed.length) {
+            parts.push(`names ${wellFormed.join(', ')} — a pending HUMAN decision`)
+          }
+          if (malformed.length) {
+            parts.push(`names ${malformed.join(', ')} — a MALFORMED decision ref (no text after the colon)`)
+          }
+          add({
+            rule: 'BLOCKER-DECISION-PENDING',
+            severity: 'warn',
+            id: c.id,
+            filePath: c.filePath,
+            message: `\`blocked-by:\` ${parts.join('; and ')}. A decision never auto-clears: the block holds until that decision is made and recorded, whatever the other blockers say`,
+            autofixable: false,
+          })
+        } else if (resolved.every((r) => SHIPPED.has(r.card.column))) {
           const restore = String(c.fm['pre-block-column'] ?? '').trim()
           add({
             rule: 'BLOCKER-RELEASED',
@@ -1609,7 +1649,20 @@ if (resolved.every((r) => SHIPPED.has(r.card.column))) {
   // recorded — the local graph just cannot resolve it (TRDD-PTFPGSLV). `danglingV1Slug` is
   // WARN for the same reason: a grandfathered v1-era derived-task slug, not a lineage bug
   // (#166 — normalizeTrddRef used to fold it into a phantom self-cycle instead).
-  const GRAPH_WARN_KINDS = new Set(['externalBlocker', 'crossProjectBlocker', 'danglingV1Slug'])
+  // `decisionBlocker` is a WARN for the same reason the other two are: the blocker is
+  // real and correctly recorded — the local graph just carries no edge for it — and a
+  // decision NEVER auto-clears, so nothing here may read it as a defect to repair.
+  // `malformedDecisionBlocker` is a WARN too, and for a sharper reason: the card is
+  // parked on a decision that names nobody, and the OWNER repairs that (it is a
+  // decision about what to write, not a mechanical typo a tool may fix). It still
+  // FAILS OPEN: the card stays blocked.
+  const GRAPH_WARN_KINDS = new Set([
+    'externalBlocker',
+    'crossProjectBlocker',
+    'danglingV1Slug',
+    'decisionBlocker',
+    'malformedDecisionBlocker',
+  ])
   for (const v of checkTrddInvariants(nodes)) {
     const id = normalizeTrddRef(v.id)
     // A graph finding ON an archived card (e.g. an archived `completed` parent with an open

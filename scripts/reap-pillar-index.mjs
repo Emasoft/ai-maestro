@@ -9,7 +9,7 @@
  * Exit: 0 clean · 1 findings · 2 could-not-run.
  */
 import { readdirSync, statSync, unlinkSync, existsSync, copyFileSync, mkdtempSync, rmSync } from 'fs'
-import { homedir, tmpdir } from 'os'
+import { tmpdir } from 'os'
 import path from 'path'
 import Database from 'better-sqlite3'
 
@@ -17,7 +17,8 @@ const { classifyIndexes, reapExitCode, formatReapReport } = await import(
   '../lib/pillar/index-orphans.ts'
 )
 
-const dir = process.env.AIM_PILLAR_INDEX_DIR || path.join(homedir(), '.aimaestro', 'pillar-index')
+const { pillarIndexDir } = await import('../lib/pillar/state-dir.ts')
+const dir = pillarIndexDir()
 const doReap = process.argv.includes('--reap')
 
 let files = []

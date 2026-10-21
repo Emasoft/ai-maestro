@@ -32,6 +32,19 @@ const REPO = process.cwd()
  */
 let fakeHome: string
 
+/**
+ * The spawned CLI's env minus the index-location overrides. An exported AIM_PILLAR_INDEX_DIR,
+ * PILLARS_INDEX_DIR or XDG_CACHE_HOME would send the index outside the fake HOME, so HOME
+ * containment would go untested. Everything else is inherited so tsx still resolves.
+ */
+function childEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.AIM_PILLAR_INDEX_DIR
+  delete env.PILLARS_INDEX_DIR
+  delete env.XDG_CACHE_HOME
+  return env
+}
+
 function runCli(script: string, args: string[]): { status: number; stderr: string; stdout: string } {
   const r = spawnSync(process.execPath, ['--import', 'tsx', path.join('scripts', script), ...args], {
     cwd: REPO,
@@ -39,7 +52,7 @@ function runCli(script: string, args: string[]): { status: number; stderr: strin
     // Inherit the environment so tsx resolves, but never let a stray TRDD_DEBUG
     // from the developer's shell change what these assertions see — and never let the
     // spawned CLI resolve state into the real home (see CONTAINMENT above).
-    env: { ...process.env, TRDD_DEBUG: '', HOME: fakeHome },
+    env: { ...childEnv(), TRDD_DEBUG: '', HOME: fakeHome },
   })
   return { status: r.status ?? -1, stderr: r.stderr ?? '', stdout: r.stdout ?? '' }
 }
@@ -89,6 +102,10 @@ function seedWarnOnlyCorpus(root: string) {
 beforeEach(() => {
   emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-cli-'))
   fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-cli-home-'))
+  // These tests simulate an ai-maestro host. The resolver (lib/pillar/state-dir.ts rung c) uses
+  // ~/.aimaestro/pillar-index only where ~/.aimaestro already exists; without this mkdir the index
+  // lands under ~/.cache instead. The no-.aimaestro rung is covered by tests/unit/pillar-state-dir.test.ts.
+  fs.mkdirSync(path.join(fakeHome, '.aimaestro'), { recursive: true })
   warnOnlyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-cli-warn-'))
   seedWarnOnlyCorpus(warnOnlyDir)
 })

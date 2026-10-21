@@ -13,19 +13,25 @@
  * and would pin nothing.
  *
  * CONTAINMENT, and it is not incidental. `danglingTrddRefs` resolves its index through
- * `statePath('pillar-index')` → `getStateDir()` → `join(homedir(), …)`, computed AT CALL
+ * `pillarIndexDir()` → `os.homedir()`, computed AT CALL
  * TIME, so a `process.env.HOME` swap genuinely redirects it (unlike a module-load
  * constant, which no in-process swap can reach). Without that swap this suite would
  * write a `.sqlite` into the DEVELOPER'S real `~/.aimaestro/pillar-index/` — measured
  * 2026-08-22, that directory already holds **45 such files** (`t-*`, `scratchpad-*`,
- * `otherproj2-*`, `plainrepo-*`) left by other suites. The last test here asserts the
- * containment held, because a leak that is merely intended is a leak.
+ * `otherproj2-*`, `plainrepo-*`) left by other suites. On a host without `~/.aimaestro` the leak
+ * target is `~/.cache/3-pillars/pillar-index` (or `$XDG_CACHE_HOME/3-pillars/pillar-index`). The last
+ * test here asserts the containment held, because a leak that is merely intended is a leak.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { danglingTrddRefs } from '@/lib/pillar/index-open'
+import { pillarIndexDir } from '../../lib/pillar/state-dir'
+import { corpusKeyFor } from '../../lib/pillar/index-db'
+
+const INDEX_DIR_ENV = ['XDG_CACHE_HOME', 'AIM_PILLAR_INDEX_DIR', 'PILLARS_INDEX_DIR']
+const savedEnv = new Map<string, string | undefined>()
 
 let root: string
 let fakeHome: string
@@ -69,11 +75,21 @@ beforeEach(() => {
   mkdirSync(fakeHome, { recursive: true })
   realHome = process.env.HOME
   process.env.HOME = fakeHome
+  // Each of these redirects the index dir; a set one would send it to the real location.
+  for (const key of INDEX_DIR_ENV) {
+    savedEnv.set(key, process.env[key])
+    delete process.env[key]
+  }
 })
 
 afterEach(() => {
   if (realHome === undefined) delete process.env.HOME
   else process.env.HOME = realHome
+  for (const key of INDEX_DIR_ENV) {
+    const value = savedEnv.get(key)
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
   rmSync(root, { recursive: true, force: true })
 })
 
@@ -116,14 +132,23 @@ describe('danglingTrddRefs — the wiring dag.ts delegates to (TRDD-216FTVC9)', 
     // home, so comparing against it measures the swapped dir and always "passes" while
     // proving nothing. An earlier draft did exactly that (`expected 1 to be +0` — it had
     // measured the fake dir filling up and called it the real one).
-    const realDir = join(realHome!, '.aimaestro', 'pillar-index')
-    const fakeDir = join(fakeHome, '.aimaestro', 'pillar-index')
-    const before = existsSync(realDir) ? readdirSync(realDir).length : 0
+    // Other processes (live server, other sessions) write real dirs, so count only this corpus key.
+    const key = corpusKeyFor(designDir)
+    const count = (dir: string) =>
+      existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(key) && f.endsWith('.sqlite')).length : 0
+    const realAimDir = join(realHome!, '.aimaestro', 'pillar-index')
+    const realCacheDir = join(realHome!, '.cache', '3-pillars', 'pillar-index')
+    const beforeAim = count(realAimDir)
+    const beforeCache = count(realCacheDir)
     writeCorpus('AAAA1111')
     danglingTrddRefs(designDir)
-    expect(existsSync(realDir) ? readdirSync(realDir).length : 0).toBe(before)
-    // Positive control: the index really was written SOMEWHERE, so the assertion above
-    // is not passing merely because nothing ran.
-    expect(readdirSync(fakeDir).some((f) => f.endsWith('.sqlite'))).toBe(true)
+    expect(count(realAimDir)).toBe(beforeAim)
+    expect(count(realCacheDir)).toBe(beforeCache)
+    // Positive control: the index really was written SOMEWHERE under the fake home, so the
+    // assertions above are not passing merely because nothing ran. pillarIndexDir() is read
+    // here, after the HOME swap, so it names the dir the code under test just used.
+    const indexDir = pillarIndexDir()
+    expect(indexDir).toBe(join(fakeHome, '.cache', '3-pillars', 'pillar-index'))
+    expect(readdirSync(indexDir).some((f) => f.startsWith(key) && f.endsWith('.sqlite'))).toBe(true)
   })
 })

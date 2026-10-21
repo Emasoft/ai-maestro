@@ -1032,8 +1032,8 @@ switch (cmd) {
     }
 
     const { indexPath, corpusKeyFor } = await import('../lib/pillar/index-db.ts')
-    const { statePath } = await import('../lib/ecosystem-constants.ts')
-    const file = indexPath(statePath('pillar-index'), corpusKeyFor(designDir))
+    const { pillarIndexDir } = await import('../lib/pillar/state-dir.ts')
+    const file = indexPath(pillarIndexDir(), corpusKeyFor(designDir))
 
     // "No index yet" is the NORMAL state before the first index-backed query, not a fault.
     // Reporting it as unreadable (which is what `fileMustExist` produces) would make a

@@ -46,11 +46,24 @@ let corpus: string
  */
 let home: string
 
+/**
+ * The spawned CLI's env minus the index-location overrides. An exported AIM_PILLAR_INDEX_DIR,
+ * PILLARS_INDEX_DIR or XDG_CACHE_HOME would send the index outside <HOME>, so HOME containment
+ * would go untested. Everything else is inherited so tsx still resolves.
+ */
+function childEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.AIM_PILLAR_INDEX_DIR
+  delete env.PILLARS_INDEX_DIR
+  delete env.XDG_CACHE_HOME
+  return env
+}
+
 function runCli(args: string[]): { status: number; stdout: string; stderr: string } {
   const r = spawnSync(process.execPath, ['--import', 'tsx', path.join('scripts', 'trddgrep.mjs'), ...args], {
     cwd: REPO,
     encoding: 'utf-8',
-    env: { ...process.env, TRDD_DEBUG: '', HOME: home },
+    env: { ...childEnv(), TRDD_DEBUG: '', HOME: home },
   })
   return { status: r.status ?? -1, stdout: stripAnsi(r.stdout ?? ''), stderr: stripAnsi(r.stderr ?? '') }
 }
@@ -78,6 +91,10 @@ function card(
 beforeEach(() => {
   corpus = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-graph-'))
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-home-'))
+  // These tests simulate an ai-maestro host. The resolver (lib/pillar/state-dir.ts rung c) uses
+  // ~/.aimaestro/pillar-index only where ~/.aimaestro already exists; without this mkdir the index
+  // lands under ~/.cache instead. The no-.aimaestro rung is covered by tests/unit/pillar-state-dir.test.ts.
+  fs.mkdirSync(path.join(home, '.aimaestro'), { recursive: true })
   fs.mkdirSync(path.join(corpus, 'tasks'), { recursive: true })
 })
 afterEach(() => {
@@ -202,7 +219,7 @@ describe('the INDEX answers the graph exactly as the WALK does (TRDD-L55IYKL4)',
     // resolves through `os.homedir()`, which honours $HOME on POSIX — so this keeps
     // the developer's real ~/.aimaestro untouched by a test, without the production
     // code needing a test-only escape hatch.
-    const env = { ...process.env, TRDD_DEBUG: '', HOME: home }
+    const env = { ...childEnv(), TRDD_DEBUG: '', HOME: home }
     const run = (extra: string[]) =>
       spawnSync(
         process.execPath,
@@ -359,7 +376,7 @@ describe('the INDEX answers the graph exactly as the WALK does (TRDD-L55IYKL4)',
     const r = spawnSync(
       process.execPath,
       ['--import', 'tsx', path.join('scripts', 'trddgrep.mjs'), 'board', '--design-dir', corpus, '--no-index'],
-      { cwd: REPO, encoding: 'utf-8', env: { ...process.env, TRDD_DEBUG: '', HOME: home } },
+      { cwd: REPO, encoding: 'utf-8', env: { ...childEnv(), TRDD_DEBUG: '', HOME: home } },
     )
     expect(r.status).toBe(0)
     expect(stripAnsi(r.stdout ?? '')).toMatch(/3 open cards/)

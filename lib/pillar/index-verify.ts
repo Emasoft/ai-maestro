@@ -35,7 +35,7 @@
 import fs from 'fs'
 import path from 'path'
 import Database from 'better-sqlite3'
-import { statePath } from '../ecosystem-constants'
+import { pillarIndexDir } from './state-dir'
 import {
   SCHEMA_VERSION,
   validateAt,
@@ -202,7 +202,7 @@ export function listIndexFiles(dir: string): string[] {
 }
 
 export interface SweepOptions {
-  /** Defaults to `statePath('pillar-index')`. */
+  /** Defaults to `pillarIndexDir()`. */
   readonly dir?: string
   readonly busyTimeoutMs?: number
   /** Injectable for tests. Defaults to `new Date().toISOString()`. */
@@ -264,7 +264,7 @@ function recordDamageIfNew(v: IndexVerdict, now: () => string): boolean {
  * sweep itself being unable to run.
  */
 export function runIndexVerifySweep(opts: SweepOptions = {}): SweepResult {
-  const dir = opts.dir ?? statePath('pillar-index')
+  const dir = opts.dir ?? pillarIndexDir()
   const now = opts.now ?? (() => new Date().toISOString())
   const verify = opts.verify ?? verifyIndexFile
   const verdicts: IndexVerdict[] = []

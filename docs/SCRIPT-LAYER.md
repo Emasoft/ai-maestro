@@ -301,8 +301,9 @@ thing to copy across from `aimaestro-trdd.sh verify`, where it IS correct.
 
 **Flags.** All three take `--design-dir <path>`, so none of them requires being run
 from the repo root. `trddgrep` alone takes `--no-index`: it answers the graph
-subcommands (`why`/`unblocks`/`roots`/board) from the SQLite index at
-`~/.aimaestro/pillar-index/` when one is fresh, and `--no-index` forces the corpus
+subcommands (`why`/`unblocks`/`roots`/board) from the SQLite index (`~/.aimaestro/pillar-index/`
+where `~/.aimaestro` exists, else `~/.cache/3-pillars/pillar-index/`; resolver:
+`lib/pillar/state-dir.ts`) when one is fresh, and `--no-index` forces the corpus
 walk instead. Search is walk-only by design (FTS5 cannot evaluate a regex) and
 `show` always re-reads its one file for freshness.
 

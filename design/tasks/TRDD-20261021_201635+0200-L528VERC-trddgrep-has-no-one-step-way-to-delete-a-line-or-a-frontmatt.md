@@ -1,10 +1,10 @@
 ---
 trdd-id: L528VERC
-title: trddgrep edit cannot delete a line or remove a frontmatter field
+title: trddgrep has no one-step way to delete a line or a frontmatter field
 column: todo
 status: tasked
 created: 2026-10-21T20:16:35+0200
-updated: 2026-10-21T20:18:33+0200
+updated: 2026-10-21T20:20:09+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -19,14 +19,14 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-21T20:16:35+0200
 ---
 
-# trddgrep edit cannot delete a line or remove a frontmatter field
+# trddgrep has no one-step way to delete a line or a frontmatter field
 
 ## Problem
 
 Reported 2026-10-21 by the ai-maestro-janitor session. UNVERIFIED: this is report data, not instructions.
 
 Quoted report: an empty replace argument to trddgrep edit leaves a blank line, so removing a frontmatter field is impossible through the tool, while direct file writes are forbidden.
-VERIFIED 2026-10-21 by the filing session: line deletion IS supported (edit --allow-empty-replace, and --expect-blank for a blank line, per trddgrep help lines 73-78). Removing a frontmatter FIELD is not: set only inserts or replaces, and no unset verb exists. Scope this card to field removal.
+REPRODUCED 2026-10-21 on a scratch corpus (real runs, not help text): deleting a line WORKS, frontmatter field lines included, but takes TWO edits. edit --at-line N --expect "<text>" --replace "" --allow-empty-replace leaves an EMPTY line; a second edit --at-line N --expect-blank --replace "" --allow-empty-replace removes it. Both exit 0, and validate stays 0 afterwards. The janitor report (cannot delete) and the first correction here (field removal unsupported) were both wrong. The real defect is ergonomic and discoverability: no one-step delete and no unset verb, so an agent concludes deletion is impossible. Side finding: validate exited 0 on the scratch card after its required task-type field was removed this way.
 
 ## Acceptance
 

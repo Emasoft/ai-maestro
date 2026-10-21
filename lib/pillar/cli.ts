@@ -69,7 +69,10 @@ export function parseEditFlags(argv: string[]): { edits: ParsedEdit[]; rest: str
   const rest: string[] = []
   let current: ParsedEdit | null = null
 
-  const field = (flag: string): keyof LineEdit | null =>
+  // The three VALUE fields. `expectBlank` is deliberately NOT among them: it is a
+  // VALUELESS flag handled above, so it never takes a value, and widening this to
+  // `keyof LineEdit` would admit the boolean field whose value is not a string.
+  const field = (flag: string): 'line' | 'expect' | 'replace' | null =>
     flag === '--at-line' ? 'line' : flag === '--expect' ? 'expect' : flag === '--replace' ? 'replace' : null
 
   for (let i = 0; i < argv.length; i++) {
@@ -94,6 +97,33 @@ export function parseEditFlags(argv: string[]): { edits: ParsedEdit[]; rest: str
         throw new UsageError(`--allow-empty-replace given twice for edit #${edits.length}`)
       }
       current.allowEmptyReplace = true
+      continue
+    }
+    // `--expect-blank` is VALUELESS and binds to the CURRENT edit (ai-maestro#183): it
+    // names the comparand "this line carries NO CONTENT", which is the comparand a
+    // blank line can actually match. The only TEXT comparand that matches a blank line
+    // is the EMPTY one, and the empty one is refused by the CAS-defeat guard
+    // (lib/pillar/edit.ts) because it matches every line and would defeat the
+    // staleness check. So the blank line gets a comparand of its own, distinguishable
+    // at the guard's level — not merely here.
+    //
+    // It NEVER opens an edit and never consumes the next token. It binds to the edit
+    // being assembled, and it is legal only AFTER that edit's `--at-line` — a flag
+    // before any edit has started would attach to nothing, and one after a finished
+    // edit would attach to the wrong one.
+    if (argv[i] === '--expect-blank') {
+      if (!current || current.line === undefined) {
+        const where = current
+          ? ` — edit #${edits.length} has no --at-line yet`
+          : ' — no edit has started yet (it must follow an edit\'s --at-line)'
+        throw new UsageError(
+          `--expect-blank must follow the --at-line of the edit it applies to (it names THAT edit's comparand)${where}`,
+        )
+      }
+      if (current.expectBlank) {
+        throw new UsageError(`--expect-blank given twice for edit #${edits.length}`)
+      }
+      current.expectBlank = true
       continue
     }
     const key = field(argv[i])
@@ -213,6 +243,7 @@ export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoo
         rawEdits.some((e) => e.line !== undefined) ? '--at-line' : null,
         rawEdits.some((e) => e.expect !== undefined) ? '--expect' : null,
         rawEdits.some((e) => e.replace !== undefined) ? '--replace' : null,
+        rawEdits.some((e) => e.expectBlank) ? '--expect-blank' : null,
       ].filter((f) => f !== null)
       throw new UsageError(`${present.join('/')} apply only to \`edit\` (got them on \`${cmd}\`)`)
     }
@@ -512,8 +543,32 @@ export async function runPillarEdit(
     if (line === undefined) {
       throw new UsageError(`edit #${i + 1} needs --at-line (a ${kind.label} record spans the whole document)`)
     }
-    if (e.expect === undefined) throw new UsageError(`edit #${i + 1} is missing --expect`)
+    if (e.expect === undefined && !e.expectBlank) {
+      throw new UsageError(
+        `edit #${i + 1} is missing --expect (or --expect-blank, for a line that carries no content)`,
+      )
+    }
     if (e.replace === undefined) throw new UsageError(`edit #${i + 1} is missing --replace`)
+    // The BLANK COMPARAND (ai-maestro#183) DELETES its line, and nothing else. It
+    // carries no `--expect` (there is no text to match on a blank line) and no
+    // `--replace` value other than the empty one — a blank comparand with a
+    // replacement would write a line the caller never read.
+    if (e.expectBlank) {
+      if (e.replace !== '') {
+        throw new UsageError(
+          `edit #${i + 1} uses --expect-blank, which only DELETES a line; it cannot replace it. ` +
+            'To REPLACE a line, read it and pass its text as --expect.',
+        )
+      }
+      if (!e.allowEmptyReplace) {
+        throw new UsageError(
+          `edit #${i + 1} uses --expect-blank with an empty --replace, which DELETES the line. ` +
+            'An empty value is what a failed command substitution produces, so it is refused ' +
+            'unless you pass --allow-empty-replace on that edit',
+        )
+      }
+      return { line, expect: '', replace: '', expectBlank: true }
+    }
     // TRDD-T27443EX — an EMPTY --replace is refused unless THIS edit carries
     // --allow-empty-replace. Why: `--replace "$(cmd)"` with a failed `cmd` yields an empty
     // string and the tool exited 0 having deleted the matched text (a TRDD line was blanked
@@ -526,7 +581,9 @@ export async function runPillarEdit(
           `--allow-empty-replace on that edit`,
       )
     }
-    return { line, expect: e.expect, replace: e.replace }
+    // `e.expect` is defined here: the guard above refuses an edit with no `--expect`
+    // and no `--expect-blank`, and the blank branch returned already.
+    return { line, expect: e.expect as string, replace: e.replace }
   })
 
   const result = await replaceAtLines(rec.filePath, edits, {
@@ -637,6 +694,11 @@ ${C.b(t)} — query and EDIT the ${kind.label} corpus (offline; no server)
       An empty --replace is refused (a failed $(...) yields one); to delete the matched text
       on purpose, put --allow-empty-replace after THAT edit's --replace (before the next edit
       opens). It takes no value.
+      A BLANK line has no text to match, so --expect cannot name it; --expect-blank
+      names that comparand instead (the line must carry NO CONTENT) and DELETES the
+      line, leaving the document shorter rather than leaving an empty line behind.
+      It takes no value, follows THAT edit's --at-line, and needs --allow-empty-replace
+      on the same edit.
 
   ${C.c(`${t} lint`)}                 grammar + uniqueness over the whole corpus
       (alias: validate) — the same predicates the edit gate enforces pre-write.

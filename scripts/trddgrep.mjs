@@ -243,7 +243,7 @@ if (writeMsg) {
 // happen while the tool reported success. The byte-identical argument order really does
 // edit under prrdgrep/specgrep, which is precisely the cross-tool drift the shared core
 // exists to prevent, so this fails loudly rather than diverging quietly.
-const EDIT_FLAGS = new Set(['--at-line', '--expect', '--replace', '--allow-empty-replace'])
+const EDIT_FLAGS = new Set(['--at-line', '--expect', '--replace', '--allow-empty-replace', '--expect-blank'])
 if (EDIT_FLAGS.has(cmd)) {
   console.error(
     `trddgrep: put the verb first — \`trddgrep edit <id> ${cmd} …\`; the edit flags follow it.`,
@@ -1767,6 +1767,10 @@ ${C.b('trddgrep')} — query, CREATE, MOVE AND validate the TRDD corpus (offline
   ${C.d('             A card\'s design lives in the SAME file, after the exact divider line')}
   ${C.d('             ' + DESIGN_DIVIDER + ' (3P-TRDD-13). --design-body reads only what')}
   ${C.d('             follows it, --no-design-body only what precedes it; neither together.')}
+  ${C.d('  A BLANK line has no text to match, so --expect cannot name it; --expect-blank names')}
+  ${C.d('  that comparand instead (the line must carry NO CONTENT) and DELETES the line, leaving')}
+  ${C.d('  the document shorter rather than leaving an empty line behind. It takes no value,')}
+  ${C.d('  follows THAT edit\'s --at-line, and needs --allow-empty-replace on the same edit.')}
   ${C.d('             A card with NO divider has no design body: it is SKIPPED entirely under')}
   ${C.d('             --design-body (show exits 1), and is all original body under the other.')}
   ${C.d('             Neither flag = the whole body, unchanged. Other verbs read no prose and')}

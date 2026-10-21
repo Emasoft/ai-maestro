@@ -104,6 +104,20 @@ export interface LineEdit {
   expect: string
   /** What to put in its place. */
   replace: string
+  /**
+   * The BLANK comparand (ai-maestro#183): the line at `line` must carry NO CONTENT.
+   *
+   * A blank line has no text, so the only TEXT comparand that can match one is the
+   * empty one — and that is exactly the comparand `replaceAtLines` refuses, because an
+   * empty comparand matches every line and would defeat the staleness check. This flag
+   * names the OTHER comparand, whose predicate is `line.trim() === ''`: it matches ONLY
+   * lines with no content, so the staleness check can still block, and it blocks
+   * whenever the line is NOT blank.
+   *
+   * It is a COMPARAND, not an operation: `replace` still says what the line becomes,
+   * and an EMPTY `replace` REMOVES the line.
+   */
+  expectBlank?: boolean
 }
 
 /**
@@ -119,12 +133,27 @@ export class StaleDocumentError extends Error {
     public readonly line: number,
     public readonly expected: string,
     public readonly actual: string | undefined,
+    /**
+     * WHICH comparand was used (ai-maestro#183). `text` is the ordinary case: the line
+     * must CONTAIN `expected`. `blank` is the blank comparand: the line must carry NO
+     * CONTENT.
+     *
+     * WHY IT IS NAMED AND NOT INFERRED: the two comparands both print as
+     * `expected to contain: ""` — the empty string is the only text a blank line can
+     * match — so a reader could not tell a "the line is not blank" refusal from the
+     * ordinary empty-comparand case, and would read the former as the empty-`--expect`
+     * guard firing. The card that raised this records the misleading message as part of
+     * the defect.
+     */
+    public readonly comparand: 'text' | 'blank' = 'text',
   ) {
     super(
       'The content of the TRDD/PRRD/SPEC file changed since your command was enqueued. ' +
         'Please reread the file first.' +
         `\n  file: ${path}` +
-        `\n  line ${line} expected to contain: ${JSON.stringify(expected)}` +
+        (comparand === 'blank'
+          ? `\n  line ${line} expected to be BLANK`
+          : `\n  line ${line} expected to contain: ${JSON.stringify(expected)}`) +
         `\n  line ${line} actually reads:      ${actual === undefined ? '<past end of file>' : JSON.stringify(actual)}`,
     )
     this.name = 'StaleDocumentError'
@@ -216,7 +245,33 @@ export async function replaceAtLines(
     // Measured before this check existed: `--expect "" --replace "anything goes. "` against
     // a PRRD golden rule exited 0 and prepended to a line the caller had never read,
     // reporting a successful edit. A CAS whose comparand matches everything is not a CAS.
-    if (e.expect === '') {
+    //
+    // THE BLANK COMPARAND (ai-maestro#183) IS NOT THIS CASE. `expectBlank` names a
+    // DIFFERENT predicate — `line.trim() === ''` — which matches ONLY a line with no
+    // content, so PASS 1 can still block, and it blocks on every NON-blank line. The two
+    // comparands are therefore distinguishable HERE, at the guard's own level, not merely
+    // at the call site: this refusal stands exactly as it is, and a blank line gets a
+    // comparand of its own that the empty one cannot impersonate.
+    //
+    // A blank mode carrying an EMPTY `expect` would be the same defeat wearing a
+    // different hat — the guard's own predicate bypassed — so the mode refuses it rather
+    // than silently accepting a comparand that matches everything.
+    if (e.expectBlank) {
+      if (e.expect !== '') {
+        throw new Error(
+          `replaceAtLines: edit at line ${e.line} carries BOTH an expected text and the blank ` +
+            'comparand. A blank line has no content to match, so the two are mutually ' +
+            'exclusive — name one, not both.',
+        )
+      }
+      if (e.replace !== '') {
+        throw new Error(
+          `replaceAtLines: the blank comparand at line ${e.line} only DELETES a line; it cannot ` +
+            'replace it. A blank comparand with a replacement would write a line the caller ' +
+            'never read. To REPLACE a line, read it and pass its text as --expect.',
+        )
+      }
+    } else if (e.expect === '') {
       throw new Error(
         `replaceAtLines: the expected text at line ${e.line} is empty. An empty X matches every ` +
           'line, so the staleness check could never block and the replacement would be blindly ' +
@@ -244,20 +299,77 @@ export async function replaceAtLines(
       // PASS 1 — validate every edit. Nothing is mutated here.
       for (const e of edits) {
         const actual = lines[e.line - 1]
-        if (actual === undefined || !actual.includes(e.expect)) {
-          throw new StaleDocumentError(filePath, e.line, e.expect, actual)
+        if (actual === undefined) {
+          throw new StaleDocumentError(filePath, e.line, e.expect, actual, e.expectBlank ? 'blank' : 'text')
+        }
+        if (e.expectBlank) {
+          // THE BLANK PREDICATE (ai-maestro#183): the line must carry NO CONTENT. It is
+          // NOT the empty comparand — `''` is a substring of every string and would
+          // match every line (the CAS defeat the guard above exists for), whereas this
+          // matches only a line with nothing on it, and refuses every line that HAS
+          // content. So the check still has teeth: a line that was blank and now carries
+          // prose is a real change, and it BLOCKS.
+          if (actual.trim() !== '') {
+            throw new StaleDocumentError(filePath, e.line, e.expect, actual, 'blank')
+          }
+          continue
+        }
+        if (!actual.includes(e.expect)) {
+          throw new StaleDocumentError(filePath, e.line, e.expect, actual, 'text')
         }
       }
 
       // PASS 2 — apply. Ordered by line so `diff` reads top-to-bottom regardless of
       // the order the caller listed them.
-      // Snapshot BEFORE the in-place mutation below: the pre-write check needs the
-      // old lines to tell an id edit from a text edit, and `lines` is about to change.
+      // Snapshot BEFORE the mutation below: the pre-write check needs the old lines to
+      // tell an id edit from a text edit, and the result is about to be built.
       const prevLines = [...lines]
       const ordered = [...edits].sort((a, b) => a.line - b.line)
+      // The result is built as a NEW array rather than by splicing `lines` in place.
+      // A splice would shift the line numbers of every LATER edit in the batch, so a
+      // batch that deletes line 5 and then edits line 9 would aim the second edit at
+      // whatever moved into slot 9. Rebuilding from the ORIGINAL array keeps every
+      // edit's line number the caller's own — which is also what `changedLines`
+      // reports (the lines the caller TARGETED, not the ones that moved).
+      const byLine = new Map<number, LineEdit>()
+      for (const e of ordered) byLine.set(e.line, e)
+      const nextLines: string[] = []
+      // The INDEX-ALIGNED view of the result, for the pre-write guard (PASS 3).
+      //
+      // WHY A SECOND ARRAY: the guard compares `prevLines[lineNo - 1]` with
+      // `nextLines[lineNo - 1]` — the SAME index on both sides, which is the caller's
+      // own coordinate for the line it named. A DELETION shifts the real next-document's
+      // indices (deleting line 5 moves what was line 9 down to line 8), so handing the
+      // guard the real array would make it compare the DELETED line against whatever
+      // moved into its slot — a comparison between two unrelated lines, which is how a
+      // deletion could trip a rule that was never violated.
+      //
+      // This array holds the post-edit content of each ORIGINAL line, so its indices
+      // agree with `prevLines` and with `changedLines` by construction. A deleted line
+      // reads as `''`, which carries no rule or clause declaration, so the guard's
+      // corpus-wide checks (rule-number uniqueness, clause picking) see the same
+      // declarations at the same coordinates as `prevLines` — and a blank line can
+      // never BE a declaration, so a deletion cannot remove one from the corpus.
+      const alignedNext: string[] = []
       const diffParts: string[] = []
-      for (const e of ordered) {
-        const before = lines[e.line - 1]
+      for (let i = 0; i < prevLines.length; i++) {
+        const e = byLine.get(i + 1)
+        const before = prevLines[i]
+        if (!e) {
+          nextLines.push(before)
+          alignedNext.push(before)
+          continue
+        }
+        if (e.expectBlank) {
+          // A DELETION: the line leaves the document ENTIRELY. This is what an empty
+          // --replace could never do — it emptied the line and left it there, which is
+          // why a run of blank lines could be shortened only by FILLING blanks with
+          // content, never by removing them (ai-maestro#183). The diff carries only the
+          // `-` line, because in unified-diff terms a deleted line has no `+` counterpart.
+          diffParts.push(`@@ line ${e.line} @@\n-${before}\n`)
+          alignedNext.push('')
+          continue
+        }
         // Replace the FIRST occurrence only. A line carrying `expect` twice is
         // ambiguous, and replaceAll would rewrite text the caller never looked at.
         // FUNCTION replacement, not a string one. `String.prototype.replace` treats `$&`,
@@ -267,7 +379,8 @@ export async function replaceAtLines(
         // a governance document. A replacer function's return value is used verbatim, which
         // is the only correct reading of a literal `--replace` argument from argv.
         const after = before.replace(e.expect, () => e.replace)
-        lines[e.line - 1] = after
+        nextLines.push(after)
+        alignedNext.push(after)
         diffParts.push(`@@ line ${e.line} @@\n-${before}\n+${after}`)
       }
 
@@ -277,12 +390,16 @@ export async function replaceAtLines(
       if (opts.preWriteCheck) {
         opts.preWriteCheck({
           prevLines,
-          nextLines: lines,
+          nextLines: alignedNext,
           changedLines: ordered.map((e) => e.line),
         })
       }
 
-      const next = lines.join('\n') + (trailingNewline ? '\n' : '')
+      // ZERO lines ⇒ an EMPTY document, not a document holding one empty line. The
+      // trailing newline terminates the LAST line that is there; a document with no
+      // lines has nothing to terminate.
+      const next =
+        nextLines.length === 0 ? '' : nextLines.join('\n') + (trailingNewline ? '\n' : '')
 
       // Byte-identical result ⇒ skip the write. Not an optimisation: a write that
       // changes nothing still bumps mtime, and mtime is what every freshness probe

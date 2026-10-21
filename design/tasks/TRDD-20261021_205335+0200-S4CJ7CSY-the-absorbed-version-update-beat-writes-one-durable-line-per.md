@@ -24,7 +24,7 @@ approval-datetime: 2026-10-21T20:53:35+0200
 ## Approval log
 
 - 2026-10-21T20:53:35+0200 — MANDATE issued by user (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
-2026-10-21T20:56:16+0200 — ORIGIN: the request came from the ai-maestro-janitor session (the server should write one durable line per run of its absorbed version-update beat: timestamp, outcome, installed version, published version). The orchestrator filed it under plan Step 0b of TRDD-7KY62GNB, which the USER approved; the USER did not review this card. created-by user and the MANDATE line above are what trddgrep new --author user writes, not a USER decision on this card. Body corrected the same day after review: scope narrowed to the four requested fields, unmeasured claims labelled.
+- 2026-10-21T20:56:16+0200 — ORIGIN: the request came from the ai-maestro-janitor session (the server should write one durable line per run of its absorbed version-update beat: timestamp, outcome, installed version, published version). The orchestrator filed it under plan Step 0b of TRDD-7KY62GNB, which the USER approved; the USER did not review this card. created-by user and the MANDATE line above are what trddgrep new --author user writes, not a USER decision on this card. Body corrected the same day after review: scope narrowed to the four requested fields, unmeasured claims labelled.
 
 ## Problem
 

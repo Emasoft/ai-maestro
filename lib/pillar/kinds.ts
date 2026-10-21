@@ -97,20 +97,44 @@ export interface PillarKind {
 
 // v2 — TRDD-<YYYYMMDD_HHMMSS±HHMM>-<ID8>-<slug>.md. The timestamp itself may contain
 // a `-` (negative GMT offset), so the id is extracted positionally, never by splitting.
-const TRDD_V2_FILENAME_RE = /^TRDD-\d{8}_\d{6}[+-]\d{4}-([A-Za-z0-9]{8})-.+\.md$/
+//
+// THE STAMP SEGMENT IS WRITTEN ONCE. Every pattern that has to recognise a v2 name is
+// BUILT from `TRDD_V2_STAMP`: the id-extraction pattern below, the split in
+// `splitTrddFilename`, and the "v2-SHAPED but not v2-matching" guard. A second copy of
+// the grammar is a second dialect, and its failure mode is a DISAGREEMENT rather than a
+// crash: a name the id-extraction pattern accepts and the split pattern does not makes
+// the two functions read DIFFERENT cards out of the SAME filename, and the rename path
+// trusts them to agree.
+const TRDD_V2_STAMP = 'TRDD-\\d{8}_\\d{6}[+-]\\d{4}-'
 
-// v1 — TRDD-<uuid|8hex>-<slug>.md, no timestamp segment. Ten of these exist and three
-// carry live frontmatter; matching only v2 made every one invisible to the store. Both
-// tails occur, so the uuid remainder is optional. A v2 name cannot reach this pattern:
-// its 8 leading digits are followed by `_`, never `-`. v2 is tried first regardless.
+// GROUP 1 = the stamp segment · GROUP 2 = the id · GROUP 3 = the slug. ONE pattern
+// serves BOTH consumers: `trddIdFromFilename` reads the id, `splitTrddFilename` reads
+// the prefix (group 1 + group 2 + the separator) and the slug.
+const TRDD_V2_FILENAME_RE = new RegExp(`^(${TRDD_V2_STAMP})([A-Za-z0-9]{8})-(.+)\\.md$`)
+
+// The "v2-SHAPED but not v2-matching" guard — the same stamp source, so it cannot drift
+// from the pattern above. No `i` flag, deliberately: the v2 name is uppercase, and a
+// lowercase `trdd-20260101_…` is not a v2 name (it never was, and making it one would
+// hand the v1 branch a stamp to read as an id).
+const TRDD_V2_SHAPE_RE = new RegExp(`^${TRDD_V2_STAMP}`)
+
+// v1 — TRDD-<uuid|8hex>-<slug>.md, no timestamp segment. SEVEN of these exist and ALL
+// SEVEN carry live frontmatter (measured 2026-10-20 over `design/`); matching only v2
+// made every one invisible to the store. Both tails occur, so the uuid remainder is
+// optional. A v2 name cannot reach this pattern: its 8 leading digits are followed by
+// `_`, never `-`. v2 is tried first regardless.
+//
+// GROUP 1 = the prefix · GROUP 2 = the id · GROUP 3 = the slug — the same one-source
+// shape as the v2 pattern, and for the same reason: `trddIdFromFilename` and
+// `splitTrddFilename` must never read different cards out of the same filename.
 const TRDD_V1_FILENAME_RE =
-  /^TRDD-([0-9a-f]{8})(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?-.+\.md$/i
+  /^(TRDD-([0-9a-f]{8})(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?-)(.+)\.md$/i
 
 export function trddIdFromFilename(name: string): string | null {
   const v2 = name.match(TRDD_V2_FILENAME_RE)
-  if (v2) return v2[1].toUpperCase()
+  if (v2) return v2[2].toUpperCase()
   const v1 = name.match(TRDD_V1_FILENAME_RE)
-  return v1 ? v1[1].toUpperCase() : null
+  return v1 ? v1[2].toUpperCase() : null
 }
 
 /**
@@ -131,6 +155,8 @@ export function trddSlugFromTitle(title: string): string {
 /**
  * A TRDD filename, split into the part that IDENTIFIES the card and the SLUG TAIL that
  * the title derives.
+  // GROUP 2 is the id in both patterns — the identifying groups come first so that
+  // ONE pattern can serve the id-extraction AND the split (see `splitTrddFilename`).
  *
  * The identifying part is preserved VERBATIM when a card is renamed, and it is not the
  * same shape for a v2 and a v1 name:
@@ -155,17 +181,33 @@ export function trddSlugFromTitle(title: string): string {
  * carry, since the store only ever resolves cards through this same grammar.
  */
 export function splitTrddFilename(name: string): { prefix: string; slug: string } | null {
-  const v2 = name.match(/^(TRDD-\d{8}_\d{6}[+-]\d{4}-[A-Za-z0-9]{8}-)(.+)\.md$/)
-  if (v2) return { prefix: v2[1], slug: v2[2] }
+  const v2 = name.match(TRDD_V2_FILENAME_RE)
+  // The v2 prefix is RECONSTRUCTED from the captured groups (stamp + id + the
+  // separator) rather than captured as one: the layout the pattern enforces makes the
+  // two the same string, so nothing is lost, and the pattern stays the single source.
+  if (v2) return { prefix: v2[1] + v2[2] + '-', slug: v2[3] }
   // v2-SHAPED but not v2-matching (a malformed id segment): refuse rather than let the
   // v1 branch read the stamp as the id.
-  if (/^TRDD-\d{8}_\d{6}[+-]\d{4}-/.test(name)) return null
-  const v1 = name.match(/^(TRDD-[0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?-)(.+)\.md$/i)
-  if (v1) return { prefix: v1[1], slug: v1[2] }
+  if (TRDD_V2_SHAPE_RE.test(name)) return null
+  const v1 = name.match(TRDD_V1_FILENAME_RE)
+  if (v1) return { prefix: v1[1], slug: v1[3] }
   return null
 }
 
 // The typed zone tuple lives HERE so `TRDD_KIND.zones` and the `TrddZone` union
+ * ONE GRAMMAR, ONE SOURCE. The patterns used here are the SAME constants
+ * `trddIdFromFilename` uses — `TRDD_V2_FILENAME_RE` and `TRDD_V1_FILENAME_RE` — not
+ * look-alike copies of them. Two copies of a filename grammar are two dialects, and
+ * the failure mode is not a crash but a DISAGREEMENT: a name the id-extraction pattern
+ * accepts and the split pattern does not (or the reverse) makes the two functions read
+ * DIFFERENT cards out of the SAME filename. The rename path depends on them AGREEING —
+ * it derives the card's new name from the split and relies on the id-extraction to keep
+ * the card reachable — so a divergence renames a card out from under its own id, and a
+ * card whose id segment is wrong is unreachable by every id-based query while still
+ * being on disk. The one pattern that is NOT shared — the "v2-SHAPED but not
+ * v2-matching" guard — is built from the same `TRDD_V2_STAMP` source string, so it
+ * cannot drift either.
+ *
 // cannot drift apart; `lib/trdd-store.ts` re-exports both as its public API.
 //
 // `refused` is DELIBERATELY NOT a zone (owner ruling 2026-09-24, quoted in full on

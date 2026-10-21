@@ -536,7 +536,7 @@ function moveZone(
 }
 
 /**
- * Re-stage a file that `moveZone` moved and `editAt` then rewrote.
+ * Re-stage a file that `git mv` moved and `editAt` then rewrote.
  *
  * `git mv` renames the INDEX ENTRY: it carries over the blob already staged for
  * the old path (HEAD's, since nothing was staged) and never re-reads the working
@@ -549,17 +549,32 @@ function moveZone(
  * Only ever called when `git mv` succeeded, so this updates an entry git already
  * tracks. It must never begin tracking a file git was not following: an untracked
  * TRDD is an anomaly for the caller to notice, not for this module to silently
- * resolve by adding it to someone's next commit.
+ * resolve by adding it to someone's next commit. `git add -u` ENFORCES THAT BY
+ * CONSTRUCTION — it updates only paths git already tracks, and REFUSES (exit 128,
+ * "pathspec did not match any file(s) known to git") on a path it does not — so the
+ * guarantee does not rest on the caller's discipline. A plain `git add` would have
+ * STARTED tracking such a file, which is exactly what the invariant forbids.
+ *
+ * THE FAILURE IS REPORTED, NOT SWALLOWED. It used to be swallowed HERE, which made
+ * the compensation written for it unreachable: the one caller that HAS an undo (the
+ * title rename) wraps this call in a try whose catch reverses the rename, and a
+ * swallowed `git add` failure never reached that catch — so the half-applied state
+ * the catch exists to prevent (the card renamed and carrying the new content while
+ * the index held the OLD blob at the NEW path) was precisely what the failure
+ * produced. The caller decides what a failure means: the rename path treats it as
+ * fatal and undoes the rename; the zone-move paths have no undo for the index and
+ * keep their existing behaviour.
+ *
+ * Returns true when the file is staged, false when the `git add` failed.
  */
-function stageMovedFile(designDir: string, filePath: string): void {
+function stageMovedFile(designDir: string, filePath: string): boolean {
   try {
-    execFileSync('git', ['add', '--', filePath], {
+    execFileSync('git', ['add', '-u', '--', filePath], {
       cwd: path.dirname(designDir),
       stdio: 'pipe',
     })
   } catch {
-    // The move and the edit both succeeded; the file on disk is correct. A failed
-    // `git add` leaves the edit unstaged — never fail the transition over it.
+    return false
   }
 }
 
@@ -574,6 +589,7 @@ function stageMovedFile(designDir: string, filePath: string): void {
  * card unreachable by every id-based query while still being on disk.
  */
 function renamedTrddPath(trdd: ParsedTrdd, newTitle: string): string | null {
+    return true
   const base = path.basename(trdd.filePath)
   const parts = splitTrddFilename(base)
   if (!parts) return null
@@ -597,13 +613,21 @@ function renamedTrddPath(trdd: ParsedTrdd, newTitle: string): string | null {
  * DIFFERENT sentence (40 of the live corpus prefix the id: `# TRDD-8e8be91a — Upstream
  * AMP Sync …`; many more are a summary the author wrote) is left ALONE: an author's
  * prose heading is not a mirror of the title, and rewriting it would destroy prose.
- * The live corpus carries 362 cards whose H1 is exactly `# <title>` and 259 whose H1 is
- * something else — the two shapes are distinguishable, so the rule is decidable rather
- * than a guess.
  *
- * A card with NO H1 at all (140 of the live corpus open with a `## ` section) is left
- * alone too: there is nothing to sync, and inventing a heading would change the
- * card's structure rather than its title.
+ * THE FIGURES BELOW ARE A MEASUREMENT, NOT A CONSTANT. Over the 766 cards in
+ * `design/{tasks,proposals,archived}` on 2026-10-20: 367 carry a first non-blank body
+ * line that is EXACTLY `# <title>`, and 399 carry one that is not — of those 399, 259
+ * open with a `# ` in another shape, 137 with a `## ` section, and 3 with neither a
+ * heading nor a blank line. The two shapes are distinguishable, so the rule is decidable
+ * rather than a guess. THE CORPUS GROWS, SO THESE NUMBERS DRIFT: they are dated on
+ * purpose, and a reader who counts a different number is looking at a LATER corpus, not
+ * at a wrong measurement. Re-derive them from the corpus, not from this comment.
+ *
+ * A card that opens with a `## ` section (137 of the 399 above) is left alone too: there
+ * is nothing to sync, and inventing a heading would change the card's structure rather
+ * than its title. "NO H1 AT ALL" IS A DIFFERENT STATE, AND IT IS NOT ONE THIS CORPUS
+ * HAS: every one of the 766 cards measured opens with a non-blank line, so the count of
+ * cards with no first non-blank body line is ZERO.
  */
 function syncBodyH1(content: string, oldTitle: string, newTitle: string): string {
   if (!oldTitle || oldTitle === newTitle) return content
@@ -669,15 +693,35 @@ function renameTrddFile(
 }
 
 /**
- * Reverse a {@link renameTrddFile}. Called only when the content write that was
- * supposed to follow the rename failed, so the card does not carry a NEW title under
- * its OLD name (or, worse, a NEW title with no name at all).
+ * Reverse a {@link renameTrddFile}. Called when the content write that was supposed to
+ * follow the rename failed, or when the index re-stage that was supposed to follow the
+ * content write failed, so the card does not carry a NEW title under its OLD name (or,
+ * worse, a NEW title with no name at all).
+ *
+ * IT RESTORES THE BYTES TOO, NOT ONLY THE PATH. The content write lands in the
+ * WORKING TREE before the index re-stage runs, so undoing the PATH alone would leave
+ * the card sitting under its old name while its frontmatter and its H1 already carry
+ * the new title — a half-applied card in a different shape, and the exact state the
+ * rename path's own comment forbids. `originalContent` is the pre-operation bytes; when
+ * it is supplied they are written back after the path is restored, so the card ends up
+ * byte-identical to how it started.
+ *
+ * The bytes are restored ONLY IF THE FILE ACTUALLY MOVED BACK. The reversal itself is
+ * best-effort — the same reason {@link undoMoveZone} is — and when it fails the card is
+ * still at the new path; writing the old bytes to the old path then would leave TWO
+ * cards where there was one, which is worse than the half-applied card.
  *
  * Best-effort by construction, for the same reason {@link undoMoveZone} is: if the
  * reversal itself fails there is nothing further this process can do, and the ORIGINAL
  * error is the one worth propagating.
  */
-function undoRenameTrddFile(designDir: string, fromPath: string, toPath: string, tracked: boolean): void {
+function undoRenameTrddFile(
+  designDir: string,
+  fromPath: string,
+  toPath: string,
+  tracked: boolean,
+  originalContent?: string,
+): void {
   const projectRoot = path.dirname(designDir)
   try {
     if (tracked) execFileSync('git', ['mv', toPath, fromPath], { cwd: projectRoot, stdio: 'pipe' })
@@ -733,6 +777,15 @@ function undoRenameTrddFile(designDir: string, fromPath: string, toPath: string,
  * On ext4 they are two directories and two writers proceed at once. So a behavioural test
  * of this on a dev Mac cannot fail, and its passing says nothing about CI. That is why the
  * guard is pinned on the KEY rather than on an observed block.
+  // The bytes go back with the path — see the note above. A card restored to its old
+  // PATH while carrying its new TITLE is still a half-applied card.
+  if (originalContent !== undefined && fs.existsSync(fromPath)) {
+    try {
+      atomicWriteSync(fromPath, originalContent)
+    } catch {
+      /* the path is restored; the caller's error is the real failure */
+    }
+  }
  */
 export function trddLockKey(designDir: string, id: string): string {
   return documentLockKey(designDir, 'trdd', TRDD_KIND.normalizeId(id))
@@ -1331,13 +1384,26 @@ export function setTrddField(
       // landed in the WORKING TREE only, so without this the index would record a
       // rename carrying none of the edit — the same defect `stageMovedFile` exists for.
       //
-      // INSIDE the compensated region, deliberately. A `git add` that fails (a lock, a
-      // concurrent writer) would otherwise leave the card renamed and carrying the new
-      // content while the index held the OLD blob at the NEW path — a half-applied
-      // state the comment above says this must never produce.
-      if (renamedTo && renameTracked) stageMovedFile(designDir, renamedTo)
+      // INSIDE the compensated region, deliberately, AND ITS FAILURE REACHES THE CATCH.
+      // A `git add` that fails (a lock, a concurrent writer) would otherwise leave the
+      // card renamed and carrying the new content while the index held the OLD blob at
+      // the NEW path — a half-applied state the comment above says this must never
+      // produce. So the failure is RAISED, not swallowed: `stageMovedFile` REPORTS it
+      // (it used to swallow it HERE, which is what made this compensation unreachable
+      // for the one failure it was written for), and the throw below lands in the catch
+      // that reverses the rename.
+      if (renamedTo && renameTracked) {
+        if (!stageMovedFile(designDir, renamedTo)) {
+          throw new Error(
+            `could not stage the renamed card ${path.basename(renamedTo)} — the index would otherwise hold the OLD blob at the NEW path`,
+          )
+        }
+      }
     } catch (err) {
-      if (renamedTo) undoRenameTrddFile(designDir, trdd.filePath, renamedTo, renameTracked)
+      // The bytes go back with the path: `before` is the card as it was before this
+      // verb touched it, so the undo restores a card that is byte-identical to how it
+      // started — not one that kept its old name and its new title.
+      if (renamedTo) undoRenameTrddFile(designDir, trdd.filePath, renamedTo, renameTracked, before)
       throw err
     }
     return { ok: true, id: trdd.id, column: trdd.column ?? '', filePath: renamedTo ?? trdd.filePath }

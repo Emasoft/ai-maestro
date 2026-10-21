@@ -33,6 +33,14 @@ import { corpusIdentity } from '@/lib/corpus-identity'
 
 export const SCHEMA_VERSION = 5
 
+/**
+ * The stamp this binary writes into `PRAGMA application_id` (see openIndex): the first 31 bits
+ * of sha256 over the schema source between the schema-digest-source markers below, as derived
+ * by tests/unit/pillar-index-builder-stamp.test.ts. A literal, never computed at load, so an
+ * edit to the schema changes it only by a deliberate, reviewed change.
+ */
+export const SCHEMA_DIGEST = 531618039
+
 export type IndexFaultCode =
   /** DB newer than this binary. The repair is the OPPOSITE one: upgrade the code. */
   | 'downgrade'
@@ -52,6 +60,13 @@ export type IndexFaultCode =
    * to rebuild. See NEVER_HEALED, and `syncIndex` for who takes that lock.
    */
   | 'busy'
+  /**
+   * Another binary built this index with DIFFERENT DDL: its `application_id` stamp is not this
+   * binary's SCHEMA_DIGEST. CONTENTION OF BUILDERS, NOT DAMAGE — the file is healthy for the
+   * binary that wrote it, so the repair is to answer from the walk and never to rebuild or
+   * migrate it. See NEVER_HEALED.
+   */
+  | 'foreign-builder'
 
 export interface IndexFault {
   code: IndexFaultCode
@@ -71,6 +86,7 @@ interface Migration {
 /**
  * APPEND-ONLY. Never edit a step that has shipped; add the next number instead.
  */
+// <schema-digest-source>
 const MIGRATIONS: readonly Migration[] = [
   {
     to: 1,
@@ -217,6 +233,7 @@ const MIGRATIONS: readonly Migration[] = [
     },
   },
 ]
+// </schema-digest-source>
 
 export interface ColumnSpec {
   name: string
@@ -241,6 +258,7 @@ const at = (since: number, ...names: string[]): ColumnSpec[] => names.map((name)
  * column of the newest version from a DB that legitimately predates them, and report
  * a healthy behind-DB as damaged. That is the exact bug, one level down.
  */
+// <schema-digest-source>
 export const REQUIRED_TABLES: readonly TableSpec[] = [
   { name: 'files', since: 1, cols: at(1, 'path', 'kind', 'zone', 'identity', 'indexed_at') },
   {
@@ -250,6 +268,7 @@ export const REQUIRED_TABLES: readonly TableSpec[] = [
   },
   { name: 'edges', since: 1, cols: at(1, 'src_kind', 'src_id', 'field', 'dst_kind', 'dst_id', 'path') },
 ]
+// </schema-digest-source>
 
 /**
  * Shape faults ONLY — never a verdict about the version stamp.
@@ -691,7 +710,7 @@ export interface OpenOptions {
  * recorded "damage" that was only contention — the precise false alarm the ledger
  * exists to make impossible.
  */
-const NEVER_HEALED: ReadonlySet<IndexFaultCode> = new Set(['downgrade', 'busy'])
+const NEVER_HEALED: ReadonlySet<IndexFaultCode> = new Set(['downgrade', 'busy', 'foreign-builder'])
 
 function nuke(file: string): void {
   // -wal and -shm carry committed pages. Deleting only the main file leaves SQLite
@@ -724,6 +743,24 @@ export function openIndex(file: string, opts: OpenOptions = {}): Database.Databa
   const attempt = (): { db: Database.Database; result: ValidateResult } => {
     const db = new Database(file)
     try {
+      // THE STAMP IS READ BEFORE ANYTHING WRITES. applyPragmas sets journal_mode = WAL, which is
+      // persistent, so a foreign index at OUR schema version is declined before this binary writes to its file.
+      // That refusal covers a foreign stamp at EXACTLY our schema version only: equal version and a different
+      // stamp = a different builder. A NEWER version belongs to a newer tool: it falls through to migrate(),
+      // which refuses it with `downgrade` (never healed: see NEVER_HEALED, which `openIndex` applies and which
+      // `trddgrep index-verify --repair` goes through too). Its rows and schema are untouched,
+      // but applyPragmas has already switched its journal to WAL; that write is pre-existing and NOT changed here.
+      // An OLDER version is ASSUMED to be this lineage's past: MIGRATIONS is append-only, so every schema bump changes
+      // SCHEMA_DIGEST, and refusing an older stamp would strand every index at the first schema change.
+      // It is migrated below and re-stamped.
+      // Known limit: an older-version file written by a DIVERGED builder (different DDL at an older version) cannot be told apart, and would be migrated and re-stamped as ours.
+      const stamp = db.pragma('application_id', { simple: true }) as number
+      if (stamp !== 0 && stamp !== SCHEMA_DIGEST && currentVersion(db) === SCHEMA_VERSION) {
+        throw new IndexFaultError({
+          code: 'foreign-builder',
+          detail: `index built by a binary with schema digest ${stamp}, this binary is ${SCHEMA_DIGEST} — answering from the walk; NOT damage, do not rebuild`,
+        })
+      }
       applyPragmas(db, busyMs)
       // `migrate` runs the FULL pass inside each ladder step's transaction, so a
       // brand-new or just-migrated index has already been checked end to end by the
@@ -731,6 +768,12 @@ export function openIndex(file: string, opts: OpenOptions = {}): Database.Databa
       // index that was ALREADY current — and that is a read, so it gets the cheap pass
       // unless a caller explicitly asks for more.
       migrate(db)
+      // A stamp that is not SCHEMA_DIGEST here is 0 (a brand-new index, or a v5 index written before the
+      // stamp existed) or an OLDER digest assumed to be of this same lineage (see the known limit above)
+      // that the ladder has just migrated. It is
+      // claimed only AFTER the ladder succeeded, so a failed migration never leaves a stamp on a half-built
+      // file. SCHEMA_DIGEST is a literal constant, never input, so the interpolation is safe.
+      if (stamp !== SCHEMA_DIGEST) db.pragma(`application_id = ${SCHEMA_DIGEST}`)
       return { db, result: validateAt(db, SCHEMA_VERSION, depth) }
     } catch (err) {
       // Close on the way out. Every caller of `attempt` either rethrows or heals, so a

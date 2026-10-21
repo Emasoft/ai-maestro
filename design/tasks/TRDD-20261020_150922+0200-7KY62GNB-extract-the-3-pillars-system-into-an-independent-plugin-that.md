@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: planned
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-22T00:17:11+0200
+updated: 2026-10-22T00:34:14+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -47,3 +47,7 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 - 2026-10-21T21:00:15+0200 — CORRECTION to (1) of the entry above: the rule-12 wording is NOT decided. trdd-design-tasks.md is a user-owned rule, and the wording narrows it (today rule 12 lets a falsely contradicting body line be removed with no archival limit; the wording allows only one changed pipeline-state line once a card is archived). So it is a PROPOSAL awaiting USER ratification, recorded as such on the janitor's TRDD-WBDGJS2Y. What the orchestrator decided is only that the tool stays as is. Two questions open before the wording is final: (a) where a late approval goes once a card is archived, since G2 refuses every append to an archived card, Approval log included; (b) the archived test is path-based (zone archived), so a failed card still in design/tasks/ is not frozen, which matches the open-for-retry ruling.
 - 2026-10-21T23:40:00+0200 — NOTE by main-agent@ai-maestro: approved: false is left as is although approval-judge is set; the approval fields are written only by the approval tool, never by hand. Re-scoped 7OX24FZU and P8M37GZD out of eht (not effects of this card).
 - 2026-10-21T23:47:41+0200 — NOTE by main-agent@ai-maestro: 7OX24FZU restored to eht: plan Step 5 writes the plugin skill from the overlay text, and the skill must state one spelling of mandated-by for self-mandates, so the mismatch is an effect this extraction must handle. P8M37GZD stays out: it edits the orchestrator's working plan under ~/.claude/plans, outside every repo, and no deliverable of this card depends on its wording. Step 2 onward waits on the npt 18X03E6N, which is blocked until YQLAKLD9 and 40U5M0DD reach a terminal column; those two are the next work.
+
+## Corrections
+
+- 2026-10-22 CORRECTION to the d73bba861 commit body: it says the CLAUDE_PLUGIN_DATA rung was left out because that dir is scoped per plugin VERSION. FALSE. The official plugin manifest reference (mods-doc-plugin-manifest-reference chapter.md:575) says it resolves to ~/.claude/plugins/data/<id>/ and is KEPT across plugin updates; this host confirms it (no version segment). The real reason to leave it out, same docs line 597: the variable is exported only to hook, MCP and LSP processes, and is NOT present for commands Claude runs through the Bash tool. A rung keyed on it would give one corpus two index folders (hooks vs Bash). Step 4 consequence: bin/ IS on the Bash tool PATH (chapter.md:644), so no symlinking is needed, but the bin launcher must compute ~/.claude/plugins/data/<id> itself to find node_modules.

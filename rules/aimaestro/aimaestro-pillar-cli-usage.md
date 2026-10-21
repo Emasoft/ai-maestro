@@ -116,14 +116,27 @@ LOCAL `~/.claude/projects/<slug>/design` · USER `<root>`.
 Unsure? `<tool> env` first.
 
 The write gate lives in NODE (`lib/pillar/write-gate.ts::writeRefusal`), keyed on the VERB each
-tool has already parsed for itself — never a bash argv scan. `trddgrep fix|edit`, `prrdgrep
-edit|add`, and `specgrep edit` are refused when the caller's cwd is outside the ai-maestro
-checkout; every other verb on every tool (`new set append check-box move`, and any query verb)
-is ungated. Because the gate is asked AFTER the verb is resolved, a SEARCH whose text happens to
-contain "edit" or "fix" (`trddgrep "edit the rotator"`) is never mistaken for the verb — the old
-`scripts/pillar-cli` bash scan matched on argv text and both refused that search and missed
-`prrdgrep add` (ai-maestro#161). `AIM_PILLAR_ALLOW_WRITE=1` is the one escape hatch, checked
-first:
+tool has already parsed for itself — never a bash argv scan. EVERY verb that mutates a card is
+refused when the caller's cwd is outside the ai-maestro checkout: `trddgrep
+fix|edit|new|set|append|check-box|move|archive`, `prrdgrep edit|add`, and `specgrep edit`
+(ai-maestro#169 extended the gate from `fix|edit` to all of them). `trddgrep index-verify` is a
+READ verb and is never refused — but `index-verify --repair` rewrites the derived SQLite index
+and IS gated, because the flag is what makes it a write. Every query verb (board, next, why,
+unblocks, roots, show, lint, validate, doctor, env, search) works everywhere. Because the gate
+is asked AFTER the verb is resolved, a SEARCH whose text happens to contain "edit" or "fix"
+(`trddgrep "edit the rotator"`) is never mistaken for the verb — the old `scripts/pillar-cli`
+bash scan matched on argv text and both refused that search and missed `prrdgrep add`
+(ai-maestro#161).
+
+The inside test is the cwd PREFIX of the checkout OR the same git COMMON DIR — so a LINKED
+WORKTREE of this repo, which lives outside the main checkout, is still inside (ai-maestro#169
+named that shape: the prefix heuristic alone read every worktree as a stranger and would have
+revoked the write verbs from a workflow this repo actively uses). The git identity is resolved
+by the ENTRY POINT (`lib/pillar/git-identity.ts`); the gate itself stays free of `fs` and `git`,
+so it is testable with plain strings.
+
+`AIM_PILLAR_ALLOW_WRITE=1` is the one escape hatch, checked first, and it lifts EVERY gated verb
+and flag alike:
 
 `AIM_PILLAR_ALLOW_WRITE=1 trddgrep --design-dir <root> edit <id> --expect X --replace Y`
 

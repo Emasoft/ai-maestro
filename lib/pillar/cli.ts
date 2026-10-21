@@ -39,6 +39,7 @@ import fs from 'fs'
 import path from 'path'
 import type { PillarKind } from './kinds'
 import { corpusRootFor } from './kinds'
+import { findDesignRoot } from './design-root'
 import { assertCorpusRoot, findRecord, walkRecords, type PillarRecord } from './store'
 import { documentLockKeyFor, replaceAtLines, StaleDocumentError, type LineEdit } from './edit'
 import { GuardedEditError, lintPillarCorpus, pillarPreWriteCheck } from './edit-guard'
@@ -48,8 +49,6 @@ export function palette(useColour: boolean) {
   const w = (code: string) => (s: string) => (useColour ? `\x1b[${code}m${s}\x1b[0m` : s)
   return { b: w('1'), d: w('2'), r: w('31'), g: w('32'), y: w('33'), c: w('36') }
 }
-
-import { defaultDesignDirFor } from './kinds'
 
 /**
  * One `--at-line N --expect X --replace Y` triple, and its repeats.
@@ -219,7 +218,13 @@ export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<ne
     const porcelain = porcelainIdx !== -1
     if (porcelain) rest = [...rest.slice(0, porcelainIdx), ...rest.slice(porcelainIdx + 1)]
 
-    const designDir = path.resolve(designDirVal ?? defaultDesignDirFor())
+    // WHY walk-up (TRDD-7KY62GNB Step 1): run from a subdirectory the tool used to look at
+    // <cwd>/design only and report a missing corpus; findDesignRoot stops at the git toplevel.
+    const found = designDirVal ? { rule: 'flag' as const, designDir: '', boundary: null } : findDesignRoot()
+    const designDir = path.resolve(designDirVal ?? found.designDir)
+    if (found.rule === 'walk-up') {
+      console.error(`${tool}: corpus ${designDir} (found by walk-up from ${process.cwd()})`)
+    }
     const root = corpusRootFor(designDir, kind)
 
     const limit = limitVal === undefined ? 50 : Number(limitVal)
@@ -273,6 +278,7 @@ export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<ne
       }
       console.log(`reason=${env.reason}`)
       console.log(`corpus=${root}`)
+      console.log(`corpus_rule=${found.rule}`)
       return process.exit(0)
     }
 
@@ -291,6 +297,11 @@ export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<ne
     // Throws with the kind's own label on an absent or unreadable root. This is what
     // separates "the corpus is empty" from "you are not where you think you are" — a
     // distinction a tool that answered `[]` for both could never make.
+    // WHY the extra line: a failed walk-up falls back to <cwd>/design, so the error alone would
+    // not tell the user how far the search went.
+    if (found.rule === 'not-found' && !fs.existsSync(root)) {
+      console.error(`${tool}: no design/ found from ${process.cwd()} up to git toplevel ${found.boundary}`)
+    }
     assertCorpusRoot(root, kind)
 
     switch (cmd) {

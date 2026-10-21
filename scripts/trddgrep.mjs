@@ -52,7 +52,7 @@ const { TRDD_ZONES, listTrddFiles, parseTrddFile, assertDesignDir, STATE_HEADING
 const { SHIPPED, normalizeTrddRef, localRefList, normalizePriority, BLOCKER_FIELDS } =
   await import('../lib/trdd-graph.ts')
 const { readyQueueFrom } = await import('../lib/trdd-doctor.ts')
-const { defaultDesignDirFor } = await import('../lib/pillar/kinds.ts')
+const { findDesignRoot } = await import('../lib/pillar/design-root.ts')
 
 const C = {
   b: (s) => `\x1b[1m${s}\x1b[0m`,
@@ -195,7 +195,13 @@ function bodySlice(body) {
   return bodyScope === 'design' ? lines.slice(i + 1).join('\n') : lines.slice(0, i).join('\n')
 }
 
-const designDir = path.resolve(designDirVal ?? defaultDesignDirFor())
+// WHY walk-up (TRDD-7KY62GNB Step 1): run from a subdirectory the tool used to look at
+// <cwd>/design only and report a missing corpus; findDesignRoot stops at the git toplevel.
+const found = designDirVal ? { rule: 'flag', designDir: '', boundary: null } : findDesignRoot()
+const designDir = path.resolve(designDirVal ?? found.designDir)
+if (found.rule === 'walk-up') {
+  console.error(`trddgrep: corpus ${designDir} (found by walk-up from ${process.cwd()})`)
+}
 const argv = rest
 const cmd = argv[0] ?? 'board'
 const arg = argv[1]
@@ -354,6 +360,11 @@ if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
 // corpus existing means the diagnostic is unavailable in precisely the situation that
 // prompts a human to ask for it ("trddgrep says nothing in this project — why?"). Every
 // other verb READS the corpus and must still refuse loudly when it is absent.
+// WHY the extra line: a failed walk-up falls back to <cwd>/design, so the error alone would
+// not tell the user how far the search went.
+if (cmd !== 'env' && found.rule === 'not-found' && !fs.existsSync(designDir)) {
+  console.error(`trddgrep: no design/ found from ${process.cwd()} up to git toplevel ${found.boundary}`)
+}
 if (cmd !== 'env') assertDesignDir(designDir)
 
 // ---- the corpus walk, through the ONE owner ----
@@ -1656,6 +1667,7 @@ switch (cmd) {
     }
     console.log(`reason=${env.reason}`)
     console.log(`corpus=${designDir}`)
+    console.log(`corpus_rule=${found.rule}`)
     process.exit(0)
   }
 

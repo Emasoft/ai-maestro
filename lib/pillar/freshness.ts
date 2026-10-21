@@ -48,7 +48,9 @@ function realpathOrSelf(p: string): string {
   }
 }
 
-function gitRoot(dir: string): string | null {
+// WHY exported: findDesignRoot (kinds.ts) reuses this single git helper for the design-root
+// walk-up boundary instead of growing a second rev-parse wrapper (TRDD-7KY62GNB Step 1).
+export function gitRoot(dir: string): string | null {
   try {
     return execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd: dir,

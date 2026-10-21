@@ -109,13 +109,16 @@ STALE=retry, BLOCKED=illegal.
 
 ## Corpus / writes / exempt
 
-cwd resolves corpus: no `--design-dir` ⇒ `<cwd>/design`. Exit 2 ONLY if none exists — if the cwd
+cwd resolves corpus: no `--design-dir` ⇒ inside a git repo the CLIs walk up from cwd to the first
+ancestor that has `design/` (never past the git toplevel, skipping `.claude/local`; a walk-up prints one
+stderr line); outside git ⇒ `<cwd>/design`. `--design-dir` wins. `env` prints `corpus_rule=`.
+Exit 2 ONLY if none exists — if the cwd
 project HAS a `design/`, the command silently targets THAT corpus. cwd selects which project you
 act on. Never `cd` to retarget, pass `--design-dir`.
 LOCAL `~/.claude/projects/<slug>/design` · USER `<root>`.
 Unsure? `<tool> env` first.
 
-Writes target the caller's own project corpus (`<cwd>/design`, or `--design-dir`) from ANY
+Writes target the caller's own project corpus (found as above, or `--design-dir`) from ANY
 project — there is no cwd gate. (The cwd write gate and `AIM_PILLAR_ALLOW_WRITE` were removed
 2026-10-21 by USER ruling, TRDD-7KY62GNB.) Archived-card immutability, document locks and
 `edit --expect` guards still apply.

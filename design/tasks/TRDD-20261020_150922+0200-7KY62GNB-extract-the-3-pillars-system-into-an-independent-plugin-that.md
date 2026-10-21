@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: planned
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-21T21:00:15+0200
+updated: 2026-10-21T23:09:05+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -18,6 +18,7 @@ approved: false
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5]
+npt: [18X03E6N]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on

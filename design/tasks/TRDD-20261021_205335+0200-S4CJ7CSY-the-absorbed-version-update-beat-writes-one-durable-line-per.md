@@ -4,7 +4,7 @@ title: the absorbed version-update beat writes one durable line per run with ins
 column: backburner
 status: tasked
 created: 2026-10-21T20:53:35+0200
-updated: 2026-10-21T20:54:16+0200
+updated: 2026-10-21T20:54:53+0200
 current-owner: user
 created-by: user
 task-type: feature
@@ -37,4 +37,4 @@ Append one line per run of the version-update step to a dedicated append-only lo
 
 - [ ] one line appears per absorbed version-update run, carrying timestamp, outcome, installed-before, installed-after, published version and request-consumed
 - [ ] a test drives the step with a stubbed ChangePlugin and asserts the line, with a recorded neuter run
-- [ ] the card id is sent to the janitor session
+- [x] the card id is sent to the janitor session

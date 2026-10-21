@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: planned
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-22T00:34:14+0200
+updated: 2026-10-22T00:37:17+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -51,3 +51,4 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 ## Corrections
 
 - 2026-10-22 CORRECTION to the d73bba861 commit body: it says the CLAUDE_PLUGIN_DATA rung was left out because that dir is scoped per plugin VERSION. FALSE. The official plugin manifest reference (mods-doc-plugin-manifest-reference chapter.md:575) says it resolves to ~/.claude/plugins/data/<id>/ and is KEPT across plugin updates (docs only; this host shows only that the folder name has no version segment). The real reason to leave it out (chapter.md:595): the variable is exported only to processes Claude Code spawns for plugin components (hooks, MCP stdio, LSP) and is absent for the Bash tool, a human shell, the ai-maestro server and cron, so a rung keyed on it would scatter one corpus across one index folder per kind of caller. Step 4 inputs, INFERRED and still to decide there: bin/ is on PATH only inside the Bash tool while the plugin is enabled (chapter.md:644), so callers outside Claude Code still need ~/.local/bin or an equivalent; a launcher that locates the plugin data dir must honour CLAUDE_CONFIG_DIR and reproduce the documented <id> sanitising rule exactly.
+- 2026-10-22 (later) The line above overstates the split, and that wording came from a review finding I applied unchecked: CLAUDE_PLUGIN_DATA is ONE fixed path, so a rung keyed on it splits one corpus across exactly TWO index folders (plugin-component processes vs every other caller), and none where ~/.aimaestro exists, since that rung outranks it. Citation split: chapter.md:595 names only the Bash tool; a human shell, the server and cron are not spawned by Claude Code, so they lack it by construction. Unverified: whether the plugin data dir follows CLAUDE_CONFIG_DIR. The edit verb never bumps updated: (scripts/trddgrep.mjs:1102 says so by design), so 68726dfd0 left it stale; this append bumps it.

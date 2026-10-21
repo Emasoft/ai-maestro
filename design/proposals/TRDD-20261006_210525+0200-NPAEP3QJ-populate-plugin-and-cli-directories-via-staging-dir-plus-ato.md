@@ -4,7 +4,7 @@ title: populate plugin and CLI directories via staging dir plus atomic rename
 column: proposal
 status: proposed
 created: 2026-10-06T21:05:25+0200
-updated: 2026-10-20T15:23:22+0200
+updated: 2026-10-21T05:04:53+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -12,6 +12,7 @@ min-approval-requirement: manager
 scope: project
 project-id: ai-maestro
 approved: false
+implementation-commits: [c5bb190fffd98c2d7d8f3fbc3311e9f94f701492]
 ---
 
 # populate plugin and CLI directories via staging dir plus atomic rename

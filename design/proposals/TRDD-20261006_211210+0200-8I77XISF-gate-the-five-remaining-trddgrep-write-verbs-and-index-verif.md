@@ -4,7 +4,7 @@ title: Gate the five remaining trddgrep write verbs and index-verify repair outs
 column: proposal
 status: proposed
 created: 2026-10-06T21:12:10+0200
-updated: 2026-10-20T15:23:20+0200
+updated: 2026-10-21T05:04:50+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: security
@@ -12,6 +12,7 @@ min-approval-requirement: manager
 scope: project
 project-id: ai-maestro
 approved: false
+implementation-commits: [b39ae4f94864fa9b9f98a352d9c9d3c0585e2ade, 2b4dcd01536c3da3e3a1c58e043a7e906e6fdb1e]
 ---
 
 # Gate the five remaining trddgrep write verbs and index-verify repair outside the checkout

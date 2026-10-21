@@ -4,7 +4,7 @@ title: aimaestro-statusline-capture.sh leaks a detached ingest tree on every sta
 column: backburner
 status: tasked
 created: 2026-10-20T18:26:15+0200
-updated: 2026-10-20T23:48:24+0200
+updated: 2026-10-21T05:04:56+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T18:26:15+0200
+implementation-commits: [56f6968c7e7099a82ae3b365e5cb77694beb4291]
 ---
 
 # aimaestro-statusline-capture.sh leaks a detached ingest tree on every status-line refresh and the payload temp file leaks with it

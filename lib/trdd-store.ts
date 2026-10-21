@@ -573,6 +573,7 @@ function stageMovedFile(designDir: string, filePath: string): boolean {
       cwd: path.dirname(designDir),
       stdio: 'pipe',
     })
+    return true
   } catch {
     return false
   }
@@ -589,7 +590,6 @@ function stageMovedFile(designDir: string, filePath: string): boolean {
  * card unreachable by every id-based query while still being on disk.
  */
 function renamedTrddPath(trdd: ParsedTrdd, newTitle: string): string | null {
-    return true
   const base = path.basename(trdd.filePath)
   const parts = splitTrddFilename(base)
   if (!parts) return null
@@ -733,6 +733,15 @@ function undoRenameTrddFile(
       /* nothing left to try — the caller's error is the real failure */
     }
   }
+  // The bytes go back with the path — see the note above. A card restored to its old
+  // PATH while carrying its new TITLE is still a half-applied card.
+  if (originalContent !== undefined && fs.existsSync(fromPath)) {
+    try {
+      atomicWriteSync(fromPath, originalContent)
+    } catch {
+      /* the path is restored; the caller's error is the real failure */
+    }
+  }
 }
 
 /**
@@ -777,15 +786,6 @@ function undoRenameTrddFile(
  * On ext4 they are two directories and two writers proceed at once. So a behavioural test
  * of this on a dev Mac cannot fail, and its passing says nothing about CI. That is why the
  * guard is pinned on the KEY rather than on an observed block.
-  // The bytes go back with the path — see the note above. A card restored to its old
-  // PATH while carrying its new TITLE is still a half-applied card.
-  if (originalContent !== undefined && fs.existsSync(fromPath)) {
-    try {
-      atomicWriteSync(fromPath, originalContent)
-    } catch {
-      /* the path is restored; the caller's error is the real failure */
-    }
-  }
  */
 export function trddLockKey(designDir: string, id: string): string {
   return documentLockKey(designDir, 'trdd', TRDD_KIND.normalizeId(id))

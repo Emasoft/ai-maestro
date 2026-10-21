@@ -216,9 +216,11 @@ describe('nothing bypasses the archive freeze', () => {
   it('a non-qualifying edit is refused by the archive guard', () => {
     const file = card('archived', 'BYPASS01', 'complete', 'Not started')
     const before = fs.readFileSync(file, 'utf-8')
-    // A NON-qualifying edit is refused by the archive guard.
+    // The retired bypass variable AIM_PILLAR_ALLOW_WRITE is set deliberately: archive immutability is
+    // not a tool permission, so a future reintroduction of any env-driven bypass reddens this test.
     const refused = runCli(
-      ['edit', 'BYPASS01', '--at-line', String(HEADING_LINE), '--expect', '# a correction fixture', '--replace', '# rewritten']
+      ['edit', 'BYPASS01', '--at-line', String(HEADING_LINE), '--expect', '# a correction fixture', '--replace', '# rewritten'],
+      { AIM_PILLAR_ALLOW_WRITE: '1' }
     )
     expect(refused.status).not.toBe(0)
     expect(refused.stdout + refused.stderr).toMatch(/archived cards are immutable/)

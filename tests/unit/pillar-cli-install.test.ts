@@ -73,6 +73,7 @@ describe('the pillar CLI launcher has NO argv write gate of its own (ai-maestro#
     )
 
     const env: NodeJS.ProcessEnv = { ...process.env, XDG_DATA_HOME: xdg, HOME: jail }
+    // The write gate was removed in b48085869; the variable is dropped so no ambient env can mask a regression.
     delete env.AIM_PILLAR_ALLOW_WRITE
     return { tmp, launcherLink, design, id, cardPath, env }
   }

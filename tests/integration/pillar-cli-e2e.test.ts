@@ -665,8 +665,9 @@ describe('containment + write gate', () => {
   });
 
   // TRDD-7KY62GNB: the cwd write gate was removed by USER ruling. A write run from a
-  // project OUTSIDE the ai-maestro checkout lands in THAT project's corpus. The env
-  // explicitly drops AIM_PILLAR_ALLOW_WRITE so the old bypass cannot be what lets it pass.
+  // project OUTSIDE the ai-maestro checkout lands in THAT project's corpus (the gate was
+  // removed in b48085869). The env drops AIM_PILLAR_ALLOW_WRITE, a variable no code reads any
+  // more, so no ambient env can mask a regression.
   function envNoBypass(): NodeJS.ProcessEnv {
     const env = { ...process.env };
     delete env.AIM_PILLAR_ALLOW_WRITE;

@@ -4,7 +4,7 @@ title: trddgrep set title keeps the old slug in the card file name
 column: dev
 status: tasked
 created: 2026-10-06T17:01:45+0200
-updated: 2026-10-20T19:46:05+0200
+updated: 2026-10-21T05:25:38+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-06T17:01:45+0200
+implementation-commits: [ce0b192db34334acd8d30da5cb97cf42aa32e850, 96c5b95a79736d569d9332a2d7ac20a043d2269e, d9079b5e24204ae3ea66213a77e7964e3f98c8af]
 ---
 
 # trddgrep set title keeps the old slug in the card file name

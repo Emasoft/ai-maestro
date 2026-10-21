@@ -4,7 +4,7 @@ title: trddgrep edit cannot remove a line so a blank line has no content to matc
 column: todo
 status: tasked
 created: 2026-10-20T18:25:47+0200
-updated: 2026-10-20T22:54:15+0200
+updated: 2026-10-21T05:27:31+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T18:25:47+0200
+implementation-commits: [d1516e7d612566cd52b370ae9e641513c468ca12, 7e85f9195e78963ff865b59d7eebd0c64f73ae55, 132e10df4e0c9181224f84e2d30f5b9347c043bc]
 ---
 
 # trddgrep edit cannot remove a line so a blank line has no content to match and no verb can delete it

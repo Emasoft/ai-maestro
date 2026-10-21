@@ -4,7 +4,7 @@ title: trdd-graph decision-only blocker has no legal non-mangling spelling
 column: todo
 status: tasked
 created: 2026-10-08T22:18:53+0200
-updated: 2026-10-20T14:53:51+0200
+updated: 2026-10-21T05:27:21+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -18,6 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T22:18:53+0200
 external-refs: Emasoft/ai-maestro issue #177 (https://github.com/Emasoft/ai-maestro/issues/177)
+implementation-commits: [8cac8e3368743cdacaaa6d65f46d9834f02b3548, 668dd58d803f27a517e08925255ba61e220eda92]
 ---
 
 # trdd-graph decision-only blocker has no legal non-mangling spelling

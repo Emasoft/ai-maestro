@@ -4,7 +4,7 @@ title: trddgrep why omits intermediate blocked cards and duplicates shared block
 column: todo
 status: tasked
 created: 2026-10-08T22:19:10+0200
-updated: 2026-10-20T19:42:54+0200
+updated: 2026-10-21T05:27:42+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-08T22:19:10+0200
+implementation-commits: [00bc5f3bd7ee12fe205819956d31c2487df2215c]
 ---
 
 # trddgrep why omits intermediate blocked cards and duplicates shared blockers

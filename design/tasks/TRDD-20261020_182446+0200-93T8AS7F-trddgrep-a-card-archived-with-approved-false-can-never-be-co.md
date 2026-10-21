@@ -4,7 +4,7 @@ title: trddgrep - a card archived with approved false can never be corrected and
 column: todo
 status: tasked
 created: 2026-10-20T18:24:46+0200
-updated: 2026-10-20T22:53:50+0200
+updated: 2026-10-21T05:27:51+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T18:24:46+0200
+implementation-commits: [19439e144953f3f888644be334704cc321d59432]
 ---
 
 # trddgrep - a card archived with approved false can never be corrected and the archive is what froze it

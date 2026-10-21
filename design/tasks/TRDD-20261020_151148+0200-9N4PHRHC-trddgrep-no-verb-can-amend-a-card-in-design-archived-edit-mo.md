@@ -4,7 +4,7 @@ title: trddgrep - no verb can amend a card in design/archived/ - edit, move and 
 column: planned
 status: tasked
 created: 2026-10-20T15:11:48+0200
-updated: 2026-10-20T19:43:05+0200
+updated: 2026-10-21T05:28:13+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -18,6 +18,7 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:11:48+0200
 external-refs: Emasoft/ai-maestro issue #179 (https://github.com/Emasoft/ai-maestro/issues/179)
+implementation-commits: [31543b0a8140e1d836763aaa2e2ac37680b2f216]
 ---
 
 # trddgrep - no verb can amend a card in design/archived/ - edit, move and append all refuse

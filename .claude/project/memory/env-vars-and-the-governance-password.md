@@ -2,7 +2,7 @@
 name: env-vars-and-the-governance-password
 description: "which env vars does ai-maestro actually read / I set an env var and nothing happened / where is the governance password stored / can I put the password in a scenario file or a shell command / why does a test need AIM_GOVERNANCE_PASSWORD / is .example.env safe to commit / how do I run tests while the owner is AWAY or absent / I set AI_MAESTRO_DEV_MODE=true and nothing happened / how do I enable dev mode / where does the dev-mode login token live"
 ocd: 2026-08-02
-lmd: 2026-08-22
+lmd: 2026-10-20
 metadata:
   node_type: memory
   type: reference
@@ -55,7 +55,7 @@ step, or a commit. Write the variable NAME, never the literal. A scenario's fron
 *"type the password"*. A step that instructs anyone to type it is a bug in that step.[^2]
 
 
-^ATOM-M5K8-POQ1 [desc: "Dev mode is TWO halves with DIFFERENT homes: the ENABLE switch is dashboard-only in governance.json (no env var exists, deliberately); only the TOKEN is an env var, and the SHELL CLI reads it, never t", keywords: dev_mode AI_MAESTRO_DEV_MODE set_the_env_var_to_true_and_nothing_happened test_while_the_owner_is_away test_without_the_owner_present unattended_testing dev_mode_token AI_MAESTRO_DEV_MODE_TOKEN am-_prefix devModeLogin enable_dev_mode, type: reference, ocd: 2026-08-22, lmd: 2026-08-22]
+^ATOM-M5K8-POQ1 [desc: "Dev mode is TWO halves with DIFFERENT homes: the ENABLE switch is dashboard-only in governance.json (no env var exists, deliberately); there is NO AI_MAESTRO_DEV_MODE env var and you must not add one.", keywords: dev_mode AI_MAESTRO_DEV_MODE set_the_env_var_to_true_and_nothing_happened test_without_the_owner_present devModeLogin enable_dev_mode governance.json devModeLogin.enabled tokenHash TRDD-CC9PY337 delete_not_gate security_weakening_setting, type: reference, ocd: 2026-08-22, lmd: 2026-10-20]
 
 **Dev-mode login (`TRDD-A9335BZ6`) is split across two homes, and setting an env var to enable it
 does nothing.** Measured in `lib/dev-mode-token.ts` + `lib/dev-mode-token-constants.ts`:
@@ -71,6 +71,9 @@ WITH a dashboard equivalent is DELETED rather than gated, because *"a dev box is
 agents run under the SAME UID as the server, so a prompt-injected agent appends one `export` to
 ~/.zshrc and the next restart picks it up"*. A `process.env` read there also trips the regression
 fence in `tests/unit/test-only-env.test.ts`.
+
+
+^ATOM-R2C1-FZHA [desc: "The dev-mode token is a CREDENTIAL, not a weakening setting: it yields a user-authority session at POST /api/auth/login, so an agent can run end-to-end tests with the owner ABSENT.", keywords: dev_mode_token AI_MAESTRO_DEV_MODE_TOKEN am-_prefix user_authority_session owner_absent unattended_testing test_while_the_owner_is_away mintDevToken revokeDevToken dev_mode_login agent_acts_as_the_owner dev_mode_token_is_a_credential, type: reference, ocd: 2026-10-20, lmd: 2026-10-20]
 
 **The token is a CREDENTIAL, not a weakening setting** — which is why it is allowed in
 `.env.local` at all: possessing it *is* the authentication, the same category as the governance

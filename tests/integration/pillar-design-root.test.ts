@@ -163,13 +163,55 @@ describe('findDesignRoot via the real CLIs', () => {
     expect(envLines(run('trddgrep', ['env'], nogit)).corpus_rule).toBe('no-git')
   })
 
-  it('f: from repo/.claude/local the project design/ wins over the LOCAL-scope corpus', () => {
-    const { repo } = repoWithCard('f')
-    card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
+  it('f: from repo/.claude/local the LOCAL-scope corpus is used, never the project design/', () => {
+    const { repo, id: projectId } = repoWithCard('f')
+    const localId = card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
     const local = path.join(repo, '.claude', 'local')
     const e = envLines(run('trddgrep', ['env'], local))
-    expect(e.corpus).toBe(path.join(repo, 'design'))
-    expect(e.corpus_rule).toBe('walk-up')
+    expect(e.corpus).toBe(path.join(local, 'design'))
+    expect(e.corpus_rule).toBe('cwd')
+    const own = run('trddgrep', ['show', localId], local)
+    expect(own.code).toBe(0)
+    expect(own.out).toContain(localId)
+    const leak = run('trddgrep', ['show', projectId], local)
+    expect(leak.code).not.toBe(0)
+    expect(leak.out).not.toContain('card of f')
+    expect(leak.out).toContain('no TRDD with id')
+  })
+
+  it('f2: from repo/.claude/local/design/tasks the project design/ is not reached', () => {
+    const { repo, id: projectId } = repoWithCard('f2')
+    card(path.join(repo, '.claude', 'local', 'design'), 'local scope card')
+    const deep = path.join(repo, '.claude', 'local', 'design', 'tasks')
+    const r = run('trddgrep', ['show', projectId], deep)
+    expect(r.code).toBe(2)
+    expect(r.out).not.toContain(projectId)
+    expect(r.out).not.toContain('card of f2')
+    expect(r.err).toContain('no TRDD corpus at')
+    expect(r.err).not.toContain(path.join(repo, 'design'))
+  })
+
+  it('f3: new from repo/.claude/local/sub never writes into the project design/', () => {
+    const { repo } = repoWithCard('f3')
+    const sub = mkdir(repo, '.claude', 'local', 'sub')
+    const count = (d: string): number =>
+      fs.existsSync(d)
+        ? fs.readdirSync(d, { withFileTypes: true }).reduce(
+            (n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1),
+            0,
+          )
+        : 0
+    const before = count(path.join(repo, 'design'))
+    expect(before).toBeGreaterThan(0)
+    const r = run('trddgrep', ['new', '--title', 'leak probe', '--task-type', 'docs', '--author', 'user'], sub)
+    expect(r.err).not.toContain(path.join(repo, 'design'))
+    expect(r.err).not.toContain('found by walk-up')
+    expect(count(path.join(repo, 'design'))).toBe(before)
+    const leaked = ['proposals', 'tasks'].flatMap((z) => {
+      const d = path.join(repo, 'design', z)
+      return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.includes('leak-probe')) : []
+    })
+    expect(leaked).toEqual([])
   })
 
   it('g: new from a subdirectory writes into the walk-up corpus, not <cwd>/design', () => {

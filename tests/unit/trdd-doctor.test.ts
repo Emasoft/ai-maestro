@@ -2291,4 +2291,38 @@ describe('archived cards are immutable history (TRDD-MQE5D28T D2/D8)', () => {
     const f = lintCorpus(tmp).findings.filter((x) => x.rule === 'GRAPH-FALSE-COMPLETE')
     expect(f.find((x) => x.id === 'ARCHPARA')?.severity).toBe('warn')
   })
+
+  // ── GRAPH-FALSE-COMPLETE — the linter's verdict on the same three shapes the graph
+  // unit tests pin (ai-maestro#174). The graph tests prove the RULE; these prove the
+  // RULE ID and the SEVERITY the doctor reports are the ones the issue names.
+  it('graph: a SUPERSEDED parent with open children is not a false completion (the rule as written gates `column: complete`, not `column: superseded`)', () => {
+    write('tasks', file('SUPERPRR'), good('SUPERPRR', { column: 'superseded', eht: '[SUPERKD2]' }))
+    write('tasks', file('SUPERKD2'), good('SUPERKD2', { column: 'dev', derived: 'true', 'derived-kind': 'eht', 'parent-trdd': 'SUPERPRR' }))
+    expect(idsOf(lintCorpus(tmp), 'GRAPH-FALSE-COMPLETE')).not.toContain('SUPERPRR')
+  })
+
+  it('graph: a completion-claiming parent with an OPEN child IS a false completion — the gate still bites', () => {
+    write('tasks', file('OPENPARR'), good('OPENPARR', { column: 'complete', eht: '[OPENKIDD]' }))
+    write('tasks', file('OPENKIDD'), good('OPENKIDD', { column: 'dev', derived: 'true', 'derived-kind': 'eht', 'parent-trdd': 'OPENPARR' }))
+    expect(idsOf(lintCorpus(tmp), 'GRAPH-FALSE-COMPLETE')).toContain('OPENPARR')
+  })
+
+  it('graph: a child that is the parent\'s RECORDED SUCCESSOR is not a false completion, and the UNDECLARED twin still is', () => {
+    // The successor is recorded on the PARENT (`superseded-by:`) — the carve-out a frozen
+    // card can still carry (IND base §12).
+    write('tasks', file('SUCCPARR'), good('SUCCPARR', { column: 'complete', eht: '[SUCCKIDD]', 'superseded-by': '[SUCCKIDD]' }))
+    write('tasks', file('SUCCKIDD'), good('SUCCKIDD', { column: 'dev', derived: 'true', 'derived-kind': 'eht', 'parent-trdd': 'SUCCPARR' }))
+    // The positive control: same shape, no successor record — it must still fire.
+    write('tasks', file('NODECPR2'), good('NODECPR2', { column: 'complete', eht: '[NODECKD2]' }))
+    write('tasks', file('NODECKD2'), good('NODECKD2', { column: 'dev', derived: 'true', 'derived-kind': 'eht', 'parent-trdd': 'NODECPR2' }))
+    const ids = idsOf(lintCorpus(tmp), 'GRAPH-FALSE-COMPLETE')
+    expect(ids).not.toContain('SUCCPARR')
+    expect(ids).toContain('NODECPR2')
+  })
+
+  it('graph: a SUPERSEDED CHILD is terminal — the rule lists `superseded` among the terminal columns', () => {
+    write('tasks', file('SUPCHPR2'), good('SUPCHPR2', { column: 'complete', eht: '[SUPCHILD]' }))
+    write('tasks', file('SUPCHILD'), good('SUPCHILD', { column: 'superseded', derived: 'true', 'derived-kind': 'eht', 'parent-trdd': 'SUPCHPR2' }))
+    expect(idsOf(lintCorpus(tmp), 'GRAPH-FALSE-COMPLETE')).not.toContain('SUPCHPR2')
+  })
 })

@@ -46,7 +46,6 @@
 import fs from 'fs'
 import path from 'path'
 import process from 'process'
-import { fileURLToPath } from 'url'
 
 const { TRDD_ZONES, listTrddFiles, parseTrddFile, assertDesignDir, STATE_HEADING_SOURCE } =
   await import('../lib/trdd-store.ts')
@@ -54,12 +53,6 @@ const { SHIPPED, normalizeTrddRef, localRefList, normalizePriority, BLOCKER_FIEL
   await import('../lib/trdd-graph.ts')
 const { readyQueueFrom } = await import('../lib/trdd-doctor.ts')
 const { defaultDesignDirFor } = await import('../lib/pillar/kinds.ts')
-const { writeRefusal } = await import('../lib/pillar/write-gate.ts')
-
-// ai-maestro#161 phase a — the realpath of the parent of the `scripts/` dir THIS file
-// lives in. Computed HERE, in the entry point, never inside `lib/` (from `lib/pillar/`
-// the parent would be `lib/` and every write would refuse).
-const REPO_ROOT = fs.realpathSync.native(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
 
 const C = {
   b: (s) => `\x1b[1m${s}\x1b[0m`,
@@ -207,33 +200,9 @@ const argv = rest
 const cmd = argv[0] ?? 'board'
 const arg = argv[1]
 
-// TRDD write-gate (ai-maestro#161 phase a) — run as soon as `cmd` is known, so it
-// precedes both the `fix` intercept below and the verb switch. Keyed on WHERE THE
-// CALLER IS RUNNING FROM (`REPO_ROOT`), never on the corpus `--design-dir` points at.
-const cwdReal = fs.realpathSync.native(process.cwd())
-// The GIT IDENTITY of the checkout and of the caller's cwd. Resolved HERE, in the
-// entry point, because the gate module is deliberately PURE (no fs, no git) and this
-// is the only place allowed to shell out. A LINKED WORKTREE of this repo lives
-// OUTSIDE the main checkout, so the cwd-prefix test alone would read it as a
-// stranger and revoke every write verb from a workflow this repo actively uses
-// (ai-maestro#169). The caller's identity is resolved only when the cwd is not
-// already inside the checkout by path — a `git` subprocess is ~20 ms and the rare
-// case is the only one that can change the verdict.
-const { resolveGitIdentity } = await import('../lib/pillar/git-identity.ts')
-const gitIdentity = resolveGitIdentity(REPO_ROOT, cwdReal)
-const writeMsg = writeRefusal('trddgrep', cmd, {
-  cwd: cwdReal,
-  root: REPO_ROOT,
-  gitCommonDir: gitIdentity.checkoutCommonDir ?? undefined,
-  cwdGitCommonDir: gitIdentity.cwdCommonDir ?? undefined,
-  // The FLAGS travel with the verb: `index-verify` is a pure read until `--repair`
-  // makes it rewrite the derived index.
-  flags: argv,
-})
-if (writeMsg) {
-  console.error(writeMsg)
-  process.exit(2)
-}
+// No write gate: writes target the caller's own project corpus (`<cwd>/design` or
+// `--design-dir`); the cwd gate was removed by USER ruling (TRDD-7KY62GNB) because the tools
+// are universal.
 
 // THE VERB MUST COME FIRST. `lib/pillar/cli.ts` strips the edit flags from anywhere before
 // it binds its verb; here `parseEditFlags` is a lazy import inside the `edit` case, so it

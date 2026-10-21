@@ -72,8 +72,8 @@ describe('the pillar CLI launcher has NO argv write gate of its own (ai-maestro#
       'utf-8',
     )
 
-    const { AIM_PILLAR_ALLOW_WRITE, ...cleanEnv } = process.env
-    const env = { ...cleanEnv, XDG_DATA_HOME: xdg, HOME: jail }
+    const env: NodeJS.ProcessEnv = { ...process.env, XDG_DATA_HOME: xdg, HOME: jail }
+    delete env.AIM_PILLAR_ALLOW_WRITE
     return { tmp, launcherLink, design, id, cardPath, env }
   }
 
@@ -89,26 +89,20 @@ describe('the pillar CLI launcher has NO argv write gate of its own (ai-maestro#
     // would also print nothing, and a bare exit-code assertion would not catch it.
     expect(r.status).toBe(0)
     expect(r.stdout).toContain(id)
-    expect(r.stderr).not.toContain('disabled outside')
   })
 
-  it("Test B - 'edit' is still refused outside the checkout, with the NODE gate's wording", () => {
+  it("Test B - 'edit' run from a project outside the checkout SUCCEEDS and lands in THAT project's corpus", () => {
     const { launcherLink, design, id, cardPath, env, tmp } = setupFixture()
     const before = createHash('sha256').update(fs.readFileSync(cardPath)).digest('hex')
     const r = spawnSync(
       launcherLink,
-      ['--design-dir', design, 'edit', id, '--expect', 'a', '--replace', 'b'],
+      ['--design-dir', design, 'edit', id, '--at-line', '12', '--expect', 'body line', '--replace', 'rewritten body line'],
       { cwd: tmp, encoding: 'utf-8', env },
     )
-    // This does NOT prove WHICH entry point ran - main checkout's write gate carries the
-    // identical wording, so a launcher that silently fell back to main's checkout would
-    // pass this assertion too. Test A is what actually proves this launcher has no argv
-    // scan; this test only proves the launcher still reaches SOME gate with the current
-    // (node) wording, and that the corpus is untouched on refusal.
-    expect(r.status).toBe(2)
-    expect(r.stderr).toContain("'edit' rewrites the corpus and is disabled outside the ai-maestro checkout")
-    expect(r.stderr).not.toContain('are disabled')
-    expect(createHash('sha256').update(fs.readFileSync(cardPath)).digest('hex')).toBe(before)
+    // TRDD-7KY62GNB: the cwd write gate was removed by USER ruling; tmp is outside the checkout.
+    expect(r.status, r.stderr).toBe(0)
+    expect(createHash('sha256').update(fs.readFileSync(cardPath)).digest('hex')).not.toBe(before)
+    expect(fs.readFileSync(cardPath, 'utf-8')).toContain('rewritten body line')
   })
 })
 

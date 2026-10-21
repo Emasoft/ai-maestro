@@ -664,42 +664,62 @@ describe('containment + write gate', () => {
     expect(realStateListing()).toEqual(BEFORE_SUITE_STATE);
   });
 
+  // TRDD-7KY62GNB: the cwd write gate was removed by USER ruling. A write run from a
+  // project OUTSIDE the ai-maestro checkout lands in THAT project's corpus. The env
+  // explicitly drops AIM_PILLAR_ALLOW_WRITE so the old bypass cannot be what lets it pass.
+  function envNoBypass(): NodeJS.ProcessEnv {
+    const env = { ...process.env };
+    delete env.AIM_PILLAR_ALLOW_WRITE;
+    return env;
+  }
+
   it.skipIf(!HAVE_TRDDGREP)(
-    '30 · the write gate refuses edit outside the ai-maestro checkout, even with a real id and cwd unset',
+    '30 · `set` run from outside the ai-maestro checkout succeeds and changes THAT corpus',
     () => {
       const design = mkDesignCorpus();
-      const id = createCard(design, 'Write Gate Card');
-      const env = { ...process.env };
-      delete env.AIM_PILLAR_ALLOW_WRITE;
-      const r = run('trddgrep', ['--design-dir', design, 'edit', id, '--expect', 'x', '--replace', 'y'], {
-        cwd: os.tmpdir(),
-        env,
-      });
-      expect(r.code).toBe(2);
-      // The NODE gate's wording (lib/pillar/write-gate.ts), not the retired bash argv
-      // scan's — the launcher (scripts/pillar-cli) carries no gate of its own as of
-      // ai-maestro#161 phase b, so this line is the only thing that would catch a
-      // regression reintroducing the old bash message.
-      expect(r.out + r.err).toContain("'edit' rewrites the corpus and is disabled outside the ai-maestro checkout");
+      const id = createCard(design, 'Write From Anywhere Card');
+      const file = findCardFile(design, id)!;
+      const before = fs.readFileSync(file, 'utf-8');
+      const r = run('trddgrep', ['--design-dir', design, 'set', id, 'priority', '2'], { cwd: os.tmpdir(), env: envNoBypass() });
+      expect(r.code, r.out + r.err).toBe(0);
+      const after = fs.readFileSync(file, 'utf-8');
+      expect(after).not.toBe(before);
+      expect(after).toMatch(/^priority: 2$/m);
     }
   );
 
   it.skipIf(!HAVE_TRDDGREP)(
-    '31 · AIM_PILLAR_ALLOW_WRITE=1 lifts the refusal through the real installed launcher',
+    '31 · raw `edit` run from outside the ai-maestro checkout rewrites a real line in THAT corpus',
     () => {
       const design = mkDesignCorpus();
-      const id = createCard(design, 'Write Gate Allow Card');
-      const env = { ...process.env, AIM_PILLAR_ALLOW_WRITE: '1' };
+      const id = createCard(design, 'Write From Anywhere Edit Card');
+      const file = findCardFile(design, id)!;
+      const lines = fs.readFileSync(file, 'utf-8').split('\n');
+      const idx = lines.findIndex((l) => l.startsWith('# '));
+      expect(idx).toBeGreaterThan(-1);
       const r = run(
         'trddgrep',
-        ['--design-dir', design, 'edit', id, '--at-line', '1', '--expect', 'x', '--replace', 'x'],
-        { cwd: os.tmpdir(), env },
+        ['--design-dir', design, 'edit', id, '--at-line', String(idx + 1), '--expect', lines[idx], '--replace', '# rewritten from elsewhere'],
+        { cwd: os.tmpdir(), env: envNoBypass() },
       );
-      // Not asserting r.code === 0 here: `--expect x` may or may not match line 1 of a
-      // generated card, and that mismatch is a separate, legitimate exit-2. What this
-      // test pins is that the OVERRIDE itself worked - the refusal string must be ABSENT
-      // either way, because a request that clears the gate never reaches that message.
-      expect(r.out + r.err).not.toContain('disabled outside the ai-maestro checkout');
+      expect(r.code, r.out + r.err).toBe(0);
+      expect(fs.readFileSync(file, 'utf-8')).toContain('# rewritten from elsewhere');
+    }
+  );
+
+  it.skipIf(!HAVE_TRDDGREP)(
+    '32 · WITHOUT --design-dir, a write with cwd = a foreign project root lands in that project design/',
+    () => {
+      const design = mkDesignCorpus();
+      const projectRoot = path.dirname(design);
+      const id = createCard(design, 'Write Default Corpus Card');
+      const file = findCardFile(design, id)!;
+      const before = fs.readFileSync(file, 'utf-8');
+      const r = run('trddgrep', ['set', id, 'priority', '3'], { cwd: projectRoot, env: envNoBypass() });
+      expect(r.code, r.out + r.err).toBe(0);
+      const after = fs.readFileSync(file, 'utf-8');
+      expect(after).not.toBe(before);
+      expect(after).toMatch(/^priority: 3$/m);
     }
   );
 });

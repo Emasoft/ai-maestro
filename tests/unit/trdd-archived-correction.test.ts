@@ -9,8 +9,7 @@ import { bodyStateClaimLines, parseBodyStateClaimLine } from '@/lib/trdd-body'
  * The rule: "a FALSELY, MACHINE-VERIFIABLY contradicting body line MAY be removed". Before
  * this, no verb could express it, so a card that froze a false fact was unfixable by any
  * sanctioned route (the `edit`, `move` and `append` verbs all refused, and
- * `AIM_PILLAR_ALLOW_WRITE=1` does not reach the archive guard — it is a DIFFERENT guard from
- * the tool-level write gate).
+ * no environment variable reaches the archive guard).
  *
  * WHAT IS PINNED HERE, and why each one earns its place:
  *  - the THREE verdicts, because a bool cannot carry the distinction the rule draws: a
@@ -23,7 +22,7 @@ import { bodyStateClaimLines, parseBodyStateClaimLine } from '@/lib/trdd-body'
  *    not replacing a frozen card's line with arbitrary prose.
  *
  * The CLI-level end of the same behaviour — the refusal TEXT an operator reads, and
- * `AIM_PILLAR_ALLOW_WRITE=1` not being a bypass — is pinned in
+ * the freeze having no bypass — is pinned in
  * `tests/unit/trddgrep-archived-correction.test.ts`.
  */
 

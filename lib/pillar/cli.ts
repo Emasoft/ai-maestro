@@ -194,7 +194,7 @@ function takeFlag(list: string[], name: string): [string | undefined, string[]] 
  * observe it), but they are slow, and a fast in-process path is what makes it
  * affordable to cover every branch.
  */
-export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoot: string): Promise<never> {
+export async function runPillarCli(kind: PillarKind, argv: string[]): Promise<never> {
   const C = palette(Boolean(process.stdout.isTTY) && !process.env.NO_COLOR)
   const tool = `${kind.name}grep`
 
@@ -249,34 +249,11 @@ export async function runPillarCli(kind: PillarKind, argv: string[], checkoutRoo
     }
     const arg = positional[1]
 
-    // ai-maestro#161 phase a — the corpus write gate. Run ONCE, right after `cmd` is
-    // known and BEFORE the env/help exemption below and every verb branch, so `add`
-    // (prrdgrep) and `edit` (both) share this single call instead of two copies drifting.
-    // Keyed on WHERE THE CALLER IS RUNNING FROM (`checkoutRoot`), never on the corpus
-    // `--design-dir` points at — see `lib/pillar/write-gate.ts`.
-    // The GIT IDENTITY of the checkout and of the caller's cwd, resolved HERE (the
-    // entry point) because the gate module is deliberately PURE — no fs, no git. A
-    // LINKED WORKTREE of this repo lives OUTSIDE the main checkout, so the
-    // cwd-prefix test alone would read it as a stranger and revoke every write verb
-    // from a workflow this repo actively uses (ai-maestro#169).
-    const { resolveGitIdentity } = await import('./git-identity')
-    const gitIdentity = resolveGitIdentity(checkoutRoot, fs.realpathSync.native(process.cwd()))
-    const { writeRefusal } = await import('./write-gate')
-    // `tool` is always `${kind.name}grep` for one of the three registered kinds
-    // (trdd/prrd/spec) — the cast trusts that invariant, not user input; a future
-    // fourth kind whose name isn't in WRITE_VERBS would fail LOUD here (an unhandled
-    // key lookup, caught by this function's own catch as "could not run"), never
-    // silently permit a write.
-    const writeMsg = writeRefusal(tool as import('./write-gate').PillarWriteTool, cmd, {
-      cwd: fs.realpathSync.native(process.cwd()),
-      root: checkoutRoot,
-      gitCommonDir: gitIdentity.checkoutCommonDir ?? undefined,
-      cwdGitCommonDir: gitIdentity.cwdCommonDir ?? undefined,
-    })
-    if (writeMsg) {
-      console.error(writeMsg)
-      return process.exit(2)
-    }
+    // WHY there is no write gate here: every write verb targets the CALLER's own project
+    // corpus (`<cwd>/design`, or `--design-dir`), and these tools are universal — they run
+    // from any project, not only the ai-maestro checkout. The former cwd-based gate was
+    // removed by USER ruling (TRDD-7KY62GNB). Archive immutability, locks and --expect
+    // guards are separate guards and stay.
 
     // `env` and `help` are EXEMPT from the corpus check, and the exemption is the
     // whole point of `env`: it explains what the tool concluded about where it is

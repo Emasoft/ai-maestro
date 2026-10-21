@@ -110,12 +110,10 @@ export TSX_TSCONFIG_PATH="$ROOT/tsconfig.json"
 # ai-maestro's board to every project on the host — which is worse than not shipping it, so
 # both are asserted in the test.
 
-# The write gate for `fix`/`edit` (and `add` where applicable) lives in NODE now
-# (lib/pillar/write-gate.ts), keyed on the VERB each tool itself parses from argv —
-# not on a bash token scan. A bash `case " $* " in *" fix "*)` scan here refused a plain
-# SEARCH containing the word "fix" or "edit" (`trddgrep "edit the rotator"`) and could not
-# see a mutating verb this launcher never enumerated (`prrdgrep add`) — ai-maestro#161.
-# Do NOT re-add an argv scan in this launcher: the gate belongs where the verb is actually
-# resolved, once, by the tool that parses it.
+# There is NO write gate: writes target the caller's own project corpus (the cwd gate was
+# removed 2026-10-21 by USER ruling, TRDD-7KY62GNB). Do NOT re-add an argv scan in this
+# launcher: a bash `case " $* " in *" fix "*)` scan refused a plain SEARCH containing the
+# word "fix" or "edit" (`trddgrep "edit the rotator"`) and could not see a verb it never
+# enumerated (ai-maestro#161).
 
 exec node --import "file://$TSX_ENTRY" "$ROOT/scripts/$TOOL.mjs" "$@"

@@ -244,7 +244,7 @@ describe('the archived-card immutability guard still refuses every OTHER field (
     // The line number of the H1 is COMPUTED from the card, not hardcoded: the fixture's
     // frontmatter grows by one line per approval field, so a fixed number would point at
     // a different line in the two cards this table drives.
-    ['raw edit', (id, file) => ['edit', id, '--at-line', String(h1Line(file)), '--expect', '# an approval-record fixture', '--replace', '# rewritten'], { AIM_PILLAR_ALLOW_WRITE: '1' }],
+    ['raw edit', (id, file) => ['edit', id, '--at-line', String(h1Line(file)), '--expect', '# an approval-record fixture', '--replace', '# rewritten'], {}],
   ]
 
   it.each(verbs)('%s is refused on an archived card, file byte-identical', (_label, args, env) => {

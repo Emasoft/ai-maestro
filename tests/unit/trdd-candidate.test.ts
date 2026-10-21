@@ -7,7 +7,7 @@ import {
 } from '@/lib/pillar/trdd-candidate'
 
 /**
- * The shared write-gate predicate (`set`, raw `edit`): the life-stage `status:` rules the
+ * The shared write-guard predicate (`set`, raw `edit`): the life-stage `status:` rules the
  * linter already reports (owner ruling 2026-09-24, TRDD-MQE5D28T), the #168 identity and
  * approval-record protections, and the D8 archived refusal.
  */

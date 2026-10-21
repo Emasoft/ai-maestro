@@ -55,9 +55,8 @@ export function archivedWriteRefusal(zone: string | null | undefined, what: stri
  * WHY IT IS NOT A GENERAL UNFREEZE. The freeze protects a terminal card's ASSERTIONS: a
  * reader who saw the card at close time must find the same words later. This check does not
  * touch a word of the card's prose except a line that was demonstrably FALSE about the card's
- * own state, and it cannot be reached by `AIM_PILLAR_ALLOW_WRITE=1` — that flag lifts the
- * TOOL-level write gate (`lib/pillar/write-gate.ts`), a different guard, and this one is
- * deliberately not wired to it.
+ * own state, and it cannot be reached by any environment variable: a card's immutability is
+ * not a tool-level permission.
  *
  * THE VERDICT, and why it is not a boolean. `agrees` and `unprovable` are DIFFERENT refusals
  * with DIFFERENT remedies: an agreeing claim is a redundant second copy (rule 12 does not

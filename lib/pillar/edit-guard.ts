@@ -390,7 +390,7 @@ function perDocumentCheck(
   const parent = path.basename(path.dirname(opts.filePath))
   const zone = (TRDD_ZONES as readonly string[]).includes(parent) ? (parent as TrddZone) : null
   // G5 (D8): a raw line edit of an archived card is refused whatever it changes — body or
-  // frontmatter. `AIM_PILLAR_ALLOW_WRITE` lifts the tool-level write gate, never this.
+  // frontmatter. No environment variable lifts it.
   //
   // THE ONE EXCEPTION (ai-maestro#179), and it is NARROW by construction. IND rule 12
   // permits removing a body line that FALSELY and MACHINE-VERIFIABLY contradicts the
@@ -399,9 +399,8 @@ function perDocumentCheck(
   // The exception is checked on the DIFF (exactly one changed line, and that line must
   // BE a contradicting pipeline-state claim), so it cannot become a general unfreeze.
   //
-  // It is NOT wired to `AIM_PILLAR_ALLOW_WRITE=1`: that flag lifts the TOOL-level write
-  // gate (lib/pillar/write-gate.ts), a different guard, and this one stays closed to it —
-  // a card's immutability is not a tool-level permission.
+  // It is not wired to any environment variable: a card's immutability is not a
+  // tool-level permission.
   if (zone === 'archived') {
     return ({ prevLines, nextLines, changedLines }) => {
       const column = candidateFrontmatter(prevLines)?.['column'] ?? ''

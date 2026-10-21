@@ -74,16 +74,13 @@ afterEach(() => {
   fs.rmSync(fix, { recursive: true, force: true })
 })
 
-const ALLOW = { AIM_PILLAR_ALLOW_WRITE: '1' }
-
 describe('trddgrep write verbs refuse an ARCHIVED card (D8, step 5 G1/G2/G3/G5)', () => {
   const verbs: Array<[string, (id: string) => string[], Record<string, string>]> = [
     ['check-box (G1)', (id) => ['check-box', id, '1'], {}],
     ['append to the Approval log (G2)', (id) => ['append', id, 'Approval log', 'late note'], {}],
     ['set (G3)', (id) => ['set', id, 'severity', 'high'], {}],
-    // Line 13 of the fixture is `# an immutability fixture`. AIM_PILLAR_ALLOW_WRITE lifts the
-    // tool's write gate, never the archived-card guard.
-    ['raw edit, even with AIM_PILLAR_ALLOW_WRITE=1 (G5)', (id) => ['edit', id, '--at-line', '13', '--expect', '# an immutability fixture', '--replace', '# rewritten'], ALLOW],
+    // Line 13 of the fixture is `# an immutability fixture`.
+    ['raw edit (G5)', (id) => ['edit', id, '--at-line', '13', '--expect', '# an immutability fixture', '--replace', '# rewritten'], {}],
   ]
 
   it.each(verbs)('%s is refused, file byte-identical and still archived', (_label, args, env) => {

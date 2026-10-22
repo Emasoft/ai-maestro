@@ -163,7 +163,7 @@ describe('schema digest', () => {
     ['trigger', { trigger: BASE.trigger.replace('n = 1', 'n = 2') }],
     ['view', { view: BASE.view.replace('SELECT id', 'SELECT id, x') }],
     ['FTS tokenizer', { fts: "CREATE VIRTUAL TABLE f USING fts5(a, b, tokenize='porter')" }],
-    ['generated column', { table: BASE.table.replace('n INTEGER,', 'n INTEGER, g INTEGER GENERATED ALWAYS AS (1) VIRTUAL,') }],
+    ['added generated column', { table: BASE.table.replace('n INTEGER,', 'n INTEGER, g INTEGER GENERATED ALWAYS AS (1) VIRTUAL,') }],
     ['table-level UNIQUE constraint', { table: BASE.table.replace('PRIMARY KEY (id),', 'UNIQUE (x, n), PRIMARY KEY (id),') }],
     ['WITHOUT ROWID', { table: `${BASE.table} WITHOUT ROWID` }],
     ['STRICT', { table: `${BASE.table} STRICT` }],
@@ -193,10 +193,36 @@ describe('schema digest', () => {
     expect(withUniques('UNIQUE (a, b), UNIQUE (c)')).toBe(withUniques('UNIQUE (c), UNIQUE (a, b)'))
   })
 
+  it('expression indexes on lower(x) and upper(x) have different digests', () => {
+    const exprDigest = (fn: string) => built({ i2: `CREATE INDEX i2 ON t(${fn}(x))` })
+    expect(exprDigest('lower')).not.toBe(exprDigest('upper'))
+    expect(exprDigest('lower')).toBe(exprDigest('lower'))
+  })
+
+  it('a same-named TEMP WITHOUT ROWID table does not change the digest of the main table', () => {
+    const create = 'CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT)'
+    const plain = new Database(':memory:')
+    const withTemp = new Database(':memory:')
+    try {
+      plain.exec(create)
+      withTemp.exec(create)
+      withTemp.exec('CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT) WITHOUT ROWID')
+      const rows = withTemp.prepare('PRAGMA table_list("T")').all() as Array<{ schema: string; wr: number }>
+      expect(rows, 'positive control: table_list lists both the main and the temp T').toHaveLength(2)
+      // table_list lists main before temp, so the r.schema === 'main' filter alone cannot redden this
+      // test; what it pins is the main.-qualification of the PRAGMAs (unqualified, they resolve the temp table).
+      expect(rows.map((r) => r.schema)).toEqual(['main', 'temp'])
+      expect(deriveStructuralDigest(withTemp)).toBe(deriveStructuralDigest(plain))
+    } finally {
+      plain.close()
+      withTemp.close()
+    }
+  })
+
   it('a quoted identifier containing "CHECK (" yields no extracted CHECK clause', () => {
     const db = new Database(':memory:')
     try {
-// The unquoted DEFAULT (1) supplies the balanced parens that an unskipped quoted "CHECK (" would wrongly pair with.
+      // The unquoted DEFAULT (1) supplies the balanced parens that an unskipped quoted "CHECK (" would wrongly pair with.
       db.exec('CREATE TABLE q ("CHECK (" INTEGER DEFAULT (1))')
       const parsed = JSON.parse(deriveStructuralCanonical(db)) as { tables: { q: { checks: unknown[] } } }
       expect(parsed.tables.q.checks).toEqual([])

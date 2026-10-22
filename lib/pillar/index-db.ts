@@ -54,13 +54,16 @@ export const SCHEMA_VERSION = 5
  * the AMOUNT of whitespace (one space vs several, line breaks) cannot either — runs are collapsed,
  * not removed, so adding whitespace where there was none (`(x` vs `( x`) DOES change it, as do
  * other textual edits inside the WHERE/CHECK/trigger/view/virtual-table SQL (case, quoting, option
- * order).
+ * order). The key-list text of an expression index (a key with cid -2) is hashed the same
+ * textual way (case, quoting).
  *
  * KNOWN LIMIT: row derivation (the MIGRATIONS run bodies, REQUIRED_TABLES) is NOT covered. Two
  * builders with identical DDL but different re-derivation at the same SCHEMA_VERSION share a stamp;
  * that distinction is SCHEMA_VERSION's job. Also NOT covered: column-level COLLATE, AUTOINCREMENT
  * and ON CONFLICT clauses, because no pragma exposes them and the CREATE SQL of ordinary tables is
- * deliberately not hashed.
+ * deliberately not hashed. Also NOT covered: the expression of a generated column (only VIRTUAL vs
+ * STORED, via hidden, is hashed), and PRIMARY KEY DESC / COLLATE (they live only in the origin 'pk'
+ * index, which is filtered).
  *
  * WHY a bump is needed: after first publish, any change to the derivation or the DDL requires a
  * SCHEMA_VERSION bump, which means appending a (possibly no-op) ladder step, because MIGRATIONS is

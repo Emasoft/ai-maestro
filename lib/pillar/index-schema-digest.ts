@@ -130,6 +130,20 @@ function extractWhere(s: Scan): string | null {
   return last === -1 ? null : text.slice(last).trim()
 }
 
+/** The first parenthesised group (the key list) of a CREATE INDEX statement, or null. */
+function extractKeyList(s: Scan): string | null {
+  const { text, quoted } = s
+  const open = text.split('').findIndex((c, k) => c === '(' && !quoted[k])
+  if (open === -1) return null
+  let depth = 0
+  for (let k = open; k < text.length; k++) {
+    if (quoted[k]) continue
+    if (text[k] === '(') depth++
+    else if (text[k] === ')' && --depth === 0) return text.slice(open, k + 1)
+  }
+  return null
+}
+
 function canon(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(canon)
   if (v && typeof v === 'object') {
@@ -169,27 +183,33 @@ export function deriveStructuralCanonical(db: Database.Database): string {
     } else {
       // hidden is hashed: hidden=1 only occurs in virtual tables (handled above), so the only
       // non-zero values here are 2/3 = GENERATED columns, a real schema change.
-      entry.cols = (db.prepare(`PRAGMA table_xinfo(${q})`).all() as Array<Record<string, unknown>>).map((c) => ({
+      entry.cols = (db.prepare(`PRAGMA main.table_xinfo(${q})`).all() as Array<Record<string, unknown>>).map((c) => ({
         name: c.name, type: c.type, notnull: c.notnull, dflt: c.dflt_value, pk: c.pk, hidden: c.hidden,
       }))
       // WITHOUT ROWID / STRICT change the storage and typing rules and are invisible to table_xinfo.
-      const opts = (db.prepare(`PRAGMA table_list(${q})`).all() as Array<Record<string, unknown>>).find((r) => r.name === t)
+      // Every PRAGMA below is qualified with main.: an unqualified one resolves a same-named TEMP table first.
+      // table_list lists temp too, so also select the main row.
+      const opts = (db.prepare(`PRAGMA main.table_list(${q})`).all() as Array<Record<string, unknown>>).find((r) => r.schema === 'main' && r.name === t)
       entry.wr = opts?.wr
       entry.strict = opts?.strict
       entry.checks = extractChecks(tableScan)
-      entry.fks = (db.prepare(`PRAGMA foreign_key_list(${q})`).all() as Array<Record<string, unknown>>).map((f) => ({
+      entry.fks = (db.prepare(`PRAGMA main.foreign_key_list(${q})`).all() as Array<Record<string, unknown>>).map((f) => ({
         table: f.table, from: f.from, to: f.to, on_update: f.on_update, on_delete: f.on_delete, match: f.match, seq: f.seq,
       }))
     }
-    entry.indexes = (db.prepare(`PRAGMA index_list(${q})`).all() as Array<Record<string, unknown>>)
+    entry.indexes = (db.prepare(`PRAGMA main.index_list(${q})`).all() as Array<Record<string, unknown>>)
       .filter((i) => i.origin !== 'pk')
       .map((i) => {
-        const cols = (db.prepare(`PRAGMA index_xinfo(${JSON.stringify(i.name)})`).all() as Array<Record<string, unknown>>)
+        const cols = (db.prepare(`PRAGMA main.index_xinfo(${JSON.stringify(i.name)})`).all() as Array<Record<string, unknown>>)
           .filter((x) => x.key === 1)
           .map((x) => ({ seqno: x.seqno, cid: x.cid, name: x.name, desc: x.desc, coll: x.coll }))
         // origin 'u' (UNIQUE constraint) indexes carry a SQLite-assigned sqlite_autoindex_<table>_<n> name
         // that depends on constraint ORDER in the CREATE text, so it is neither hashed nor sorted on.
         const named = i.origin === 'c'
+        // Expression keys (cid -2) have no column name, so the key-list text is the only thing that
+        // distinguishes lower(x) from upper(x). The key is ABSENT otherwise so plain indexes hash as before.
+        const hasExpr = cols.some((c) => c.cid === -2)
+        const expr = hasExpr ? extractKeyList(normalize(sqlOf(String(i.name)))) : undefined
         return {
           sortKey: `${i.origin}:${named ? String(i.name) : JSON.stringify(canon(cols))}`,
           rec: {
@@ -199,6 +219,7 @@ export function deriveStructuralCanonical(db: Database.Database): string {
             partial: i.partial,
             where: i.partial ? extractWhere(normalize(sqlOf(String(i.name)))) : null,
             cols,
+            ...(hasExpr ? { expr } : {}),
           },
         }
       })

@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: planned
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-22T00:37:17+0200
+updated: 2026-10-22T18:01:40+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -17,7 +17,7 @@ mandated-by: none
 approved: false
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
-implementation-commits: [b48085869, 32998e611, 77f1132e5]
+implementation-commits: [b48085869, 32998e611, 77f1132e5, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 48de2330c, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a]
 npt: [18X03E6N]
 eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P]
 ---
@@ -25,6 +25,30 @@ eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7H
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on
 
 USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system to use as dependency for all other plugins'. RECON COMPLETE (/tmp/3pillars-plugin-recon.md, 532 lines). CLOSURE: 26 TS/MJS files + 2 entries + 4 leaves = 13,668 LOC; 18 lift as-is, 7 need edits, 7 stay; ZERO Next.js/app imports in the offline closure. The corpus root is ALREADY external-capable (lib/pillar/kinds.ts:232 defaultDesignDirFor(cwd) = cwd + design/, overridable by --design-dir; verified live against a synthetic foreign corpus). Only the WRITE GATE is checkout-keyed, and it re-keys to the plugin root. BLAST RADIUS: 110 files in ai-maestro (10 app/api/trdd routes, 27 lib/, 14 scripts/, server.mjs, 58 tests) + three-pillars-spec-conformance.test.ts, aimaestro-overlay-filename-contract.test.ts, one-json-io-implementation.test.ts, docs/GOVERNANCE-RULES.md 0, and the janitor's rules_installer.py. PHASES: 0 Freeze+baseline (byte + scope-semantics pin) - 1 Plugin skeleton + launcher rewrite + Node pin + native-module story (RISKIEST) - 2 Move the library + 3 entry points, old copies become shims - 3 Rules move (janitor surrenders the 3 IND files; two rule files split; the spec moves) - 4 ai-maestro re-points and the old copies go (the 110-file blast is paid here) - 5 Python parity across the TS plugin, ai-maestro-plugin's 2471-LOC Python pillar scripts, and the janitor's trdd_common.py. RULE MOVEMENT: the 3 IND universal bases (trdd-design-tasks, prrd-design-rules, universal-kanban) MOVE to the plugin (already plugin-shipped by the janitor, so it is a transfer of ownership and the janitor's installer must stop pushing them); the 6 DEP harness overlays STAY in ai-maestro except aimaestro-pillar-cli-usage.md which SPLITS; governance-trdd-kanban.md SPLITS (CLI half to plugin, approval half to ai-maestro) and currently has NO canonical home in either repo; project-local rules STAY. PHASE 1 RISKS: the write gate's 'inside the ai-maestro checkout' semantic becomes false and CLAUDE_PLUGIN_ROOT is ephemeral per update; better-sqlite3 is ABI-locked and needs a host C++ toolchain or per-platform prebuilts (the dev-browser precedent ships a prebuilt binary); the Node pin must be re-established from zero and must NOT repeat scripts/pin-node.sh's silent zsh degradation (measured bash v22.23.1 vs zsh v26.5.0, past engines <26). FIVE OWNER QUESTIONS: (1) does the plugin REPLACE the janitor's ownership of the IND bases or sit beside it - two plugins pushing ~/.claude/rules/ will fight; (2) who owns governance-trdd-kanban.md, which has no source in either repo today; (3) is ai-maestro-plugin's Python pillar implementation retired or is it the server-side path - two live implementations of one normative contract is the drift surface; (4) does the plugin ship a memgrep equivalent or depend on the janitor's Rust memgrep via a dependencies entry; (5) is better-sqlite3 acceptable as a plugin dependency at all - if not the index format is a Phase-1 decision.
+
+## Round 3-5 record (2026-10-22)
+1. USER decision on the stamp design (verbatim): "A" (option A = structural SCHEMA_DIGEST builder stamp).
+2. USER decision on the takeover (verbatim): "Require an explicit flag (Recommended)". The reason: other processes holding open handles on the old inode can unlink the rebuilt index's -wal/-shm when they close (review 3 finding B1). This is INFERRED, not reproduced.
+3. Design: the takeover is a REBUILD, never a stamp reset. Reset-and-adopt would put our digest on DDL we did not write (a lying stamp). This was an advisor decision, not a USER ruling.
+4. A takeover is safe only after plan Step 8 (yarn build && pm2 restart ecosystem.config.js --update-env). A stale .next server is an older builder, and the two would ping-pong.
+5. Census: 5 indexes stamped 531618039 were found and reset BEFORE the review. Backup: docs_dev/backups/stamp-531618039-20261022_155113+0200/.
+6. A Step 8 check is still open: confirm the old binary ignores a non-zero application_id.
+7. Implementation commits this session: 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 48de2330c, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a. All added to the frontmatter implementation-commits list.
+8. Corrections to earlier commit messages (each checked against git show -s --format=%B):
+8a. 1cbe9820b: "forever" (two builders would each delete the other's index, forever) is inferred, not observed. Its N1 neuter cmp result came from the worker, not the orchestrator.
+8b. 48de2330c: "Measured against the resolver's order" should read "derived" from reading the resolver's order.
+8c. e5971952e: the line "tsc and eslint are clean" rested on a partial eslint run (lib/pillar and the stamp test), not a whole-repo run; 1a643a295 already says so.
+8d. 1a643a295: overclaims in the sentence "Each new field's neuter reddened exactly its own test (sets in reports/3-pillars/20261022_154732+0200-optA-amend.md, gitignored)". What the message supports: the neuter sets are recorded in a gitignored worker report; it does not say the orchestrator re-ran them, and it admits the quote-skip fixture's first version did not redden. The "eslint . --quiet over the FULL repo 0" line is likewise a claim without a recorded orchestrator run in the message.
+8e. 6d64e0aac: its claim that the unqualified table_list PRAGMA "resolves a same-named TEMP table first" was inferred; 29aeeea38 already corrected it (observed: table_list returns only the main row).
+8f. 48a9a61c3: overclaims the temp-trigger pin ("That pins the exclusion of TEMP triggers"). Its neuter added all of temp.sqlite_master, and the same-named temp table alone reddened the test; 78d23caac is the commit that pins TEMP-trigger exclusion.
+8g. 59d2c7d2a, (a): its disclosure "Rated LOW: the rebuild follows" is wrong. If recordHeal throws after the delete, the error propagates out of openIndex and nothing is rebuilt in that run. The NEXT open rebuilds, because the index is regenerable, so the risk stays LOW.
+8h. 59d2c7d2a, (b): not disclosed that the precondition is worded three ways: the detail says "using it first", the tick says "each index first", the CLI messages at trddgrep.mjs 1079/1085 say "this index".
+8i. 59d2c7d2a, (c): not disclosed that the openIndex detail suffix appears in every tryIndex walk-fallback warning.
+8j. 59d2c7d2a, (d): not disclosed that the 1085 advice text is untested (the message names only the ~1079 message as untested).
+8k. 59d2c7d2a, (e): the 1085 CLI message asserts "can corrupt the rebuilt index" as fact, while B1 is inferred (the commit message itself says inferred, the shipped text does not).
+8l. 59d2c7d2a, (f): "A corpus-less cwd also exits 2." was the reason for adding the text assertion to the --all --repair test, not a separate measurement.
+9. Review findings rejected, with reasons: (i) "--all --repair is a regression": it was already refused at HEAD. (ii) The "answering from the walk" wording: LOW, left as is. (iii) "Takeover step 2 (re-read the stamp under the lock) is unsupported": REFUTED. foreignBuilderStamp(probe) runs after BEGIN IMMEDIATE and before the inode guard in takeOverForeign (lib/pillar/index-db.ts).
+10. Worker-tool disclosure: the round-5 workers used the Edit tool and sed -i, not fastedit. The orchestrator verified every written line in the interdiff.
 
 ## Approval log
 

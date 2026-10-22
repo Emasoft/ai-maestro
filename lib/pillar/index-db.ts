@@ -55,7 +55,11 @@ export const SCHEMA_VERSION = 5
  * not removed, so adding whitespace where there was none (`(x` vs `( x`) DOES change it, as do
  * other textual edits inside the WHERE/CHECK/trigger/view/virtual-table SQL (case, quoting, option
  * order). The key-list text of an expression index (a key with cid -2) is hashed the same
- * textual way (case, quoting).
+ * textual way (case, quoting); that is the WHOLE key list, so the quoting/case of PLAIN columns in a
+ * mixed list like (x, lower(y)) also counts.
+ *
+ * The digest covers the MAIN schema only: temp objects, including TEMP triggers on main tables, are
+ * connection-scoped and excluded.
  *
  * KNOWN LIMIT: row derivation (the MIGRATIONS run bodies, REQUIRED_TABLES) is NOT covered. Two
  * builders with identical DDL but different re-derivation at the same SCHEMA_VERSION share a stamp;

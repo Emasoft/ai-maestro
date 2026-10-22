@@ -188,7 +188,8 @@ export function deriveStructuralCanonical(db: Database.Database): string {
       }))
       // WITHOUT ROWID / STRICT change the storage and typing rules and are invisible to table_xinfo.
       // Every PRAGMA below is qualified with main.: an unqualified one resolves a same-named TEMP table first.
-      // table_list lists temp too, so also select the main row.
+      // Measured (better-sqlite3): main.table_list(T) already returns ONLY the main row even when a temp T exists, so the
+      // schema === 'main' filter below is belt-and-braces.
       const opts = (db.prepare(`PRAGMA main.table_list(${q})`).all() as Array<Record<string, unknown>>).find((r) => r.schema === 'main' && r.name === t)
       entry.wr = opts?.wr
       entry.strict = opts?.strict

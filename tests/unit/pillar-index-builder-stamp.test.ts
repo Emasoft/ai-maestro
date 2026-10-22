@@ -199,18 +199,23 @@ describe('schema digest', () => {
     expect(exprDigest('lower')).toBe(exprDigest('lower'))
   })
 
-  it('a same-named TEMP WITHOUT ROWID table does not change the digest of the main table', () => {
-    const create = 'CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT)'
+  it('a same-named TEMP table (other columns, index, FK, WITHOUT ROWID) does not change the digest of the main table', () => {
+    // Shapes differ between main T and temp T on every axis a main.-qualified PRAGMA reads, and the two
+    // indexes share the NAME im, so each of table_xinfo, index_list, index_xinfo and foreign_key_list
+    // resolves to the temp object when left unqualified, and each qualifier is load-bearing on its own.
+    // (main.table_list cannot be: it returns only the main row, see the comment in index-schema-digest.ts.)
+    const create = 'CREATE TABLE P (id INTEGER PRIMARY KEY); CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT); CREATE INDEX im ON T(x)'
     const plain = new Database(':memory:')
     const withTemp = new Database(':memory:')
     try {
       plain.exec(create)
       withTemp.exec(create)
-      withTemp.exec('CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT) WITHOUT ROWID')
+      withTemp.exec(
+        'CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT, z TEXT, p INTEGER REFERENCES P(id)) WITHOUT ROWID; CREATE UNIQUE INDEX temp.im ON T(y, z)',
+      )
       const rows = withTemp.prepare('PRAGMA table_list("T")').all() as Array<{ schema: string; wr: number }>
-      expect(rows, 'positive control: table_list lists both the main and the temp T').toHaveLength(2)
-      // table_list lists main before temp, so the r.schema === 'main' filter alone cannot redden this
-      // test; what it pins is the main.-qualification of the PRAGMAs (unqualified, they resolve the temp table).
+      // Positive control, a tripwire on SQLite's ordering: unqualified table_list lists main before temp. A SQLite
+      // upgrade that reorders it reddens this with no code bug; that is exactly when the schema === 'main' filter matters.
       expect(rows.map((r) => r.schema)).toEqual(['main', 'temp'])
       expect(deriveStructuralDigest(withTemp)).toBe(deriveStructuralDigest(plain))
     } finally {

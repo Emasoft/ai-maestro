@@ -11,7 +11,7 @@
 import { execFile, execFileSync as nodeExecFileSync } from 'child_process'
 import { promisify } from 'util'
 
-import { assertAuthorizedAgentWorkdir } from '@/lib/agent-workdir-policy'
+import { assertAuthorizedAgentWorkdir } from './agent-workdir-policy'
 
 // Shell-free command execution — prevents shell injection by passing args as array
 const execFileAsync = promisify(execFile)
@@ -374,7 +374,7 @@ export class TmuxRuntime implements AgentRuntime {
     // reports the session already gone: "no such session" means the pane is dead, which is the
     // reason to revoke, not a reason to skip. Dynamic import: agent-registry imports this module.
     // A revocation failure throws — it is the failure that leaves a live credential behind.
-    const { revokeSessionSecretForSession } = await import('@/lib/agent-registry')
+    const { revokeSessionSecretForSession } = await import('./agent-registry')
     await revokeSessionSecretForSession(name)
     if (killError) throw killError
   }

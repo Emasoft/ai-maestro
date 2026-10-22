@@ -20,13 +20,13 @@ import { randomBytes } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
-import { TRDD_ZONES, isoLocal, type TrddZone } from '@/lib/trdd-store'
+import { TRDD_ZONES, isoLocal, type TrddZone } from './trdd-store'
 import {
   AUTHORITY_RANK, VALID_COLUMNS, expectedZone, statusForZone, parseTrddIdentity, TRDD_IDENTITY_FORMS,
-} from '@/lib/trdd-vocabulary'
-import { scopeOfDesignDir, trddSlugFromTitle } from '@/lib/pillar/kinds'
-import { mainAgentProjectMismatch } from '@/lib/trdd-identity'
-import { userDesignRoot } from '@/lib/pillar/user-design-root'
+} from './trdd-vocabulary'
+import { scopeOfDesignDir, trddSlugFromTitle } from './pillar/kinds'
+import { mainAgentProjectMismatch } from './trdd-identity'
+import { userDesignRoot } from './pillar/user-design-root'
 
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' // 8-char UPPERCASE base36 — the canonical id
 

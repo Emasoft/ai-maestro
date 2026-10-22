@@ -22,11 +22,11 @@ import fs from 'fs'
 import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import { compare as jsonPatchCompare } from 'fast-json-patch'
-import type { UserRecord, UsersFile } from '@/types/user'
-import type { JsonPatch } from '@/types/json-patch'
-import { withLock } from '@/lib/file-lock'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { SignedLedger } from '@/lib/signed-ledger'
+import type { UserRecord, UsersFile } from '../types/user'
+import type { JsonPatch } from '../types/json-patch'
+import { withLock } from './file-lock'
+import { getStateDir } from './ecosystem-constants'
+import { SignedLedger } from './signed-ledger'
 
 const AIMAESTRO_DIR = getStateDir()
 const USERS_FILE = path.join(AIMAESTRO_DIR, 'users.json')

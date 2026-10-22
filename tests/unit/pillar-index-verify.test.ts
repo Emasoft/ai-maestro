@@ -427,12 +427,13 @@ describe('trddgrep index-verify --repair — scope and busy reporting', () => {
   const FOREIGN = SCHEMA_DIGEST ^ 1
 
   function cli(args: string[], cwd: string = REPO) {
+    const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', HOME: tmp, AIM_PILLAR_INDEX_DIR: tmp }
+    // A developer's TSX_TSCONFIG_PATH would silently restore the old '@/' alias workaround.
+    delete env.TSX_TSCONFIG_PATH
     const r = spawnSync(process.execPath, ['--import', `file://${tsxEntry}`, path.join(REPO, 'scripts', 'trddgrep.mjs'), ...args], {
       cwd,
       encoding: 'utf-8',
-      // tsx resolves the '@/' tsconfig paths from the spawn cwd; with a non-REPO cwd it needs the repo tsconfig named explicitly.
-      // This workaround goes away once the '@/' aliases are replaced with relative imports (plan Step 2.5).
-      env: { ...process.env, NO_COLOR: '1', HOME: tmp, AIM_PILLAR_INDEX_DIR: tmp, ...(cwd !== REPO ? { TSX_TSCONFIG_PATH: path.join(REPO, 'tsconfig.json') } : {}) },
+      env,
     })
     return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' }
   }
@@ -482,6 +483,9 @@ describe('trddgrep index-verify --repair — scope and busy reporting', () => {
     expect(r.status).toBe(2)
     expect(r.stderr).toContain(`${path.basename(file)}: built by another trddgrep binary (stamp ${FOREIGN}, ours ${SCHEMA_DIGEST})`)
     expect(r.stderr).toContain('--repair --take-over-foreign')
+    // The plain foreign refusal must tell the user to stop the other process before taking over. The takeover-changed message (trddgrep.mjs ~1079) is not pinned by any test yet (TRDD-USQWNS59).
+    expect(r.stderr).toContain('first stop any other process using this index')
+    expect(r.stderr).toContain('or it can corrupt the rebuilt index')
     expect(createHash('sha256').update(fs.readFileSync(file)).digest('hex')).toBe(bytes)
     expect(fs.existsSync(ledgerFileFor(file))).toBe(false)
     expect(fs.existsSync(`${file}-wal`)).toBe(false)

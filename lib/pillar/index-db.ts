@@ -29,7 +29,7 @@ import Database from 'better-sqlite3'
  * new ladder step — editing an existing step means two machines that both report
  * the same `user_version` disagree about their shape, which no validate can detect.
  */
-import { corpusIdentity } from '@/lib/corpus-identity'
+import { corpusIdentity } from '../corpus-identity'
 
 export const SCHEMA_VERSION = 5
 

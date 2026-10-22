@@ -25,7 +25,7 @@
  */
 
 import path from 'path'
-import { corpusIdentity } from '@/lib/corpus-identity'
+import { corpusIdentity } from '../corpus-identity'
 
 export type PillarName = 'trdd' | 'prrd' | 'spec'
 

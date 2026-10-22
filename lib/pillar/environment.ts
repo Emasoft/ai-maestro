@@ -46,7 +46,7 @@
 import fs from 'fs'
 import path from 'path'
 
-import { statePath } from '@/lib/ecosystem-constants'
+import { statePath } from '../ecosystem-constants'
 
 export type PillarEnvironment =
   | { mode: 'standalone'; reason: string }

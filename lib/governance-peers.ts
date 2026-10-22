@@ -8,12 +8,12 @@
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, unlinkSync, renameSync } from 'fs'
 import path from 'path'
-import type { GovernancePeerState, PeerTeamSummary } from '@/types/governance'
-import { isManager, getManagerId } from '@/lib/governance'
-import { loadTeams } from '@/lib/team-registry'
+import type { GovernancePeerState, PeerTeamSummary } from '../types/governance'
+import { isManager, getManagerId } from './governance'
+import { loadTeams } from './team-registry'
 // SF-024: File lock for serializing peer governance writes per host
-import { withLock } from '@/lib/file-lock'
-import { statePath } from '@/lib/ecosystem-constants'
+import { withLock } from './file-lock'
+import { statePath } from './ecosystem-constants'
 
 const PEERS_DIR = statePath('governance-peers')
 

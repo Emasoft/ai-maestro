@@ -1,5 +1,5 @@
 import argon2 from 'argon2'
-import { loadSecurityConfig } from '@/lib/security-config'
+import { loadSecurityConfig } from './security-config'
 
 // SEC: argon2 parameters flow in from the encrypted security-config, which an
 // attacker could tamper (file write) or craft via PATCH /api/settings/security.

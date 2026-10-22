@@ -1,13 +1,13 @@
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import type { LedgerEntry, LedgerFile, LedgerStats, VerifyResult, AppendOptions } from '@/types/ledger'
-import type { JsonPatch } from '@/types/json-patch'
-import { getHostPublicKeyHex, signHostAttestation } from '@/lib/host-keys'
-import { acquireLock } from '@/lib/file-lock'
-import { getSelfHostId } from '@/lib/hosts-config'
-import { verifyWithCurrentOrPrevious, getPreviousPublicKeyHex } from '@/lib/key-rotation'
-import { loadSecurityConfig } from '@/lib/security-config'
+import type { LedgerEntry, LedgerFile, LedgerStats, VerifyResult, AppendOptions } from '../types/ledger'
+import type { JsonPatch } from '../types/json-patch'
+import { getHostPublicKeyHex, signHostAttestation } from './host-keys'
+import { acquireLock } from './file-lock'
+import { getSelfHostId } from './hosts-config'
+import { verifyWithCurrentOrPrevious, getPreviousPublicKeyHex } from './key-rotation'
+import { loadSecurityConfig } from './security-config'
 
 const GENESIS_HASH = '0'.repeat(64)
 

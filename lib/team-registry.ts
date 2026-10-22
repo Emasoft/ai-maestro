@@ -9,14 +9,14 @@ import fs from 'fs'
 import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import { compare as jsonPatchCompare } from 'fast-json-patch'
-import type { Team, TeamsFile } from '@/types/team'
-import type { TeamType } from '@/types/governance'
-import type { AgentRole } from '@/types/agent'
-import type { JsonPatch } from '@/types/json-patch'
-import { withLock } from '@/lib/file-lock'
-import { broadcastGovernanceSync } from '@/lib/governance-sync'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { SignedLedger } from '@/lib/signed-ledger'
+import type { Team, TeamsFile } from '../types/team'
+import type { TeamType } from '../types/governance'
+import type { AgentRole } from '../types/agent'
+import type { JsonPatch } from '../types/json-patch'
+import { withLock } from './file-lock'
+import { broadcastGovernanceSync } from './governance-sync'
+import { getStateDir } from './ecosystem-constants'
+import { SignedLedger } from './signed-ledger'
 
 // --- Team Name Validation Constants ---
 // Mirrors agent name rigor from app/api/v1/register/route.ts but allows spaces/display chars
@@ -56,7 +56,7 @@ export function sanitizeTeamName(raw: string): string {
  */
 async function assertNewSlotHolderIsLiveAgent(newId: string | null | undefined, currentId: string | null | undefined, label: string): Promise<void> {
   if (!newId || newId === (currentId ?? null)) return
-  const { getAgent } = await import('@/lib/agent-registry')
+  const { getAgent } = await import('./agent-registry')
   if (!getAgent(newId)) {
     throw new TeamValidationException(`${label} agent not found`, 404)
   }
@@ -71,7 +71,7 @@ async function assertNewSlotHolderIsLiveAgent(newId: string | null | undefined, 
 async function resolveSlotBarredId(managerId: string | null | undefined, data: { chiefOfStaffId?: string | null; orchestratorId?: string | null }): Promise<string | null> {
   if (managerId !== undefined) return managerId
   if (!data.chiefOfStaffId && !data.orchestratorId) return null
-  const { getManagerId } = await import('@/lib/governance')
+  const { getManagerId } = await import('./governance')
   return getManagerId()
 }
 
@@ -482,7 +482,7 @@ export async function deleteTeam(id: string): Promise<boolean> {
 async function resolveHibernationDeps() {
   // The imports stay dynamic (not top-of-file) to avoid a static import cycle
   // — team-registry must not statically depend on agent-registry.
-  const { getAgent, revokeSessionSecret } = await import('@/lib/agent-registry')
+  const { getAgent, revokeSessionSecret } = await import('./agent-registry')
   const { execFile } = await import('child_process')
   const { promisify } = await import('util')
   const execFileAsync = promisify(execFile)
@@ -678,7 +678,7 @@ const R12_1_REQUIRED_TITLES: readonly AgentRole[] = [
  * arg passed here), so a tombstoned agent's title never counts toward completeness.
  */
 export async function isTeamComplete(team: Team): Promise<boolean> {
-  const { getAgent } = await import('@/lib/agent-registry')
+  const { getAgent } = await import('./agent-registry')
   const ids = new Set<string>(team.agentIds)
   if (team.chiefOfStaffId) ids.add(team.chiefOfStaffId)
 

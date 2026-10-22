@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import { getStateDir } from '@/lib/ecosystem-constants'
+import { getStateDir } from './ecosystem-constants'
 
 const CONFIG_PATH = path.join(getStateDir(), 'security-config.enc')
 const ALGORITHM = 'aes-256-gcm'
@@ -147,7 +147,7 @@ function encryptConfig(config: SecurityConfig, password: string): string {
 // not an audit trail. Records the key/section NAME only, never the stored value.
 function recordFallback(kind: 'field' | 'section', name: string): void {
   // Lazy import: ledger-emit -> agent-registry -> signed-ledger imports this module (a cycle).
-  import('@/lib/ledger-emit')
+  import('./ledger-emit')
     .then(m => m.emitAgentOp(
       'security_config_fallback',
       [{ op: 'replace', path: `/securityConfig/${kind}/${name}`, value: 'default' }],

@@ -3,21 +3,21 @@ import path from 'path'
 import os from 'os'
 import { v4 as uuidv4 } from 'uuid'
 import { compare as jsonPatchCompare } from 'fast-json-patch'
-import { readJsonArray } from '@/lib/json-io'
-import type { Agent, AgentSummary, AgentSession, CreateAgentRequest, UpdateAgentRequest, UpdateAgentMetricsRequest, DeploymentType } from '@/types/agent'
-import { parseSessionName, computeSessionName } from '@/types/agent'
-import { getSelfHost, getSelfHostId } from '@/lib/hosts-config'
+import { readJsonArray } from './json-io'
+import type { Agent, AgentSummary, AgentSession, CreateAgentRequest, UpdateAgentRequest, UpdateAgentMetricsRequest, DeploymentType } from '../types/agent'
+import { parseSessionName, computeSessionName } from '../types/agent'
+import { getSelfHost, getSelfHostId } from './hosts-config'
 // The PURE path policy — no registry import, so no cycle. This is the one copy of
 // the forbidden-directory rules (TRDD-QMD7X3FB); lib/agent-workdir-policy.ts (the
 // authorization authority) uses the same module.
-import { checkWorkdirPathPolicy } from '@/lib/workdir-path-policy'
-import { renameInIndex, removeFromIndex } from '@/lib/amp-inbox-writer'
-import { invalidateAgentCache } from '@/lib/messageQueue'
-import { sessionExistsSync, killSessionSync, renameSessionSync } from '@/lib/agent-runtime'
-import { withLock } from '@/lib/file-lock'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { SignedLedger } from '@/lib/signed-ledger'
-import type { JsonPatch } from '@/types/json-patch'
+import { checkWorkdirPathPolicy } from './workdir-path-policy'
+import { renameInIndex, removeFromIndex } from './amp-inbox-writer'
+import { invalidateAgentCache } from './messageQueue'
+import { sessionExistsSync, killSessionSync, renameSessionSync } from './agent-runtime'
+import { withLock } from './file-lock'
+import { getStateDir } from './ecosystem-constants'
+import { SignedLedger } from './signed-ledger'
+import type { JsonPatch } from '../types/json-patch'
 
 const AIMAESTRO_DIR = getStateDir()
 const AGENTS_DIR = path.join(AIMAESTRO_DIR, 'agents')
@@ -1666,7 +1666,7 @@ export async function removeSessionFromAgent(agentId: string, sessionIndex: numb
 // Email Identity Management
 // ============================================================================
 
-import type { EmailAddress, EmailIndexResponse, EmailConflictError, AMPAddress, AMPAddressIndexEntry } from '@/types/agent'
+import type { EmailAddress, EmailIndexResponse, EmailConflictError, AMPAddress, AMPAddressIndexEntry } from '../types/agent'
 
 /**
  * Normalize email address for case-insensitive comparison
@@ -2287,7 +2287,7 @@ export async function updateAMPAddress(
 // Skills Management
 // ============================================================================
 
-import type { AgentSkillsConfig, AgentCustomSkill } from '@/types/agent'
+import type { AgentSkillsConfig, AgentCustomSkill } from '../types/agent'
 
 /**
  * Default AI Maestro skills included with every agent

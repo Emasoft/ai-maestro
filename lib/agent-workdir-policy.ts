@@ -42,7 +42,7 @@
 import { homedir } from 'os'
 import { resolve } from 'path'
 
-import { loadAgents, getAgentByNameAnyHost } from '@/lib/agent-registry'
+import { loadAgents, getAgentByNameAnyHost } from './agent-registry'
 // The PURE path half lives in its own module so lib/agent-registry.ts — which this
 // file imports — can enforce it at the single writer without an import cycle
 // (TRDD-QMD7X3FB). There is exactly one copy of the forbidden-directory rules.
@@ -51,7 +51,7 @@ import {
   checkWorkdirPathPolicy,
   isUnder,
   type WorkdirVerdict,
-} from '@/lib/workdir-path-policy'
+} from './workdir-path-policy'
 
 const HOME = homedir()
 

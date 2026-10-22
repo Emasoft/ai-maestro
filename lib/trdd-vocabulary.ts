@@ -12,7 +12,7 @@
  * `lib/trdd-graph.ts` and `lib/trdd-doctor.ts` re-export these same names so every
  * existing importer keeps compiling unchanged — the move is invisible to them.
  */
-import { DEFAULT_STATUSES } from '@/types/task'
+import { DEFAULT_STATUSES } from '../types/task'
 import type { TrddZone } from './pillar/kinds'
 
 /**

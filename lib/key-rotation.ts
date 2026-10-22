@@ -1,9 +1,9 @@
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { loadSecurityConfig } from '@/lib/security-config'
-import { acquireLock } from '@/lib/file-lock'
+import { getStateDir } from './ecosystem-constants'
+import { loadSecurityConfig } from './security-config'
+import { acquireLock } from './file-lock'
 
 function getRotationIntervalMs(): number {
   return loadSecurityConfig().keyRotation.intervalDays * 24 * 60 * 60 * 1000

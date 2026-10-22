@@ -11,15 +11,15 @@
  * - getPeerHosts(): Get all other hosts
  */
 
-import { Host, HostsConfig } from '@/types/host'
+import { Host, HostsConfig } from '../types/host'
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
 // MF-010: Use the shared file-lock instead of a duplicate local lock implementation.
 // The shared lock has 30s timeout (vs the old 5s), consistent naming, and is visible
 // to other modules that also use file-lock.ts to prevent cross-module races.
-import { withLock as sharedWithLock } from '@/lib/file-lock'
-import { statePath } from '@/lib/ecosystem-constants'
+import { withLock as sharedWithLock } from './file-lock'
+import { statePath } from './ecosystem-constants'
 
 /**
  * Execute a function with 'hosts' lock protection.

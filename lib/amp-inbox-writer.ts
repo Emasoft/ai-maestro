@@ -18,16 +18,16 @@ import { promises as fs } from 'fs'
 import * as fsSync from 'fs'
 import path from 'path'
 import os from 'os'
-import { statePath } from '@/lib/ecosystem-constants'
-import type { AMPEnvelope, AMPPayload } from '@/lib/types/amp'
-import { withLock } from '@/lib/file-lock'
+import { statePath } from './ecosystem-constants'
+import type { AMPEnvelope, AMPPayload } from './types/amp'
+import { withLock } from './file-lock'
 
 const AMP_DIR = path.join(os.homedir(), '.agent-messaging')
 const AMP_AGENTS_DIR = path.join(AMP_DIR, 'agents')
 const AMP_INDEX_FILE = path.join(AMP_AGENTS_DIR, '.index.json')
 
 // Lazy-resolved registry module (see assertReplyToInbound for why it is cached).
-let agentRegistryModule: typeof import('@/lib/agent-registry') | null = null
+let agentRegistryModule: typeof import('./agent-registry') | null = null
 
 // TEST HOOK ONLY — lets the suite drive unmarkReplied's unset-memo invariant
 // without a second process. Never called in production.
@@ -135,13 +135,13 @@ function resolveAgentAMPHome(agentName: string, agentId?: string): string {
     return getAgentAMPHomeById(indexedId)
   }
   // 3. Last resort: look up UUID from agent registry
-  const { getAgentByName, getAgentByAlias } = require('@/lib/agent-registry')
+  const { getAgentByName, getAgentByAlias } = require('./agent-registry')
   const agent = getAgentByName(agentName) || getAgentByAlias(agentName)
   if (agent?.id) {
     return getAgentAMPHomeById(agent.id)
   }
   // No UUID found - try one more approach: look up by name on any host
-  const { getAgentByNameAnyHost } = require('@/lib/agent-registry')
+  const { getAgentByNameAnyHost } = require('./agent-registry')
   const anyHostAgent = getAgentByNameAnyHost(agentName)
   if (anyHostAgent?.id) {
     return getAgentAMPHomeById(anyHostAgent.id)
@@ -373,7 +373,7 @@ export async function initAgentAMPHome(agentName: string, agentId?: string): Pro
         // Resolve tenant from hosts config or fallback to 'default'
         let tenant = agentSection.tenant || 'default'
         try {
-          const { getOrganization } = require('@/lib/hosts-config')
+          const { getOrganization } = require('./hosts-config')
           const org = getOrganization()
           if (org) tenant = org
         } catch {
@@ -714,7 +714,7 @@ export async function assertReplyToInbound(
   // share one resolved module — deterministic under test, one less lookup in
   // production.
   if (!agentRegistryModule) {
-    agentRegistryModule = await import('@/lib/agent-registry')
+    agentRegistryModule = await import('./agent-registry')
   }
   const agent = agentRegistryModule.getAgent(senderAgentId)
   if (!agent) {

@@ -12,14 +12,14 @@
  */
 
 import { createHash } from 'crypto'
-import { getHosts, getHostById, getSelfHostId, isSelf } from '@/lib/hosts-config'
-import { signHostAttestation, verifyHostAttestation } from '@/lib/host-keys'
-import { getManagerId } from '@/lib/governance'
-import { getAgent } from '@/lib/agent-registry'
-import { loadTeams } from '@/lib/team-registry'
-import { savePeerGovernance } from '@/lib/governance-peers'
-import type { GovernanceSyncType, GovernanceSyncMessage, GovernancePeerState, PeerTeamSummary } from '@/types/governance'
-import type { Team } from '@/types/team'
+import { getHosts, getHostById, getSelfHostId, isSelf } from './hosts-config'
+import { signHostAttestation, verifyHostAttestation } from './host-keys'
+import { getManagerId } from './governance'
+import { getAgent } from './agent-registry'
+import { loadTeams } from './team-registry'
+import { savePeerGovernance } from './governance-peers'
+import type { GovernanceSyncType, GovernanceSyncMessage, GovernancePeerState, PeerTeamSummary } from '../types/governance'
+import type { Team } from '../types/team'
 
 /** Default TTL in seconds before peer governance data is considered stale */
 const DEFAULT_TTL = 300

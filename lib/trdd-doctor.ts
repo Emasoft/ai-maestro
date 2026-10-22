@@ -159,7 +159,7 @@ export function countDesignDividers(body: string): number {
 
 import { SHIPPED } from './trdd-vocabulary'
 import { scopeOfDesignDir } from './pillar/kinds'
-import { corpusIdentity } from '@/lib/corpus-identity'
+import { corpusIdentity } from './corpus-identity'
 
 /** A grep-first bool field is written `true`/`false` (bare or quoted). Anything else is undefined. */
 export function boolFieldValue(v: unknown): boolean | undefined {

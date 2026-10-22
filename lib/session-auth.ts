@@ -13,7 +13,7 @@
  */
 
 import { createHash, randomBytes } from 'crypto'
-import { loadSecurityConfig } from '@/lib/security-config'
+import { loadSecurityConfig } from './security-config'
 
 // ============================================================================
 // Types

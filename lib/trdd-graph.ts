@@ -22,7 +22,7 @@
  * `depth1`, `unclaimed`, `kindMismatch` and `parentMismatch` are all gated on it,
  * so a TRDD without it is claimed but unguarded. Adding it is migrate-on-touch.
  */
-import { TRDD_ZONES, listTrddFiles, parseTrddFile, type ParsedTrdd, type TrddZone } from '@/lib/trdd-store'
+import { TRDD_ZONES, listTrddFiles, parseTrddFile, type ParsedTrdd, type TrddZone } from './trdd-store'
 // V1_STATUS_TO_COLUMN and TERMINAL_DONE moved to lib/trdd-vocabulary.ts (a LEAF module,
 // importing only @/types/task) so lib/trdd-edit-guard.ts can share this grammar without
 // closing a cycle back through trdd-store.ts. Re-exported here so every existing importer
@@ -41,7 +41,7 @@ import {
   refValues,
   isDecisionBlocker,
   parseDecisionBlocker,
-} from '@/lib/trdd-vocabulary'
+} from './trdd-vocabulary'
 export { TERMINAL_DONE, V1_STATUS_TO_COLUMN }
 
 export interface TrddNode {

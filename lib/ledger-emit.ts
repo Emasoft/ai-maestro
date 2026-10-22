@@ -32,9 +32,9 @@
  * banner in Settings → Diagnostics.
  */
 
-import type { JsonPatch } from '@/types/json-patch'
-import type { LedgerOp, LedgerActor } from '@/types/ledger'
-import { registryLedger } from '@/lib/agent-registry'
+import type { JsonPatch } from '../types/json-patch'
+import type { LedgerOp, LedgerActor } from '../types/ledger'
+import { registryLedger } from './agent-registry'
 
 /** Authorization source hints that map to LedgerActor. */
 export interface EmitAuthContext {

@@ -9,16 +9,16 @@ import fs from 'fs'
 import path from 'path'
 import { compare as jsonPatchCompare } from 'fast-json-patch'
 import { loadTeams, getTeam } from './team-registry'
-import { withLock } from '@/lib/file-lock'
-import type { GovernanceConfig, RecoverySmtpConfig } from '@/types/governance'
-import { DEFAULT_GOVERNANCE_CONFIG } from '@/types/governance'
-import { broadcastGovernanceSync } from '@/lib/governance-sync'
-import type { Team } from '@/types/team'
-import type { JsonPatch } from '@/types/json-patch'
-import { getAgent } from '@/lib/agent-registry'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { SignedLedger } from '@/lib/signed-ledger'
-import { invalidateAllSessions } from '@/lib/session-auth'
+import { withLock } from './file-lock'
+import type { GovernanceConfig, RecoverySmtpConfig } from '../types/governance'
+import { DEFAULT_GOVERNANCE_CONFIG } from '../types/governance'
+import { broadcastGovernanceSync } from './governance-sync'
+import type { Team } from '../types/team'
+import type { JsonPatch } from '../types/json-patch'
+import { getAgent } from './agent-registry'
+import { getStateDir } from './ecosystem-constants'
+import { SignedLedger } from './signed-ledger'
+import { invalidateAllSessions } from './session-auth'
 
 const AIMAESTRO_DIR = getStateDir()
 const GOVERNANCE_FILE = path.join(AIMAESTRO_DIR, 'governance.json')
@@ -196,8 +196,8 @@ export function saveGovernance(config: GovernanceConfig): void {
 
 /** Set governance password (Argon2id, memory-hard). Re-encrypts security config with new password. */
 export async function setPassword(plaintext: string): Promise<void> {
-  const { hashPassword } = await import('@/lib/argon2')
-  const { reEncryptWithNewPassword, isUnlocked } = await import('@/lib/security-config')
+  const { hashPassword } = await import('./argon2')
+  const { reEncryptWithNewPassword, isUnlocked } = await import('./security-config')
   return withLock('governance', async () => {
     const config = loadGovernance()
     config.passwordHash = await hashPassword(plaintext)
@@ -344,7 +344,7 @@ export async function verifyPassword(plaintext: string): Promise<boolean> {
   const config = loadGovernance()
   if (!config.passwordHash) return false
 
-  const { verifyPasswordAuto, needsRehash, hashPassword } = await import('@/lib/argon2')
+  const { verifyPasswordAuto, needsRehash, hashPassword } = await import('./argon2')
   const valid = await verifyPasswordAuto(config.passwordHash, plaintext)
 
   if (valid && await needsRehash(config.passwordHash)) {

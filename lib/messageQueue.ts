@@ -4,10 +4,10 @@ import path from 'path'
 import os from 'os'
 import { getSelfHost, getSelfHostId, isSelf } from './hosts-config-server.mjs'
 import { getAgentBySession, getAgentByName, getAgentByNameAnyHost, getAgentByAlias, getAgentByAliasAnyHost, getAgentByLabel, getAgentByLabelAnyHost, getAgentByPartialName, getAgent } from './agent-registry'
-import { parseSessionName, computeSessionName } from '@/types/agent'
-import type { Agent } from '@/types/agent'
+import { parseSessionName, computeSessionName } from '../types/agent'
+import type { Agent } from '../types/agent'
 // SF-052: File locking for read-modify-write message operations
-import { withLock } from '@/lib/file-lock'
+import { withLock } from './file-lock'
 
 /**
  * NT-030: Canonical getSelfHostName -- message-send.ts imports from here

@@ -32,11 +32,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { getStateDir } from '@/lib/ecosystem-constants'
-import { registryLedger } from '@/lib/agent-registry'
-import { emitAgentOp } from '@/lib/ledger-emit'
-import type { JsonPatch } from '@/types/json-patch'
-import type { LedgerEntry } from '@/types/ledger'
+import { getStateDir } from './ecosystem-constants'
+import { registryLedger } from './agent-registry'
+import { emitAgentOp } from './ledger-emit'
+import type { JsonPatch } from '../types/json-patch'
+import type { LedgerEntry } from '../types/ledger'
 
 // STATIC imports of registryLedger + emitAgentOp are SAFE despite the
 // agent-registry → (lazy) aid-ledger-authority → agent-registry shape: this is

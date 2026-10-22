@@ -1,10 +1,10 @@
 ---
 trdd-id: 7KY62GNB
 title: Extract the 3-pillars system into an independent plugin that other plugins can depend on
-column: planned
+column: dev
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-22T18:57:32+0200
+updated: 2026-10-22T19:47:40+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
-implementation-commits: [b48085869, 32998e611, 77f1132e5, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 48de2330c, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58]
+implementation-commits: [b48085869, 32998e611, 77f1132e5, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 48de2330c, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58, eab736c60]
 npt: [18X03E6N]
 eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW]
 ---
@@ -26,9 +26,9 @@ eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7H
 
 ## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-22
 
-- Plan: /Users/emanuelesabetta/.claude/plans/zesty-percolating-tide.md. Steps 0 to 2.4 have landed. Step 2.3, the builder stamp plus the foreign-builder takeover, is 59d2c7d2a, with the record in 724ddb3bb. Step 2.4, the USER-scope design-root resolver, is ea8387cf4 (committed 2026-10-21T23:56:23+0200). Step 2.5 + decideTrddVerb split: reviewed (fork a585821c3ae41a96a); committing after full-suite + build verification. STATUS: committed, not pushed, server not rebuilt. STAMP HISTORY: application_id/SCHEMA_DIGEST was 531618039 at 1cbe9820b, 1547743508 at e5971952e, 1281849066 at HEAD; the stamp code landed across 1cbe9820b, e5971952e and 1a643a295.
+- Plan: /Users/emanuelesabetta/.claude/plans/zesty-percolating-tide.md. Steps 0 to 2.4 have landed. Step 2.3, the builder stamp plus the foreign-builder takeover, is 59d2c7d2a, with the record in 724ddb3bb. Step 2.4, the USER-scope design-root resolver, is ea8387cf4 (committed 2026-10-21T23:56:23+0200). Step 2.5 + decideTrddVerb split: reviewed (fork a585821c3ae41a96a) and committed (a1b64c8b6, 5624c0d58); TRDD-65ECACCW (lazy better-sqlite3 loader) landed as eab736c60. Steps 0, 1, 2 and 2.5 are committed. STATUS: committed, not pushed, server not rebuilt. STAMP HISTORY: application_id/SCHEMA_DIGEST was 531618039 at 1cbe9820b, 1547743508 at e5971952e, 1281849066 at HEAD; the stamp code landed across 1cbe9820b, e5971952e and 1a643a295.
 - USER decisions are quoted verbatim in "## Round 3-5 record (2026-10-22)" items 1-2. Via the CLI, takeover happens ONLY through trddgrep index-verify --repair --take-over-foreign; openIndex({takeoverForeign:true}) (lib/pillar/index-db.ts:750,914) is a programmatic path to the same takeover.
-- NEXT ACTION: Step 2.5 + decideTrddVerb split: reviewed (fork a585821c3ae41a96a); committing after full-suite + build verification, then plan Step 3 (relocatability, including the next/server bundle failure from trdd-authz), then Steps 4 to 9. The derived cards listed in docs_dev/3p-round5-status.md are filed (see eht:).
+- NEXT ACTION: plan Step 3 (relocatability proof: esbuild bundle of the 5 entry points, run from outside ai-maestro, including the next/server bundle failure from trdd-authz), then Steps 4 to 9. The derived cards listed in docs_dev/3p-round5-status.md are filed (see eht:).
 - OPEN RISKS: (a) WRITER of the 531618039 provenance stamps, narrowed by measurement 2026-10-22 (tracked on TRDD-3Z5OT22O): ruled out only for .next-bundled code (BUILD_ID 2026-10-17, measured); whether the running server loads lib/pillar via tsx at runtime is UNMEASURED. Measured basis: the prebuilt .next BUILD_ID is dated 2026-10-17T04:01:05+0200, before 1cbe9820b (2026-10-22T00:39:12+0200). UNMEASURED: the process type that wrote the stamp (dev server, headless/tsx server, the PATH launcher, or a direct tsx run). The stamper was code carrying the 531618039 literal, which exists in this checkout working tree and also in commit 1cbe9820b, so any worktree checked out at that commit (the scratch headwt, agent worktrees, or a tsx run there) could have stamped too; the mtime window narrows the TIME, not the CHECKOUT. The five mtimes are each file LAST write, not the moment the stamp was written; they fall between 1cbe9820b and e5971952e (2026-10-22T15:40:49+0200): 05:57:21, 11:02:59, 11:46:31, 13:22:35 and 14:39:03. The timings cannot tell the candidate writer process types apart. A vitest run is unlikely because the five indexes carry real project names, not the t-*/tmp-* keys tests use (INFERRED); (b) possible probe-handle leak if recordHeal throws in takeOverForeign: by reading, the finally at lib/pillar/index-db.ts:862-868 closes the probe, so none expected (inferred, not reproduced); (c) the CLI message "index changed while being taken over" (scripts/trddgrep.mjs:1079) cannot be reached from a subprocess test and is untested; (d) the 11 cards added to eht on 2026-10-22 were audited 2026-10-22: 6 VALID, 5 PARTLY, 0 FALSE; per-card verdicts and the provenance timing are in /Users/emanuelesabetta/ai-maestro/docs_dev/20261022_premise-audit-and-provenance.md; (e) ai-maestro-specific advice sits in the universal CLI (tracked on UT5VAQIG): the 1079 message no longer carries it; only the message at about line 1085 of scripts/trddgrep.mjs (stop a stale ai-maestro server, yarn build, pm2 restart) and the help text at about lines 1810-1811 still do (verified with tldr 2026-10-22).
 
 - OPEN: the Step 8 check (does the old binary ignore a non-zero application_id). Until Step 8 runs, the running .next server is an older builder; do not run a takeover before it.

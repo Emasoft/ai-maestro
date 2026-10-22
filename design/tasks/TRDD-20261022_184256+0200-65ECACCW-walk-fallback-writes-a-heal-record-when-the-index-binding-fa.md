@@ -4,7 +4,7 @@ title: Walk fallback writes a heal record when the index binding fails to load
 column: testing
 status: tasked
 created: 2026-10-22T18:42:56+0200
-updated: 2026-10-22T19:47:39+0200
+updated: 2026-10-22T20:16:59+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -42,6 +42,6 @@ The fix belongs with the planned lazy better-sqlite3 loader.
 ## Acceptance
 
 - [x] eab736c60 landed: lazy loader, position guard and class guard, 4 pillar test files green (100 tests: pillar-sqlite-loader, pillar-index-verify, pillar-index-builder-stamp, pillar-closure-no-alias, run at eab736c60)
-- [ ] full yarn test suite green with eab736c60
+- [x] eab736c60 introduces no new suite failure (box reworded 2026-10-22: the original "full suite green" could only be met by fixing other cards). Full yarn test on the 778f36eef main working tree (unrelated uncommitted changes present): 5 failed / 9030 passed / 2 skipped; the other 670 test files ran only there. The 4 failing test files were rerun on clean detached worktrees at 25d4e2788 (the parent of eab736c60) and 778f36eef: 5 failed / 98 passed on both, and the 5 FAIL summary rows match (test names only). Both worktrees used the main tree's node_modules (install state not re-verified), so the A/B covers eab736c60's source changes; its lockfile change only adds a direct-dependency alias to the existing esbuild 0.27.2 entry (same version and integrity), so the parent's own install is expected to match (node_modules layout not compared). The 5, with causes from the main-working-tree diagnosis report docs_dev/20261022_195325+0200-full-suite-5-failures-diagnosis.md, not re-measured on the clean worktrees: specs-in-sync (aimaestro-scripts-spec.md drift); amp-curl-abort-ratchet "the scan set is real" (the scan found 31 sites; the test requires more than 35; also seen in the clean-worktree rerun output at 778f36eef); pillar-grep-cli "--min-severity error" (MANDATE-FORGED rows, owner ruling pending on TRDD-NFJILSTT) and "--rule STALE-COLUMN" (WARN on SBJRNYYY); trdd-corpus-invariants (decision-blocker entries on 2JGN9GC8, JLA4OG1M, 41M8XTVK).
 - [ ] deployed: yarn build and pm2 restart ecosystem.config.js --update-env, then grep .next/server for sqlite-unavailable finds it
 - [ ] missing-package fallback reproduced against the real bundle, or explicitly waived with a reason

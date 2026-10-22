@@ -11,13 +11,22 @@
 import { readdirSync, statSync, unlinkSync, existsSync, copyFileSync, mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
-import Database from 'better-sqlite3'
 
 const { classifyIndexes, reapExitCode, formatReapReport } = await import(
   '../lib/pillar/index-orphans.ts'
 )
 
 const { pillarIndexDir } = await import('../lib/pillar/state-dir.ts')
+// Loaded through the shared lazy loader (a sibling .ts, imported like the two above) so a missing
+// better-sqlite3 is one clean exit 2, not an ERR_MODULE_NOT_FOUND crash at bundle load (TRDD-65ECACCW).
+const { loadSqlite } = await import('../lib/pillar/sqlite-loader.ts')
+let Database
+try {
+  Database = loadSqlite()
+} catch (err) {
+  console.error(`pillar-index-reap: COULD NOT RUN — ${err.message}`)
+  process.exit(2)
+}
 const dir = pillarIndexDir()
 const doReap = process.argv.includes('--reap')
 

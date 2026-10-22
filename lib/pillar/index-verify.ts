@@ -34,7 +34,8 @@
  */
 import fs from 'fs'
 import path from 'path'
-import Database from 'better-sqlite3'
+import type Database from 'better-sqlite3'
+import { loadSqlite, SqliteUnavailableError } from './sqlite-loader'
 import { pillarIndexDir } from './state-dir'
 import {
   SCHEMA_VERSION,
@@ -72,6 +73,8 @@ export type IndexVerifyState =
   | 'damaged'
   /** Could not be opened as a SQLite database at all — or not read. NEVER judged as damage. */
   | 'unreadable'
+  /** better-sqlite3 itself could not load: ONE result for the whole sweep (file = the directory). Not a verdict on any index. */
+  | 'unavailable'
 
 export interface IndexVerdict {
   file: string
@@ -123,9 +126,12 @@ export interface VerifyFileOptions {
  */
 export function verifyIndexFile(file: string, opts: VerifyFileOptions = {}): IndexVerdict {
   const busyMs = opts.busyTimeoutMs ?? VERIFY_BUSY_TIMEOUT_MS
+  // Outside the try: an unavailable sqlite is not a verdict about THIS file; reporting it as 'unreadable' per
+  // file would be the false 'looked and failed'. It propagates as SqliteUnavailableError (CLI exits 2).
+  const Sqlite = loadSqlite()
   let db: Database.Database | null = null
   try {
-    db = new Database(file, { fileMustExist: true })
+    db = new Sqlite(file, { fileMustExist: true })
     db.pragma(`busy_timeout = ${Math.max(0, Math.floor(busyMs))}`)
     db.exec('BEGIN IMMEDIATE')
   } catch (err) {
@@ -286,7 +292,15 @@ export function runIndexVerifySweep(opts: SweepOptions = {}): SweepResult {
   const verdicts: IndexVerdict[] = []
   const recorded: string[] = []
   for (const file of listIndexFiles(dir)) {
-    const v = verify(file, { busyTimeoutMs: opts.busyTimeoutMs })
+    let v: IndexVerdict
+    try {
+      v = verify(file, { busyTimeoutMs: opts.busyTimeoutMs })
+    } catch (err) {
+      // An unavailable sqlite is a property of the HOST, not of any index: abort the sweep once with ONE
+      // 'unavailable' result and record NOTHING in any ledger (no per-file 'unreadable' findings, no false alarms).
+      if (!(err instanceof SqliteUnavailableError)) throw err
+      return { dir, verdicts: [{ file: dir, state: 'unavailable', faults: [], detail: err.message }], recorded: [] }
+    }
     verdicts.push(v)
     // Only `damaged` is ever recorded. `foreign-builder` is excluded ON PURPOSE: it is not damage, and a
     // ledger entry would invite a heal of a file that is healthy for the binary that built it.
@@ -361,6 +375,11 @@ export function runIndexVerifyTick(opts: VerifyWatchdogOptions = {}): SweepResul
   try {
     const r = runIndexVerifySweep(opts)
     const by = (s: IndexVerifyState) => r.verdicts.filter((v) => v.state === s)
+    const unavailable = by('unavailable')
+    if (unavailable.length) {
+      log(`[PillarIndexVerify] sweep skipped: ${unavailable[0].detail} (non-fatal)`)
+      return r
+    }
     const damaged = by('damaged')
     const behind = by('behind')
     const downgrade = by('downgrade')

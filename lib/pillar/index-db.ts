@@ -22,7 +22,8 @@
 import fs from 'fs'
 import path from 'path'
 import { createHash } from 'crypto'
-import Database from 'better-sqlite3'
+import type Database from 'better-sqlite3'
+import { loadSqlite, SqliteUnavailableError } from './sqlite-loader'
 
 /**
  * A SHIPPED version is IMMUTABLE. Adding a column always takes a NEW number and a
@@ -803,7 +804,7 @@ function takeOverForeign(
 ): void {
   const before = statOrNull(file)
   if (before === null) return
-  const probe = new Database(file, { fileMustExist: true })
+  const probe = new (loadSqlite())(file, { fileMustExist: true })
   try {
     probe.pragma(`busy_timeout = ${Math.max(0, Math.floor(busyMs))}`)
     seams.beforeLock?.() // test-only seam: lets a test swap the file between open and lock
@@ -908,6 +909,9 @@ function nuke(file: string): void {
  * binary; a `busy` DB is healthy and IN USE by another process.
  */
 export function openIndex(file: string, opts: OpenOptions = {}): Database.Database {
+  // WHY FIRST and outside every healing catch: a missing package/binary is NOT damage. Loaded inside the
+  // heal try it was recorded as 'open failed' and nuked a healthy index (TRDD-65ECACCW). It propagates unchanged.
+  loadSqlite()
   const ledger = opts.ledgerFile ?? `${file}.heal.json`
   const now = opts.now ?? (() => new Date().toISOString())
   // Takeover uses a 250 ms probe like the verifier, not the 5 s open timeout: an operator command says "busy, retry" quickly.
@@ -923,7 +927,7 @@ export function openIndex(file: string, opts: OpenOptions = {}): Database.Databa
   const depth = opts.verify ?? 'structural'
   const busyMs = opts.busyTimeoutMs ?? DEFAULT_BUSY_TIMEOUT_MS
   const attempt = (): { db: Database.Database; result: ValidateResult } => {
-    const db = new Database(file)
+    const db = new (loadSqlite())(file)
     try {
       // THE STAMP IS READ BEFORE ANYTHING WRITES. applyPragmas sets journal_mode = WAL, which is
       // persistent, so a foreign index at OUR schema version is declined before this binary writes to its file.
@@ -982,6 +986,9 @@ export function openIndex(file: string, opts: OpenOptions = {}): Database.Databa
     // throws them — so this line, not the one below, is what decides whether a
     // healthy index survives contention.
     if (err instanceof IndexFaultError && NEVER_HEALED.has(err.fault.code)) throw err
+    // WHY (TRDD-65ECACCW): defence in depth. The top-of-function loadSqlite() guards by POSITION; this guards by CLASS,
+    // so a future opener added inside the heal try cannot turn an unavailable better-sqlite3 into a heal record + nuke.
+    if (err instanceof SqliteUnavailableError) throw err
     // A BUSY that did NOT come through `migrate` — `journal_mode = WAL` on a file not
     // yet in WAL needs a lock of its own, so two processes creating one index can race
     // here before any migration runs. BOTH translations are required and neither is

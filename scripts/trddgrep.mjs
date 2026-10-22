@@ -1003,9 +1003,16 @@ switch (cmd) {
     let mod
     try {
       mod = await import('../lib/pillar/index-verify.ts')
+      // The module now loads without better-sqlite3 (lazy loader): unavailability shows up here, at call time.
+      const { loadSqlite } = await import('../lib/pillar/sqlite-loader.ts')
+      loadSqlite()
     } catch (err) {
-      console.error(`trddgrep: cannot load the index verifier — ${err?.message ?? err}`)
-      console.error('trddgrep: the index needs the native better-sqlite3 (Node <= 25); the corpus itself is unaffected')
+      // One line: the SqliteUnavailableError message already names better-sqlite3, the Node range and the corpus being unaffected.
+      console.error(
+        err?.code === 'sqlite-unavailable'
+          ? `trddgrep: ${err.message}`
+          : `trddgrep: cannot load the index verifier — ${err?.message ?? err}`,
+      )
       process.exit(2)
     }
 

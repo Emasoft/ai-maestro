@@ -2,10 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { createHash } from 'crypto'
 import Database from 'better-sqlite3'
-import { SCHEMA_DIGEST, SCHEMA_VERSION, openIndex, IndexFaultError } from '../../lib/pillar/index-db'
+import { SCHEMA_DIGEST, SCHEMA_VERSION, migrate, openIndex, IndexFaultError } from '../../lib/pillar/index-db'
+import { deriveStructuralCanonical, deriveStructuralDigest } from '../../lib/pillar/index-schema-digest'
 
 /**
  * TRDD-7KY62GNB step 2.3 — an index builder stamps its file with SCHEMA_DIGEST in
@@ -14,40 +13,6 @@ import { SCHEMA_DIGEST, SCHEMA_VERSION, openIndex, IndexFaultError } from '../..
  *
  * Every fixture lives in a temp dir. The real $HOME and ~/.aimaestro are never touched.
  */
-
-const INDEX_DB_SOURCE = fileURLToPath(new URL('../../lib/pillar/index-db.ts', import.meta.url))
-const MARK_OPEN = '// <schema-digest-source>'
-const MARK_CLOSE = '// </schema-digest-source>'
-
-/**
- * The digest derivation, the single source of truth for SCHEMA_DIGEST. Takes every line
- * between each marker pair, trims it, collapses internal whitespace runs to one space,
- * drops blank lines and lines starting with `//`, joins the kept lines with '\n' in file
- * order, sha256s the result, and keeps the first 31 bits (first 8 hex digits >>> 1), with 0 mapped to 1.
- */
-function deriveSchemaDigest(source: string): { digest: number; blockChars: number[] } {
-  const blocks: string[][] = []
-  let open: string[] | null = null
-  for (const line of source.split('\n')) {
-    const t = line.trim()
-    if (t === MARK_OPEN) {
-      open = []
-      blocks.push(open)
-      continue
-    }
-    if (t === MARK_CLOSE) {
-      open = null
-      continue
-    }
-    if (open) open.push(line)
-  }
-  const kept = blocks.map((lines) =>
-    lines.map((l) => l.trim().replace(/\s+/g, ' ')).filter((l) => l !== '' && !l.startsWith('//')),
-  )
-  const hex = createHash('sha256').update(kept.flat().join('\n')).digest('hex')
-  const digest = parseInt(hex.slice(0, 8), 16) >>> 1 || 1
-  return { digest, blockChars: kept.map((k) => k.join('\n').length) }
-}
 
 /** A stamp that a different builder could write: our digest with one bit flipped. */
 const FOREIGN = SCHEMA_DIGEST ^ 1
@@ -89,15 +54,115 @@ function openError(file: string): unknown {
 }
 
 describe('schema digest', () => {
-  it('SCHEMA_DIGEST equals the digest derived from the schema source between its markers', () => {
-    const { digest, blockChars } = deriveSchemaDigest(fs.readFileSync(INDEX_DB_SOURCE, 'utf8'))
-    // Positive control: the markers were found, and each block carries real schema text.
-    expect(blockChars.length).toBeGreaterThanOrEqual(2)
-    expect(Math.min(...blockChars)).toBeGreaterThan(200)
+  const memDigest = (build: (db: Database.Database) => void): number => {
+    const db = new Database(':memory:')
+    try {
+      build(db)
+      return deriveStructuralDigest(db)
+    } finally {
+      db.close()
+    }
+  }
+  const migrated = (db: Database.Database) => migrate(db)
+
+  it('SCHEMA_DIGEST equals the structural digest of a freshly migrated schema', () => {
+    const digest = memDigest(migrated)
     expect(
       SCHEMA_DIGEST,
-      `SCHEMA_DIGEST is ${SCHEMA_DIGEST} but the schema source derives ${digest}: set SCHEMA_DIGEST = ${digest} in lib/pillar/index-db.ts`,
+      `SCHEMA_DIGEST is ${SCHEMA_DIGEST} but the migrated schema derives ${digest}. If you did not change the schema this is derivation/SQLite drift — do NOT just update the literal; bump SCHEMA_VERSION with a (no-op) migration step.`,
     ).toBe(digest)
+  })
+
+  it('positive control: the canonical form holds 3 tables, 1 virtual table and 5 user indexes, and no fts5 shadow table', () => {
+    const db = new Database(':memory:')
+    migrate(db)
+    const canonical = deriveStructuralCanonical(db)
+    const parsed = JSON.parse(canonical) as {
+      tables: Record<string, { virtualSql?: string; indexes: unknown[] }>
+    }
+    db.close()
+    const names = Object.keys(parsed.tables)
+    expect(names.sort()).toEqual(['edges', 'files', 'records', 'records_fts'])
+    expect(names.filter((n) => parsed.tables[n].virtualSql !== undefined)).toEqual(['records_fts'])
+    expect(names.reduce((n, t) => n + parsed.tables[t].indexes.length, 0)).toBe(5)
+    for (const shadow of ['config', 'content', 'data', 'docsize', 'idx']) {
+      expect(canonical, `shadow table records_fts_${shadow} must be excluded`).not.toContain(`records_fts_${shadow}`)
+    }
+  })
+
+  it('two independent fresh migrate() runs give an equal digest', () => {
+    expect(memDigest(migrated)).toBe(memDigest(migrated))
+  })
+
+  // A small fixture schema exercising every collected feature; each mutation overrides ONE part.
+  interface Parts {
+    parent: string
+    table: string
+    i1: string
+    i2: string
+    view: string
+    trigger: string
+    fts: string
+  }
+  const BASE: Parts = {
+    parent: 'CREATE TABLE p (id INTEGER PRIMARY KEY)',
+    table: `CREATE TABLE t (
+      id INTEGER NOT NULL,
+      x TEXT NOT NULL DEFAULT 'a',
+      n INTEGER,
+      CHECK (x <> 'a)b'),
+      PRIMARY KEY (id),
+      FOREIGN KEY (n) REFERENCES p(id)
+    )`,
+    i1: 'CREATE INDEX i1 ON t(x, n) WHERE n > 1',
+    i2: 'CREATE INDEX i2 ON t(n)',
+    view: 'CREATE VIEW v AS SELECT id FROM t',
+    trigger: 'CREATE TRIGGER tr AFTER INSERT ON t BEGIN UPDATE t SET n = 1 WHERE id = NEW.id; END',
+    fts: 'CREATE VIRTUAL TABLE f USING fts5(a, b)',
+  }
+  const built = (over: Partial<Parts>): number =>
+    memDigest((db) => {
+      const p = { ...BASE, ...over }
+      for (const ddl of [p.parent, p.table, p.i1, p.i2, p.view, p.trigger, p.fts]) db.exec(ddl)
+    })
+  const baseDigest = built({})
+
+  it('the fixture digest ignores whitespace, comments and redundant parentheses in the DDL', () => {
+    const noisy = built({
+      parent: 'CREATE   TABLE p (  id INTEGER PRIMARY KEY ) -- trailing comment',
+      table: `CREATE TABLE t ( /* c1 */
+        id   INTEGER   NOT NULL,
+        x    TEXT NOT NULL DEFAULT ('a'),   -- why
+        n    INTEGER,
+        CHECK   (x   <>   'a)b'),
+        PRIMARY KEY(id),
+        FOREIGN KEY ( n ) REFERENCES p ( id )
+      )`,
+      i1: 'CREATE INDEX i1 ON t(x,n)   WHERE   n   >   1 /* partial */',
+      trigger: 'CREATE TRIGGER tr AFTER INSERT ON t BEGIN\n  UPDATE t SET n = 1 WHERE id = NEW.id; -- c\nEND',
+    })
+    expect(noisy).toBe(baseDigest)
+  })
+
+  const mutations: Array<[string, Partial<Parts>]> = [
+    ['column type', { table: BASE.table.replace('n INTEGER', 'n TEXT') }],
+    ['notnull', { table: BASE.table.replace('n INTEGER', 'n INTEGER NOT NULL') }],
+    ['default', { table: BASE.table.replace("DEFAULT 'a'", "DEFAULT 'b'") }],
+    ['pk', { table: BASE.table.replace('PRIMARY KEY (id),', '') }],
+    ['added column', { table: BASE.table.replace('n INTEGER,', 'n INTEGER, extra TEXT,') }],
+    ['index uniqueness', { i1: BASE.i1.replace('CREATE INDEX', 'CREATE UNIQUE INDEX') }],
+    ['index column order', { i1: BASE.i1.replace('(x, n)', '(n, x)') }],
+    ['index DESC', { i1: BASE.i1.replace('(x, n)', '(x DESC, n)') }],
+    ['index collation', { i1: BASE.i1.replace('(x, n)', '(x COLLATE NOCASE, n)') }],
+    ['partial WHERE', { i1: BASE.i1.replace('n > 1', 'n > 2') }],
+    ['CHECK (with a paren inside a string literal)', { table: BASE.table.replace("'a)b'", "'a)c'") }],
+    ['foreign key', { table: BASE.table.replace('REFERENCES p(id)', 'REFERENCES p(id) ON DELETE CASCADE') }],
+    ['trigger', { trigger: BASE.trigger.replace('n = 1', 'n = 2') }],
+    ['view', { view: BASE.view.replace('SELECT id', 'SELECT id, x') }],
+    ['FTS tokenizer', { fts: "CREATE VIRTUAL TABLE f USING fts5(a, b, tokenize='porter')" }],
+  ]
+  it.each(mutations)('recreating the schema with a different %s changes the digest', (_name, over) => {
+    expect(built(over)).not.toBe(baseDigest)
   })
 })
 

@@ -34,12 +34,34 @@ import { corpusIdentity } from '@/lib/corpus-identity'
 export const SCHEMA_VERSION = 5
 
 /**
- * The stamp this binary writes into `PRAGMA application_id` (see openIndex): the first 31 bits
- * of sha256 over the schema source between the schema-digest-source markers below, as derived
- * by tests/unit/pillar-index-builder-stamp.test.ts. A literal, never computed at load, so an
- * edit to the schema changes it only by a deliberate, reviewed change.
+ * The stamp this binary writes into `PRAGMA application_id` (see openIndex): the first 31 bits of
+ * sha256 over the STRUCTURE of the schema SQLite builds after `migrate()`, as derived by
+ * `deriveStructuralDigest` (lib/pillar/index-schema-digest.ts, called only by
+ * tests/unit/pillar-index-builder-stamp.test.ts). A literal, never computed at load.
+ *
+ * It hashes, over non-shadow tables only (the fts5 shadow tables are excluded):
+ *  - columns: name, type, notnull, default, pk (table_xinfo; hidden columns skipped);
+ *  - user indexes: name, unique, origin, partial, and key columns with seqno, cid, desc, collation;
+ *  - foreign keys (foreign_key_list);
+ *  - normalized text of partial-index WHERE clauses, CHECK clauses, triggers, views and the
+ *    virtual-table SQL.
+ * Not hashed: rootpage, the CREATE SQL of ordinary tables, user_version, row content.
+ *
+ * Comments and whitespace in this TypeScript source cannot change it. Inside the SQL, comments and
+ * the AMOUNT of whitespace (one space vs several, line breaks) cannot either — runs are collapsed,
+ * not removed, so adding whitespace where there was none (`(x` vs `( x`) DOES change it, as do
+ * other textual edits inside the WHERE/CHECK/trigger/view/virtual-table SQL (case, quoting, option
+ * order).
+ *
+ * KNOWN LIMIT: row derivation (the MIGRATIONS run bodies, REQUIRED_TABLES) is NOT covered. Two
+ * builders with identical DDL but different re-derivation at the same SCHEMA_VERSION share a stamp;
+ * that distinction is SCHEMA_VERSION's job.
+ *
+ * WHY a bump is needed: after first publish, any change to the derivation or the DDL requires a
+ * SCHEMA_VERSION bump, which means appending a (possibly no-op) ladder step, because MIGRATIONS is
+ * append-only — bumping the constant alone makes migrate() fail on a missing step.
  */
-export const SCHEMA_DIGEST = 531618039
+export const SCHEMA_DIGEST = 1547743508
 
 export type IndexFaultCode =
   /** DB newer than this binary. The repair is the OPPOSITE one: upgrade the code. */
@@ -86,7 +108,6 @@ interface Migration {
 /**
  * APPEND-ONLY. Never edit a step that has shipped; add the next number instead.
  */
-// <schema-digest-source>
 const MIGRATIONS: readonly Migration[] = [
   {
     to: 1,
@@ -233,7 +254,6 @@ const MIGRATIONS: readonly Migration[] = [
     },
   },
 ]
-// </schema-digest-source>
 
 export interface ColumnSpec {
   name: string
@@ -258,7 +278,6 @@ const at = (since: number, ...names: string[]): ColumnSpec[] => names.map((name)
  * column of the newest version from a DB that legitimately predates them, and report
  * a healthy behind-DB as damaged. That is the exact bug, one level down.
  */
-// <schema-digest-source>
 export const REQUIRED_TABLES: readonly TableSpec[] = [
   { name: 'files', since: 1, cols: at(1, 'path', 'kind', 'zone', 'identity', 'indexed_at') },
   {
@@ -268,7 +287,6 @@ export const REQUIRED_TABLES: readonly TableSpec[] = [
   },
   { name: 'edges', since: 1, cols: at(1, 'src_kind', 'src_id', 'field', 'dst_kind', 'dst_id', 'path') },
 ]
-// </schema-digest-source>
 
 /**
  * Shape faults ONLY — never a verdict about the version stamp.

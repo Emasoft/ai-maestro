@@ -4,7 +4,7 @@ title: trddgrep new writes mandated-by none at a none floor while the overlay ru
 column: backburner
 status: tasked
 created: 2026-10-22T20:36:51+0200
-updated: 2026-10-22T22:32:19+0200
+updated: 2026-10-22T22:40:14+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -41,7 +41,7 @@ approval-datetime: 2026-10-22T20:36:51+0200
 
 - [ ] Canonical spelling decided, with the deciding source cited.
 - [ ] Tool or prose fixed to match.
-- [ ] Invariant check tested on both spellings, with a recorded neuter run. grep -rn "'self' ? 'none'" lib finds five sites (measured 2026-10-22). Two are load-bearing: lib/trdd-doctor.ts, the rankBy read feeding MANDATE-UNKNOWN-AUTHORITY and MANDATE-FORGED, and lib/trdd-edit-guard.ts, validateTrddFieldEdits, the mandate-authority block (spelled byRaw === 'self' ? 'none' : byRaw). Both run only when mandate is true, so every self and none fixture sets mandate: true. At each, removing the ternary leaves rankBy undefined for self: the doctor's self test turns red because MANDATE-UNKNOWN-AUTHORITY fires, the edit-guard's self test turns red because the edit is refused as an unknown authority, and each none test stays green. The other three are the rankBy reads in lib/trdd-watchdog.ts, watchdogSweep: one gated on mandate: true, one feeding MANDATE-BELOW-OBJECTIVE-FLOOR or MANDATE-BELOW-SUSPECT-FLOOR, one feeding MANDATE-FORGED. Each is followed by ?? 0, and AUTHORITY_RANK.none is 0 (lib/trdd-vocabulary.ts), so removing the ternary alone changes nothing. For those, either neuter the ternary and the ?? 0 together and name the reason for the red (it must be the self case, not an unrelated comparison flipping on undefined), or record them as redundant with ?? 0 while the self test still asserts rank 0. A site no existing test reaches gets a test seam first.
+- [ ] Invariant check tested on both spellings, with a recorded neuter run. grep -rn "'self' ? 'none'" lib finds five sites (measured 2026-10-22). Two are load-bearing: lib/trdd-doctor.ts, the rankBy read feeding MANDATE-UNKNOWN-AUTHORITY and MANDATE-FORGED, and lib/trdd-edit-guard.ts, validateTrddFieldEdits, the mandate-authority block (spelled byRaw === 'self' ? 'none' : byRaw). Both run only when mandate is true, so every self and none fixture sets mandate: true. At each, removing the ternary leaves rankBy undefined for self: the doctor's self test turns red because MANDATE-UNKNOWN-AUTHORITY fires, the edit-guard's self test turns red because the edit is refused as an unknown authority, and each none test stays green. The other three are the rankBy reads in lib/trdd-watchdog.ts, watchdogSweep: one gated on mandate: true, one feeding MANDATE-BELOW-OBJECTIVE-FLOOR or MANDATE-BELOW-SUSPECT-FLOOR, one feeding MANDATE-FORGED. Each is followed by ?? 0, and AUTHORITY_RANK.none is 0 (lib/trdd-vocabulary.ts), so removing the ternary alone changes nothing. For those, neuter the ternary and the ?? 0 together: rankBy becomes undefined, every comparison against it is false, so the self tests in tests/unit/trdd-watchdog.test.ts that expect MANDATE-BELOW-OBJECTIVE-FLOOR or MANDATE-FORGED must turn red because that finding disappears; record which test reddens at which site. A site no self test reaches is recorded as redundant with ?? 0. A site no existing test reaches gets a test seam first.
 - [ ] Decide what happens to active cards with the non-canonical spelling (migrate them on next touch, or leave them), and state that archived cards stay as written because they are frozen.
 
 ## Approval log

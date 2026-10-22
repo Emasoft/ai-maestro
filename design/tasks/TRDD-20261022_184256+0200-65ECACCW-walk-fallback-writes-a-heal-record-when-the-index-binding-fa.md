@@ -4,7 +4,7 @@ title: Walk fallback writes a heal record when the index binding fails to load
 column: testing
 status: tasked
 created: 2026-10-22T18:42:56+0200
-updated: 2026-10-22T22:37:13+0200
+updated: 2026-10-22T22:40:13+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -48,4 +48,4 @@ The fix belongs with the planned lazy better-sqlite3 loader.
 
 ## Notes
 
-- Note (from the TRDD-7KY62GNB review, 2026-10-22): a trddgrep copy built at or after 1cbe9820b but with a different DDL digest, such as one in an old worktree, counts as a foreign builder. By design (foreign-builder is in NEVER_HEALED) that costs only walk-fallback warnings; not tested here. A copy built before 1cbe9820b writes no digest; a stamped opener at the same schema version adopts its index (by design, not re-measured). Two builders taking the index from each other in turn is possible only when --take-over-foreign is passed.
+- From the TRDD-7KY62GNB review, 2026-10-22: a trddgrep copy built at or after 1cbe9820b but with a different DDL digest, such as one in an old worktree, counts as a foreign builder. By design (foreign-builder is in NEVER_HEALED) that costs only walk-fallback warnings; not tested here. A copy built before 1cbe9820b writes no digest; a stamped opener at the same schema version adopts its index (by design, not re-measured). By design, a stamped builder takes over an index stamped by a different builder only when --take-over-foreign is passed; how an unstamped copy built before 1cbe9820b treats a stamped index was not measured.

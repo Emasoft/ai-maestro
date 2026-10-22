@@ -210,9 +210,8 @@ describe('schema digest', () => {
     try {
       plain.exec(create)
       withTemp.exec(create)
-      // SQLite resolves an FK parent in the child's own schema, so this temp REFERENCES P(id) is never exercised: no rows
-      // are inserted (better-sqlite3 enables foreign_keys by default, so it is the empty table, not the pragma, that keeps
-      // it inert); it exists only so foreign_key_list differs.
+      // SQLite does not check an FK parent at CREATE time and no rows are inserted, so this REFERENCES P(id) is never exercised
+      // (better-sqlite3 enables foreign_keys by default); it exists only so foreign_key_list differs.
       withTemp.exec(
         'CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT, z TEXT, p INTEGER REFERENCES P(id)) WITHOUT ROWID; CREATE UNIQUE INDEX temp.im ON T(y, z)',
       )
@@ -225,6 +224,26 @@ describe('schema digest', () => {
     } finally {
       plain.close()
       withTemp.close()
+    }
+  })
+
+  it('a TEMP trigger on a main table, alone, does not change the digest', () => {
+    const create = 'CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT)'
+    const plain = new Database(':memory:')
+    const withTrigger = new Database(':memory:')
+    try {
+      plain.exec(create)
+      withTrigger.exec(create)
+      withTrigger.exec('CREATE TEMP TRIGGER trt AFTER INSERT ON main.T BEGIN SELECT 1; END')
+      // Positive control: the temp trigger exists, so the equality below is not vacuous.
+      expect(
+        withTrigger.prepare("SELECT count(*) AS n FROM temp.sqlite_master WHERE type='trigger'").get(),
+        'positive control: temp trigger exists',
+      ).toEqual({ n: 1 })
+      expect(deriveStructuralDigest(withTrigger)).toBe(deriveStructuralDigest(plain))
+    } finally {
+      plain.close()
+      withTrigger.close()
     }
   })
 

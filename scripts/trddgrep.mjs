@@ -1674,8 +1674,8 @@ switch (cmd) {
       }
       if (who.source === 'aid') {
         // Loaded only for a verified agent: the standalone archive path never pulls the
-        // harness modules (lib/trdd-authz.ts and what it imports) in.
-        const { decideTrddVerb } = await import('../lib/trdd-authz.ts')
+        // harness decision (lib/trdd-verb-decision.ts) in; that still pulls agent-registry/argon2 until Step 3 removes it.
+        const { decideTrddVerb } = await import('../lib/trdd-verb-decision.ts')
         if (!identity || identity.kind !== 'agent') {
           return { ok: false, status: 2, error: 'internal error — AID-resolved identity is not an agent identity' }
         }

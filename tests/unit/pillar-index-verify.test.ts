@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { createHash } from 'crypto'
+import { spawnSync } from 'child_process'
 import Database from 'better-sqlite3'
-import { SCHEMA_VERSION, openIndex, readHealLedger } from '@/lib/pillar/index-db'
+import { SCHEMA_DIGEST, SCHEMA_VERSION, openIndex, readHealLedger, indexPath, corpusKeyFor } from '@/lib/pillar/index-db'
 import {
   verifyIndexFile,
   listIndexFiles,
@@ -337,6 +339,186 @@ describe('the tick reports honestly, and never throws', () => {
   })
 })
 
+describe('foreign-builder — another binary DDL at our schema version', () => {
+  const FOREIGN = SCHEMA_DIGEST ^ 1
+
+  /** A valid index re-stamped by a "different builder", in rollback-journal mode so a second handle's lock is visible. */
+  function foreign(file = idx): void {
+    healthy(file)
+    const raw = new Database(file)
+    raw.pragma('journal_mode = DELETE')
+    raw.pragma(`application_id = ${FOREIGN}`)
+    raw.close()
+  }
+  const sha = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+
+  // PROPERTY test: the observer writes nothing. Only the MAIN file is checked (bytes + mtime); sidecars may change.
+  it('reports `foreign-builder` and leaves the main file byte-identical, mtime included', () => {
+    foreign()
+    const bytes = sha(idx)
+    const mtime = fs.statSync(idx).mtimeMs
+    const v = verifyIndexFile(idx)
+    expect(v.state).toBe('foreign-builder')
+    expect(v.faults).toEqual([])
+    expect(v.detail).toBe(`stamp ${FOREIGN}, ours ${SCHEMA_DIGEST}`)
+    expect(sha(idx)).toBe(bytes)
+    expect(fs.statSync(idx).mtimeMs).toBe(mtime)
+  })
+
+  it('ordering: a foreign stamp AND a DDL difference still reports foreign-builder, not damaged (stamp check precedes validateAt)', () => {
+    foreign()
+    const raw = new Database(idx)
+    raw.exec('DROP TABLE edges')
+    raw.close()
+    expect(verifyIndexFile(idx).state).toBe('foreign-builder')
+  })
+
+  // POSITIVE CONTROL for the ordering test above: the same dropped table on an index stamped with OUR digest IS
+  // damage (validateAt faults a missing required table), so that test can tell the two check orders apart.
+  it('the same dropped table on an index stamped with OUR digest reports damaged', () => {
+    healthy()
+    const raw = new Database(idx)
+    raw.exec('DROP TABLE edges')
+    raw.close()
+    expect(verifyIndexFile(idx).state).toBe('damaged')
+  })
+
+  it('the tick lists at most 5 foreign index names, then +N more', () => {
+    for (let i = 0; i < 6; i++) foreign(path.join(tmp, `corpus-${i}.sqlite`))
+    const lines: string[] = []
+    runIndexVerifyTick({ dir: tmp, log: (m) => lines.push(m) })
+    expect(lines).toHaveLength(1)
+    expect(lines[0].match(/corpus-\d\.sqlite/g)).toHaveLength(5)
+    expect(lines[0]).toContain(', +1 more')
+  })
+
+  // ORDERING CONTROL: the lock probe must come before the stamp check, so a mid-build file reads busy.
+  it('reports `busy`, not foreign-builder, while another handle holds the write lock', () => {
+    foreign()
+    const holder = new Database(idx)
+    holder.exec('BEGIN IMMEDIATE')
+    try {
+      expect(verifyIndexFile(idx, { busyTimeoutMs: 0 }).state).toBe('busy')
+    } finally {
+      holder.exec('ROLLBACK')
+      holder.close()
+    }
+  })
+
+  it('the sweep records NOTHING in the ledger for it, and the tick reports it with the takeover command', () => {
+    foreign()
+    const r = runIndexVerifySweep({ dir: tmp })
+    expect(r.verdicts.map((x) => x.state)).toEqual(['foreign-builder'])
+    expect(r.recorded).toEqual([])
+    expect(fs.existsSync(ledgerFileFor(idx))).toBe(false)
+
+    const lines: string[] = []
+    runIndexVerifyTick({ dir: tmp, log: (m) => lines.push(m) })
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('1 built by another binary — take over with trddgrep index-verify --repair --take-over-foreign in that corpus (destructive: stop any other process using each index first)')
+    expect(fs.existsSync(ledgerFileFor(idx))).toBe(false)
+  })
+})
+
+// CLI-level scope, refusal and takeover behaviour of index-verify --repair.
+describe('trddgrep index-verify --repair — scope and busy reporting', () => {
+  const REPO = process.cwd()
+  const tsxEntry = path.join(REPO, 'node_modules', 'tsx', 'dist', 'loader.mjs')
+  const FOREIGN = SCHEMA_DIGEST ^ 1
+
+  function cli(args: string[], cwd: string = REPO) {
+    const r = spawnSync(process.execPath, ['--import', `file://${tsxEntry}`, path.join(REPO, 'scripts', 'trddgrep.mjs'), ...args], {
+      cwd,
+      encoding: 'utf-8',
+      // tsx resolves the '@/' tsconfig paths from the spawn cwd; with a non-REPO cwd it needs the repo tsconfig named explicitly.
+      // This workaround goes away once the '@/' aliases are replaced with relative imports (plan Step 2.5).
+      env: { ...process.env, NO_COLOR: '1', HOME: tmp, AIM_PILLAR_INDEX_DIR: tmp, ...(cwd !== REPO ? { TSX_TSCONFIG_PATH: path.join(REPO, 'tsconfig.json') } : {}) },
+    })
+    return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' }
+  }
+  function foreignAtCorpus(): { design: string; file: string } {
+    const design = path.join(tmp, 'design')
+    fs.mkdirSync(path.join(design, 'tasks'), { recursive: true })
+    const file = indexPath(tmp, corpusKeyFor(design))
+    openIndex(file).close()
+    const raw = new Database(file)
+    raw.pragma('journal_mode = DELETE')
+    raw.pragma(`application_id = ${FOREIGN}`)
+    raw.close()
+    return { design, file }
+  }
+
+  it('--all --repair is refused (exit 2) and a foreign index stays untouched: takeover is never a sweep', () => {
+    const { file } = foreignAtCorpus()
+    const bytes = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+    const r = cli(['index-verify', '--all', '--repair'], tmp)
+    expect(r.stderr).toContain('--repair is per-corpus')
+    expect(r.status).toBe(2)
+    expect(createHash('sha256').update(fs.readFileSync(file)).digest('hex')).toBe(bytes)
+    expect(fs.existsSync(ledgerFileFor(file))).toBe(false)
+  })
+
+  it('--repair on a foreign index whose writer is active prints an actionable busy line, exits 2, deletes nothing', () => {
+    const { design, file } = foreignAtCorpus()
+    const bytes = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+    const holder = new Database(file)
+    holder.exec('BEGIN IMMEDIATE')
+    try {
+      const r = cli(['index-verify', '--repair', '--take-over-foreign', '--design-dir', design])
+      expect(r.status).toBe(2)
+      expect(r.stderr).toContain(`${path.basename(file)}: busy — another writer holds it; retry`)
+      expect(r.stderr).not.toMatch(/\n\s+at /)
+    } finally {
+      holder.exec('ROLLBACK')
+      holder.close()
+    }
+    expect(createHash('sha256').update(fs.readFileSync(file)).digest('hex')).toBe(bytes)
+  })
+
+  it('plain --repair on a foreign index changes nothing, exits 2 and names --take-over-foreign', () => {
+    const { design, file } = foreignAtCorpus()
+    const bytes = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+    const r = cli(['index-verify', '--repair', '--design-dir', design])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain(`${path.basename(file)}: built by another trddgrep binary (stamp ${FOREIGN}, ours ${SCHEMA_DIGEST})`)
+    expect(r.stderr).toContain('--repair --take-over-foreign')
+    expect(createHash('sha256').update(fs.readFileSync(file)).digest('hex')).toBe(bytes)
+    expect(fs.existsSync(ledgerFileFor(file))).toBe(false)
+    expect(fs.existsSync(`${file}-wal`)).toBe(false)
+    expect(fs.existsSync(`${file}-shm`)).toBe(false)
+  })
+
+  it('--take-over-foreign on a healthy (ours) index behaves like plain --repair: exit 0, no heal recorded', () => {
+    const design = path.join(tmp, 'design')
+    fs.mkdirSync(path.join(design, 'tasks'), { recursive: true })
+    const file = indexPath(tmp, corpusKeyFor(design))
+    openIndex(file).close()
+    const r = cli(['index-verify', '--repair', '--take-over-foreign', '--design-dir', design])
+    expect(r.status).toBe(0)
+    expect(readHealLedger(ledgerFileFor(file))).toHaveLength(0)
+  })
+
+  it('--take-over-foreign without --repair exits 2 with a usage line', () => {
+    const { design, file } = foreignAtCorpus()
+    const bytes = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+    const r = cli(['index-verify', '--take-over-foreign', '--design-dir', design])
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('usage: index-verify --repair --take-over-foreign')
+    expect(createHash('sha256').update(fs.readFileSync(file)).digest('hex')).toBe(bytes)
+  })
+
+  it('--repair on a foreign index takes it over: exit 0, stamp is ours, heal recorded', () => {
+    const { design, file } = foreignAtCorpus()
+    const r = cli(['index-verify', '--repair', '--take-over-foreign', '--design-dir', design])
+    expect(r.status).toBe(0)
+    const raw = new Database(file, { readonly: true })
+    expect(raw.pragma('application_id', { simple: true })).toBe(SCHEMA_DIGEST)
+    raw.close()
+    expect(readHealLedger(ledgerFileFor(file))).toHaveLength(1)
+  })
+})
+
+// The periodic verifier.
 describe('the watchdog', () => {
   it('is disabled by an interval of 0', () => {
     expect(startPillarIndexVerifyWatchdog({ dir: tmp, intervalMs: 0 })).toBeNull()

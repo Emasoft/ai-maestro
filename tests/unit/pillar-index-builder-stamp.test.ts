@@ -2,8 +2,17 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { createHash } from 'crypto'
 import Database from 'better-sqlite3'
-import { SCHEMA_DIGEST, SCHEMA_VERSION, migrate, openIndex, IndexFaultError } from '../../lib/pillar/index-db'
+import {
+  SCHEMA_DIGEST,
+  SCHEMA_VERSION,
+  migrate,
+  openIndex,
+  readHealLedger,
+  IndexFaultError,
+  type OpenOptions,
+} from '../../lib/pillar/index-db'
 import { deriveStructuralCanonical, deriveStructuralDigest } from '../../lib/pillar/index-schema-digest'
 
 /**
@@ -47,6 +56,15 @@ function foreignFixture(userVersion?: number): string {
 function openError(file: string): unknown {
   try {
     openIndex(file)
+  } catch (err) {
+    return err
+  }
+  return undefined
+}
+
+function openErrorWith(file: string, opts: OpenOptions): unknown {
+  try {
+    openIndex(file, opts).close()
   } catch (err) {
     return err
   }
@@ -297,6 +315,7 @@ describe('index builder stamp', () => {
     const err = openError(db1)
     expect(err).toBeInstanceOf(IndexFaultError)
     expect((err as IndexFaultError).fault.code).toBe('foreign-builder')
+    expect((err as IndexFaultError).fault.detail).toContain('(destructive: stop any other process using it first)')
 
     expect(fs.existsSync(db1)).toBe(true)
     const raw = rawOpen(db1)
@@ -333,6 +352,118 @@ describe('index builder stamp', () => {
     expect(db.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
     expect(db.pragma('application_id', { simple: true })).toBe(SCHEMA_DIGEST)
     db.close()
+  })
+
+  it('takeoverForeign rebuilds a foreign-builder index as ours and records a heal naming both stamps', () => {
+    foreignFixture()
+    const db = openIndex(db1, { takeoverForeign: true })
+    expect(db.pragma('application_id', { simple: true })).toBe(SCHEMA_DIGEST)
+    expect(db.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
+    db.close()
+    const heals = readHealLedger(`${db1}.heal.json`)
+    expect(heals).toHaveLength(1)
+    expect(heals[0].reason).toContain(String(FOREIGN))
+    expect(heals[0].reason).toContain(String(SCHEMA_DIGEST))
+  })
+
+  it('takeoverForeign against a file another handle holds BEGIN IMMEDIATE on is `busy` and deletes nothing', () => {
+    foreignFixture()
+    const bytes = createHash('sha256').update(fs.readFileSync(db1)).digest('hex')
+    const holder = rawOpen(db1)
+    holder.exec('BEGIN IMMEDIATE')
+    try {
+      const err = openErrorWith(db1, { takeoverForeign: true, busyTimeoutMs: 0 })
+      expect(err).toBeInstanceOf(IndexFaultError)
+      expect((err as IndexFaultError).fault.code).toBe('busy')
+    } finally {
+      holder.exec('ROLLBACK')
+      holder.close()
+    }
+    expect(fs.existsSync(db1)).toBe(true)
+    expect(createHash('sha256').update(fs.readFileSync(db1)).digest('hex')).toBe(bytes)
+    expect(fs.existsSync(`${db1}.heal.json`)).toBe(false)
+  })
+
+  it('takeoverForeign deletes NOTHING when the path is swapped to a different file between open and lock (inode guard)', () => {
+    foreignFixture()
+    const replacement = `${db1}.new`
+    openIndex(replacement).close()
+    const r = rawOpen(replacement)
+    r.pragma('journal_mode = DELETE')
+    r.pragma(`application_id = ${FOREIGN}`)
+    r.close()
+    const replacementBytes = createHash('sha256').update(fs.readFileSync(replacement)).digest('hex')
+    const err = openErrorWith(db1, {
+      takeoverForeign: true,
+      _takeoverBeforeLock: () => fs.renameSync(replacement, db1),
+    })
+    // The takeover declined (different inode); the normal open then refuses the new foreign file.
+    expect((err as IndexFaultError).fault.code).toBe('foreign-builder')
+    expect(createHash('sha256').update(fs.readFileSync(db1)).digest('hex')).toBe(replacementBytes)
+    expect(fs.existsSync(`${db1}.heal.json`)).toBe(false)
+  })
+
+  it('takeover happens at most ONCE per openIndex: a foreign file recreated after the delete is refused, one ledger entry', () => {
+    foreignFixture()
+    const err = openErrorWith(db1, { takeoverForeign: true, _takeoverAfterDelete: () => foreignFixture() })
+    expect((err as IndexFaultError).fault.code).toBe('foreign-builder')
+    expect(readHealLedger(`${db1}.heal.json`)).toHaveLength(1)
+    const raw = rawOpen(db1)
+    expect(raw.pragma('application_id', { simple: true })).toBe(FOREIGN)
+    raw.close()
+  })
+
+  // The pre-created sidecar is -shm, not -wal: SQLite itself opens a non-empty -wal beside a rollback-mode database and
+  // removes it on close, which would make a vanished -wal indistinguishable from a takeover deletion.
+  it('takeover whose main-file delete does not take effect throws a plain Error, records nothing and leaves the file and its -shm byte-identical (B3)', () => {
+    foreignFixture()
+    fs.writeFileSync(`${db1}-shm`, 'pre-existing shm bytes')
+    const sha = (f: string) => createHash('sha256').update(fs.readFileSync(f)).digest('hex')
+    const mainBefore = sha(db1)
+    const shmBefore = sha(`${db1}-shm`)
+    const err = openErrorWith(db1, { takeoverForeign: true, _takeoverNuke: () => {} })
+    expect(err).toBeInstanceOf(Error)
+    expect(err).not.toBeInstanceOf(IndexFaultError)
+    expect((err as Error).message).toContain('untouched')
+    expect((err as Error).message).toContain('nothing was recorded')
+    expect(fs.existsSync(`${db1}.heal.json`)).toBe(false)
+    expect(sha(db1)).toBe(mainBefore)
+    expect(sha(`${db1}-shm`)).toBe(shmBefore)
+  })
+
+  it('takeover that deletes the main file but cannot delete a sidecar throws a plain Error naming it and "by hand", main file gone, no ledger entry', () => {
+    foreignFixture()
+    // The remover itself CREATES the survivor (a -wal written during the delete pass): planting one beforehand would
+    // let SQLite open, replay or delete it when the probe opens, so the branch would not be reached deterministically.
+    const survivor = `${db1}-wal`
+    const err = openErrorWith(db1, {
+      takeoverForeign: true,
+      _takeoverNuke: (p) => {
+        if (p === survivor) fs.writeFileSync(p, 'wal bytes')
+        else fs.rmSync(p, { force: true })
+      },
+    })
+    expect(err).toBeInstanceOf(Error)
+    expect(err).not.toBeInstanceOf(IndexFaultError)
+    expect((err as Error).message).toContain(survivor)
+    expect((err as Error).message).toContain('by hand')
+    expect(fs.existsSync(db1)).toBe(false)
+    expect(fs.existsSync(survivor)).toBe(true)
+    expect(fs.existsSync(`${db1}.heal.json`)).toBe(false)
+  })
+
+  // A newer index must never be taken over (exempted set is exactly foreign-builder).
+  it('takeoverForeign never takes over a NEWER index: still a downgrade, file untouched', () => {
+    foreignFixture(SCHEMA_VERSION + 1)
+    const err = openErrorWith(db1, { takeoverForeign: true })
+    expect(err).toBeInstanceOf(IndexFaultError)
+    expect((err as IndexFaultError).fault.code).toBe('downgrade')
+    // Content, not bytes: the open path's applyPragmas already switches a newer index to WAL (pre-existing, see openIndex).
+    const raw = new Database(db1, { readonly: true, fileMustExist: true })
+    expect(raw.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION + 1)
+    expect(raw.pragma('application_id', { simple: true })).toBe(FOREIGN)
+    raw.close()
+    expect(fs.existsSync(`${db1}.heal.json`)).toBe(false)
   })
 
   it('g: a foreign stamp on a NEWER schema is a downgrade, not a foreign builder', () => {

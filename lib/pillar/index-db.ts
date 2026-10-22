@@ -72,6 +72,13 @@ export const SCHEMA_VERSION = 5
  * WHY a bump is needed: after first publish, any change to the derivation or the DDL requires a
  * SCHEMA_VERSION bump, which means appending a (possibly no-op) ladder step, because MIGRATIONS is
  * append-only — bumping the constant alone makes migrate() fail on a missing step.
+ *
+ * CONSEQUENCE OF CHANGING THE DIGEST: changing this literal without bumping SCHEMA_VERSION, or any edit
+ * that changes the structural digest (e.g. a cosmetic edit to an expression-index key), strands every
+ * existing v5 index as `foreign-builder` until `trddgrep index-verify --repair --take-over-foreign` is run per corpus. And two
+ * different builders each running `--repair --take-over-foreign` on the same corpus will rebuild it back and forth.
+ * A server running a stale `.next` bundle is itself an older builder, so a takeover while it runs ping-pongs
+ * until the server is rebuilt.
  */
 export const SCHEMA_DIGEST = 1281849066
 
@@ -425,6 +432,16 @@ function applyPragmas(db: Database.Database, busyTimeoutMs: number): void {
   db.pragma('foreign_keys = ON')
 }
 
+/**
+ * The foreign stamp on this open index, or null when it is not foreign. ONE predicate for both
+ * `openIndex` (which refuses) and `verifyIndexFile` (which reports): a stamp that is neither 0 (unstamped)
+ * nor SCHEMA_DIGEST, at EXACTLY our schema version. A newer version is a `downgrade` and an older one is
+ * migrated, so neither is foreign. Reads two pragmas and writes nothing.
+ */
+export function foreignBuilderStamp(db: Database.Database): number | null {
+  const stamp = db.pragma('application_id', { simple: true }) as number
+  return stamp !== 0 && stamp !== SCHEMA_DIGEST && currentVersion(db) === SCHEMA_VERSION ? stamp : null
+}
 function currentVersion(db: Database.Database): number {
   const rows = db.pragma('user_version') as Array<{ user_version: number }>
   return rows[0]?.user_version ?? 0
@@ -725,6 +742,18 @@ export interface OpenOptions {
    * a long cold build can choose to wait rather than degrade.
    */
   readonly busyTimeoutMs?: number
+  /**
+   * ONLY `trddgrep index-verify --repair --take-over-foreign` passes this. A `foreign-builder` index (another binary's DDL at our
+   * schema version) is then TAKEN OVER: write lock, ledger entry, delete, rebuild as ours. It exempts exactly
+   * `foreign-builder` from NEVER_HEALED — never `downgrade`, never `busy`.
+   */
+  readonly takeoverForeign?: boolean
+  /** TEST-ONLY seam: called between the takeover probe's open and its BEGIN IMMEDIATE, so a test can swap the file. Never set in production. */
+  readonly _takeoverBeforeLock?: () => void
+  /** TEST-ONLY seam: called after the takeover deleted the file and before the rebuild, so a test can recreate a foreign file at the path (the once-only case). */
+  readonly _takeoverAfterDelete?: () => void
+  /** TEST-ONLY seam: replaces each file deletion in the takeover (a test makes it a no-op). Never set in production; no CLI flag reaches it. */
+  readonly _takeoverNuke?: (path: string) => void
 }
 
 /**
@@ -742,10 +771,125 @@ export interface OpenOptions {
  */
 const NEVER_HEALED: ReadonlySet<IndexFaultCode> = new Set(['downgrade', 'busy', 'foreign-builder'])
 
+/**
+ * `--repair --take-over-foreign` takeover of a `foreign-builder` index. Everything before the delete is a precondition:
+ *
+ *  · the WRITE LOCK is taken on the existing file first, and a busy lock surfaces as the `busy` fault with
+ *    the file UNTOUCHED. POSIX `unlink` succeeds against another process's open handle, so deleting without
+ *    the lock lets that process go on writing into an unlinked inode and report success — the incident
+ *    NEVER_HEALED exists for.
+ *  · ORDER: the probe (BEGIN IMMEDIATE) stays open THROUGH the delete, then is rolled back and closed BEFORE the
+ *    replacement is created (see the ORDER note in the body).
+ *  · WHAT THIS PROVES: BEGIN IMMEDIATE proves only that there is no concurrent WRITER; open readers are orphaned
+ *    by the unlink. WAL mode has no reader-proof lock.
+ *  · the path is re-stat'd AFTER the lock and must still be the inode we opened (a replaced file is left alone);
+ *    a swap between that stat and the unlink is a residual microsecond window.
+ *  · the main file is deleted FIRST and checked; only then the sidecars, all four checked absent before the heal
+ *    is recorded. Any survivor throws a plain Error and records nothing.
+ *  · only `foreign-builder` is taken over (`foreignBuilderStamp` requires our exact schema version), so a
+ *    newer index still falls through to `downgrade` and is never deleted.
+ *  · the stamp is NOT reset in place: that would put OUR digest on ANOTHER builder's DDL. The file is deleted
+ *    and rebuilt by the normal `attempt`, which stamps it ours.
+ *
+ * A file that cannot be read as a database is left to the normal open path. That path is pre-existing: it nukes
+ * the file WITHOUT a lock, and this function does not change that.
+ */
+function takeOverForeign(
+  file: string,
+  ledger: string,
+  now: () => string,
+  busyMs: number,
+  seams: { beforeLock?: () => void; remove?: (path: string) => void } = {},
+): void {
+  const before = statOrNull(file)
+  if (before === null) return
+  const probe = new Database(file, { fileMustExist: true })
+  try {
+    probe.pragma(`busy_timeout = ${Math.max(0, Math.floor(busyMs))}`)
+    seams.beforeLock?.() // test-only seam: lets a test swap the file between open and lock
+    try {
+      probe.exec('BEGIN IMMEDIATE')
+    } catch (err) {
+      if (isBusyError(err)) throw busyFault(busyMs)
+      // Not readable as a database. This path is PRE-EXISTING behaviour and unchanged here: the normal open path
+      // then nukes the file WITHOUT any lock. Takeover adds no protection for it.
+      return
+    }
+    let stamp: number | null
+    try {
+      stamp = foreignBuilderStamp(probe)
+    } catch (err) {
+      if (isBusyError(err)) throw busyFault(busyMs)
+      probe.exec('ROLLBACK')
+      return
+    }
+    const after = statOrNull(file)
+    // WHY: the path may no longer name the file we locked. If another process replaced the index between our open
+    // and the lock, we hold the OLD inode while the delete would remove the NEW file at the path, which may have
+    // an open writer: the NEVER_HEALED incident. This narrows that to a residual window between this second stat
+    // and the unlink (microseconds); it does not close it.
+    if (stamp === null || after === null || after.ino !== before.ino || after.dev !== before.dev) {
+      probe.exec('ROLLBACK')
+      return
+    }
+    const remove = seams.remove ?? ((p: string) => fs.rmSync(p, { force: true }))
+    // MAIN FILE FIRST. If it survives, no sidecar is deleted: removing a WAL under a surviving main file would
+    // destroy committed pages of an index we failed to replace.
+    remove(file)
+    if (fs.existsSync(file)) {
+      probe.exec('ROLLBACK')
+      throw new Error(`${file}: could not delete the foreign-builder index; the index is untouched and nothing was recorded`)
+    }
+    const sidecars = [`${file}-wal`, `${file}-shm`, `${file}-journal`]
+    for (const s of sidecars) remove(s)
+    const survivors = sidecars.filter((s) => fs.existsSync(s))
+    if (survivors.length > 0) {
+      probe.exec('ROLLBACK')
+      const left = survivors.join(', ')
+      throw new Error(
+        `${file}: deleted the index but could not delete ${left}; remove them by hand before using this index again — a leftover -wal or -journal may be applied to the rebuilt database; nothing was recorded`,
+      )
+    }
+    recordHeal(ledger, {
+      at: now(),
+      reason: `takeover of a foreign-builder index requested by --repair --take-over-foreign: stamp ${stamp}, this binary ${SCHEMA_DIGEST}`,
+      faults: [`foreign-builder: stamp ${stamp}, ours ${SCHEMA_DIGEST}`],
+    })
+    // ORDER: the probe is rolled back and CLOSED here, BEFORE the caller creates the replacement. SQLite removes
+    // a connection's -wal/-journal BY PATH on close, so a probe closed after the new index exists could delete
+    // the NEW index's sidecars. With nothing at the path yet, that cleanup finds nothing.
+    probe.exec('ROLLBACK')
+  } finally {
+    try {
+      probe.close()
+    } catch {
+      /* the original error is the one that matters */
+    }
+  }
+}
+
+function statOrNull(file: string): fs.Stats | null {
+  try {
+    return fs.statSync(file)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw err
+  }
+}
+
+const TAKEOVER_BUSY_TIMEOUT_MS = 250
+function busyFault(busyMs: number): IndexFaultError {
+  return new IndexFaultError({
+    code: 'busy',
+    detail: `another process holds the write lock on this index and it did not free within busy_timeout (${busyMs}ms) — retry or answer from the walk; this is contention, NOT damage`,
+  })
+}
+
+/** Delete the index and its WAL sidecars. */
 function nuke(file: string): void {
   // -wal and -shm carry committed pages. Deleting only the main file leaves SQLite
   // to reconstruct from a WAL belonging to a database that no longer exists.
-  for (const f of [file, `${file}-wal`, `${file}-shm`]) {
+  for (const f of [file, `${file}-wal`, `${file}-shm`, `${file}-journal`]) {
     try {
       fs.rmSync(f, { force: true })
     } catch {
@@ -766,6 +910,14 @@ function nuke(file: string): void {
 export function openIndex(file: string, opts: OpenOptions = {}): Database.Database {
   const ledger = opts.ledgerFile ?? `${file}.heal.json`
   const now = opts.now ?? (() => new Date().toISOString())
+  // Takeover uses a 250 ms probe like the verifier, not the 5 s open timeout: an operator command says "busy, retry" quickly.
+  if (opts.takeoverForeign) {
+    takeOverForeign(file, ledger, now, opts.busyTimeoutMs ?? TAKEOVER_BUSY_TIMEOUT_MS, {
+      beforeLock: opts._takeoverBeforeLock,
+      remove: opts._takeoverNuke,
+    })
+    opts._takeoverAfterDelete?.()
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true })
 
   const depth = opts.verify ?? 'structural'
@@ -785,10 +937,11 @@ export function openIndex(file: string, opts: OpenOptions = {}): Database.Databa
       // It is migrated below and re-stamped.
       // Known limit: an older-version file written by a DIVERGED builder (different DDL at an older version) cannot be told apart, and would be migrated and re-stamped as ours.
       const stamp = db.pragma('application_id', { simple: true }) as number
-      if (stamp !== 0 && stamp !== SCHEMA_DIGEST && currentVersion(db) === SCHEMA_VERSION) {
+      const foreign = foreignBuilderStamp(db)
+      if (foreign !== null) {
         throw new IndexFaultError({
           code: 'foreign-builder',
-          detail: `index built by a binary with schema digest ${stamp}, this binary is ${SCHEMA_DIGEST} — answering from the walk; NOT damage, do not rebuild`,
+          detail: `index built by a binary with schema digest ${foreign}, this binary is ${SCHEMA_DIGEST} — answering from the walk; NOT damage; to replace it, run \`trddgrep index-verify --repair --take-over-foreign\` in that corpus (destructive: stop any other process using it first)`,
         })
       }
       applyPragmas(db, busyMs)

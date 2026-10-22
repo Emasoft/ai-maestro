@@ -252,6 +252,7 @@ const KNOWN_FLAGS = new Set([
   '--strict',      // validate | lint | doctor
   '--all',         // index-verify
   '--repair',      // index-verify
+  '--take-over-foreign', // index-verify (only with --repair)
   '--dry-run',     // fix
   '--design-body',    // show | search — stripped above; listed so acceptance is not
   '--no-design-body', // a function of which filter ran first
@@ -987,6 +988,11 @@ switch (cmd) {
   case 'index-verify': {
     const all = argv.includes('--all')
     const repair = argv.includes('--repair')
+    const takeOver = argv.includes('--take-over-foreign')
+    if (takeOver && !repair) {
+      console.error('trddgrep: usage: index-verify --repair --take-over-foreign (--take-over-foreign is only valid together with --repair)')
+      process.exit(2)
+    }
     if (all && repair) {
       console.error('trddgrep: --repair is per-corpus (it needs the corpus path); --all is detect-only')
       process.exit(2)
@@ -1006,7 +1012,7 @@ switch (cmd) {
     // EXIT CODES follow the trichotomy, and `2` OUTRANKS `1` when both occur — grep's own
     // precedence (`grep pat readable unreadable` exits 2 even though it matched). "I could
     // not finish looking" must not be reported as "I looked and here is the verdict".
-    const rank = { ok: 0, behind: 1, downgrade: 1, damaged: 1, busy: 2, unreadable: 2 }
+    const rank = { ok: 0, behind: 1, downgrade: 1, 'foreign-builder': 1, damaged: 1, busy: 2, unreadable: 2 }
     const describe = (v) => {
       const base = `${path.basename(v.file)}: ${C.b(v.state)}`
       const why = v.faults.length ? v.faults.map((f) => `${f.code}: ${f.detail}`).join('; ') : (v.detail ?? '')
@@ -1055,7 +1061,33 @@ switch (cmd) {
       const before = readHealLedger(mod.ledgerFileFor(file)).length
       // FULL depth on purpose: this is the one caller that WANTS the expensive pass on an
       // already-current index, because finding damage is the entire point of being asked.
-      const db = openIndex(file, { verify: 'full' })
+      let db
+      try {
+        // takeoverForeign only for --repair --take-over-foreign on THIS corpus's index (user decision): deleting another
+        // binary's index is destructive, so plain --repair never does it. Never under --all (exits 2 above), never a sweep.
+        db = openIndex(file, { verify: 'full', takeoverForeign: takeOver })
+      } catch (err) {
+        // A busy takeover is contention, not a crash: say so and exit 2 (could not finish), file untouched.
+        if (err?.fault?.code === 'busy') {
+          console.error(`${path.basename(file)}: busy — another writer holds it; retry`)
+          process.exit(2)
+        }
+        if (err?.fault?.code === 'foreign-builder') {
+          // Already taking over: the takeover itself declined (the file at the path changed inode under us), so
+          // "rerun with --take-over-foreign" would be advice the user just followed. The same text also covers another builder re-creating the foreign index right after our delete (at-most-once), where a bare "retry" would re-enter a ping-pong, so the message tells the user to stop other users of the index first.
+          if (takeOver) {
+            console.error(`${path.basename(file)}: the index changed while it was being taken over (another process replaced or re-created it); stop any other process using this index (e.g. stop a stale ai-maestro server, or rebuild it first: yarn build && pm2 restart ecosystem.config.js --update-env), then retry`)
+            process.exit(2)
+          }
+          const { SCHEMA_DIGEST } = await import('../lib/pillar/index-db.ts')
+          const theirs = /digest (\d+)/.exec(err.fault.detail ?? '')?.[1] ?? '?'
+          console.error(
+            `${path.basename(file)}: built by another trddgrep binary (stamp ${theirs}, ours ${SCHEMA_DIGEST}) — rerun with --repair --take-over-foreign to delete and rebuild it; first stop any other process using this index (e.g. stop a stale ai-maestro server, or rebuild it first: yarn build && pm2 restart ecosystem.config.js --update-env), or it can corrupt the rebuilt index`,
+          )
+          process.exit(2)
+        }
+        throw err
+      }
       try {
         const s = syncIndex(db, designDir, TRDD_KIND)
         console.log(C.g(`\n✓ repaired/rebuilt — ${s.records ?? 0} record(s), ${s.edges ?? 0} edge(s) synced`))
@@ -1773,6 +1805,10 @@ ${C.b('trddgrep')} — query, CREATE, MOVE AND validate the TRDD corpus (offline
 
   ${C.c('trddgrep index-verify')}     the FULL index check (integrity_check) for this corpus
   ${C.d('  --repair   rebuild it if damaged — the only path that CAN, it holds the corpus')}
+  ${C.d('  --repair --take-over-foreign   also delete and rebuild an index built by ANOTHER binary (different DDL).')}
+  ${C.d('             HAZARD: other processes with the index open can corrupt the rebuilt index (a connection held on the')}
+  ${C.d('             old index can unlink the rebuilt index -wal and -shm by path when it closes). First stop or rebuild any')}
+  ${C.d('             ai-maestro server running an older bundle (yarn build, then pm2 restart).')}
   ${C.d('  --all      every index on this host, detect-only (the server sweeps this 6-hourly)')}
 
   ${C.d('Exit: 0 clean · 1 findings · 2 THE CHECK COULD NOT RUN. 2 outranks 1 — grep\'s own')}

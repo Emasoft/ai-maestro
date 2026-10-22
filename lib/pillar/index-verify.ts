@@ -38,6 +38,8 @@ import Database from 'better-sqlite3'
 import { pillarIndexDir } from './state-dir'
 import {
   SCHEMA_VERSION,
+  SCHEMA_DIGEST,
+  foreignBuilderStamp,
   validateAt,
   isBusyError,
   recordHeal,
@@ -46,8 +48,8 @@ import {
 } from './index-db'
 
 /**
- * What one index file turned out to be. Five states, because the four non-ok ones
- * have four DIFFERENT repairs and collapsing any two of them is how a healthy index
+ * What one index file turned out to be. Seven states, because the six non-ok ones
+ * have DIFFERENT repairs and collapsing any two of them is how a healthy index
  * gets deleted (`3P-IDX-05`, `3P-IDX-06`).
  */
 export type IndexVerifyState =
@@ -59,6 +61,13 @@ export type IndexVerifyState =
   | 'behind'
   /** Written by a newer binary. The repair is the OPPOSITE one: upgrade the code. */
   | 'downgrade'
+  /**
+   * Built by ANOTHER binary: its `application_id` stamp is not this binary's SCHEMA_DIGEST, at our exact schema
+   * version. Not damage — the file is healthy for its builder, and it is checked BEFORE the full pass because
+   * `validateAt` judges shape by OUR ladder and would call the foreign DDL damaged. The repair is
+   * `trddgrep index-verify --repair --take-over-foreign` in that corpus (a takeover); the sweep never records it in the ledger.
+   */
+  | 'foreign-builder'
   /** Real damage: corrupt pages, a lying migration, orphaned rows. Needs a rebuild. */
   | 'damaged'
   /** Could not be opened as a SQLite database at all — or not read. NEVER judged as damage. */
@@ -141,6 +150,13 @@ export function verifyIndexFile(file: string, opts: VerifyFileOptions = {}): Ind
   }
 
   try {
+    // AFTER the write-lock probe (so a file mid-build still reports `busy`) and BEFORE the full pass, which
+    // would judge another builder's DDL by OUR ladder and call it damaged. Same predicate as `openIndex`;
+    // two pragma READS, nothing persisted. The rollback in `finally` ends the probe transaction.
+    const foreign = foreignBuilderStamp(db)
+    if (foreign !== null) {
+      return { file, state: 'foreign-builder', faults: [], detail: `stamp ${foreign}, ours ${SCHEMA_DIGEST}` }
+    }
     const result = validateAt(db, SCHEMA_VERSION, 'full')
     if (result.ok) return { file, state: 'ok', faults: [] }
     // Classify by the fault whose repair is NOT a rebuild first — `validateAt` returns
@@ -272,6 +288,8 @@ export function runIndexVerifySweep(opts: SweepOptions = {}): SweepResult {
   for (const file of listIndexFiles(dir)) {
     const v = verify(file, { busyTimeoutMs: opts.busyTimeoutMs })
     verdicts.push(v)
+    // Only `damaged` is ever recorded. `foreign-builder` is excluded ON PURPOSE: it is not damage, and a
+    // ledger entry would invite a heal of a file that is healthy for the binary that built it.
     if (v.state === 'damaged' && recordDamageIfNew(v, now)) recorded.push(file)
   }
   return { dir, verdicts, recorded }
@@ -346,9 +364,10 @@ export function runIndexVerifyTick(opts: VerifyWatchdogOptions = {}): SweepResul
     const damaged = by('damaged')
     const behind = by('behind')
     const downgrade = by('downgrade')
+    const foreign = by('foreign-builder')
     const unreadable = by('unreadable')
     const busy = by('busy')
-    if (damaged.length || behind.length || downgrade.length || unreadable.length) {
+    if (damaged.length || behind.length || downgrade.length || foreign.length || unreadable.length) {
       const parts: string[] = []
       // Damage first, and NAMED: it is the only state with an actionable repair, and the
       // operator needs the path to run it on.
@@ -360,6 +379,10 @@ export function runIndexVerifyTick(opts: VerifyWatchdogOptions = {}): SweepResul
       if (behind.length) parts.push(`${behind.length} behind the ladder (migrate on next open — NOT damage)`)
       if (downgrade.length)
         parts.push(`${downgrade.length} written by a NEWER binary (upgrade the code; do NOT rebuild)`)
+      if (foreign.length)
+        parts.push(
+          `${foreign.length} built by another binary — take over with trddgrep index-verify --repair --take-over-foreign in that corpus (destructive: stop any other process using each index first): ${foreign.slice(0, 5).map((v) => path.basename(v.file)).join(', ')}${foreign.length > 5 ? `, +${foreign.length - 5} more` : ''}`,
+        )
       if (unreadable.length)
         parts.push(`${unreadable.length} unreadable (not judged as damage): ${unreadable.map((v) => path.basename(v.file)).join(', ')}`)
       const skipped = busy.length ? `; ${busy.length} skipped (in use)` : ''

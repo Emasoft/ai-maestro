@@ -2,7 +2,7 @@
 name: agent-workdir-invariants-and-policy
 description: "why did my agent's shipped rule file come back / why is aimaestro-rules.md read-only / where are agent workdir guarantees declared / why can't this agent use this directory / can an agent adopt an existing project folder / what does checkAuthorizedAgentWorkdir do / is the workdir policy a security sandbox / why is core-plugin invariant wake-only / which workdir check do I use when creating an agent / checkAdoptableWorkdir vs checkAuthorizedAgentWorkdir / creation-time vs runtime workdir gate / an agent got created outside the agents folder / why does element-management hand-roll its own agentsRoot check"
 ocd: 2026-08-02
-lmd: 2026-10-19
+lmd: 2026-10-22
 metadata:
   node_type: memory
   type: reference
@@ -110,7 +110,7 @@ never per file — the same shape as a function that is both an operation and a 
 a verdict correct for one caller is catastrophic for the other.
 
 
-^ATOM-FFTO-U8G4 [desc: "the RUNTIME verb checkAuthorizedAgentWorkdir has 7 production importers but checkAdoptableWorkdir has ZERO — element-management-service still hand-rolls the check in 5 places", keywords: checkAdoptableWorkdir_zero_importers element_management_service_hand_rolled_workdir_check createSession_ChangeFolder_importAgent_hand_rolled_check TRDD-WLWHVMKT_box1_wrong route_creation_sites_one_at_a_time importer_census_measured_2026-08-22 who_calls_checkAdoptableWorkdir workdir_policy_module_never_imported five_hand_rolled_predicates_in_element-management-service resolve_vs_join_HOME_agents_path_builders, ocd: 2026-10-19, lmd: 2026-10-19]
+^ATOM-FFTO-U8G4 [desc: "the RUNTIME verb checkAuthorizedAgentWorkdir has 7 production importers but checkAdoptableWorkdir has ZERO — element-management-service still hand-rolls the check in 5 places", keywords: checkAdoptableWorkdir_zero_importers element_management_service_hand_rolled_workdir_check createSession_ChangeFolder_importAgent_hand_rolled_check TRDD-WLWHVMKT_box1_wrong route_creation_sites_one_at_a_time importer_census_measured_2026-08-22 who_calls_checkAdoptableWorkdir workdir_policy_module_never_imported five_hand_rolled_predicates_in_element-management-service resolve_vs_join_HOME_agents_path_builders, ocd: 2026-10-19, lmd: 2026-10-22]
 
 **Measured 2026-08-22** (production callers only, `.test.` and the defining file excluded;
 positive control: a widely-used symbol returns 14 files, so a zero here is real absence):
@@ -129,6 +129,9 @@ import the policy module **zero** times between them — so `createSession`, `Ch
 authority" as if there were one question. Following it literally causes the regression above. The
 correct remaining work is: route the CREATION sites through `checkAdoptableWorkdir`, one site at a
 time, with a neuter per site and a full suite between.
+
+
+^ATOM-DO3U-M44H [desc: "The workdir policy module is an AUTHORIZATION check, not a containment boundary: a same-UID process can still write anywhere the kernel allows", keywords: workdir_policy_not_a_containment_boundary same_UID_process_can_write_anywhere checkAuthorizedAgentWorkdir_is_authorization_not_sandbox system_agreeing_with_itself_about_agent_directory is_the_workdir_check_a_security_boundary can_an_agent_write_outside_its_workdir agents_dir_policy_authorization_vs_containment workdir-path-policy_module_scope_disclaimer shared_UID_no_filesystem_isolation why_workdir_check_does_not_stop_a_malicious_agent, ocd: 2026-10-22, lmd: 2026-10-22]
 
 **Not a containment boundary, and the module says so:** on a shared UID a same-UID process can
 write anywhere the kernel allows. What this provides is an AUTHORIZATION check — the system

@@ -4,7 +4,7 @@ title: amp-curl-abort-ratchet scan set is blind to the _aim_curl call sites in t
 column: backburner
 status: tasked
 created: 2026-10-22T20:22:06+0200
-updated: 2026-10-22T20:22:06+0200
+updated: 2026-10-22T20:27:59+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,9 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-22T20:22:06+0200
+parent-trdd: ZD9R8LEF
+derived: true
+derived-kind: eht
 ---
 
 # amp-curl-abort-ratchet scan set is blind to the _aim_curl call sites in the six amp-kanban scripts

@@ -4,7 +4,7 @@ title: specs-in-sync fails because aimaestro-scripts-spec.md drifted from the st
 column: backburner
 status: tasked
 created: 2026-10-22T20:22:06+0200
-updated: 2026-10-22T20:22:06+0200
+updated: 2026-10-22T20:28:00+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -17,6 +17,9 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-22T20:22:06+0200
+parent-trdd: 4BMUJT4Z
+derived: true
+derived-kind: eht
 ---
 
 # specs-in-sync fails because aimaestro-scripts-spec.md drifted from the statusline-capture header

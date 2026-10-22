@@ -4,7 +4,7 @@ title: Two pillar-grep-cli pins are stale - the STALE-COLUMN count and the WARN 
 column: planned
 status: tasked
 created: 2026-10-20T01:24:57+0200
-updated: 2026-10-22T20:30:37+0200
+updated: 2026-10-22T20:50:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -36,3 +36,4 @@ Found while running the full suite on HEAD during TRDD-0SRD09AX (2026-10-20). te
 - [ ] The WARN census assertion. BRANCH DECIDED (2026-10-20): SCOPE THE ASSERTION, do not re-pin to 94. A census of ALL 94 WARN rows is a bare count that will break on the next card that gets an approval, and the rule that produced the bulk of them (APPROVAL-NO-TOKEN, added 461f23f4d 2026-10-09) is not what this test is about. Scope it to the rules this test means to census and assert the SET of ids, not a count.
 - [ ] Both assertions state WHY the expected set is what it is, so the next corpus change is caught by the test rather than by a human reading a failure.
 - [ ] The two MANDATE-FORGED failures in the SAME file (--min-severity error stdout-is-empty) are NOT fixed here — they belong to TRDD-D5Z6B91H. This card must not mask them.
+- [ ] Re-measure the live-corpus pins in tests/unit/pillar-grep-cli.test.ts after TRDD-7KY62GNB plan Step 8 re-points scripts/trddgrep.mjs at the plugin bundle.

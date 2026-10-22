@@ -4,7 +4,7 @@ title: trddgrep new writes mandated-by none at a none floor while the overlay ru
 column: backburner
 status: tasked
 created: 2026-10-22T20:36:51+0200
-updated: 2026-10-22T20:41:35+0200
+updated: 2026-10-22T20:50:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -28,7 +28,7 @@ approval-datetime: 2026-10-22T20:36:51+0200
 - The evaluators accept both spellings and treat self as none (rank 0): lib/trdd-doctor.ts:1449 (AUTHORITY_RANK of by, mapping self to none), lib/trdd-edit-guard.ts:296-300, lib/trdd-watchdog.ts:312,338,375. Both reduce to rank 0, so no MANDATE-FORGED or MANDATE-UNKNOWN-AUTHORITY finding fires on either (doctor lines 1452-1467). The doctor comment at trdd-doctor.ts:1507 says self is not a legal FLOOR value, only a mandated-by synonym.
 - trddgrep set refuses to write mandated-by (approval fields are tool-owned), which is correct.
 - Census, command: for v in none self; do grep -lE "^mandated-by: $v[[:space:]]*$" design/<zone>/*.md | wc -l; done. Results on 2026-10-22: tasks plus proposals have 103 none and 19 self, not counting this card (this card carries none, so 104 with it). archived has 51 none and 149 self.
-- Not a regression in the tool: git log -G mandated-by -- lib/trdd-create.ts shows one commit, 744cc3315 (2026-08-20, server-side minting), and the tool has written the raw authority value since then. Inferred, not measured: the archived self cards were written by hand before that tool existed. Archived cards are frozen (rule 12), so whichever spelling loses stays on them.
+- No change in lib/trdd-create.ts: git log -G mandated-by -- lib/trdd-create.ts shows one commit, 744cc3315 (2026-08-20, server-side minting), and since then that file has written the raw authority value. git log -S 'mandated-by: self' over lib, scripts, app and services shows one commit, 80898e1e3 (2026-08-15, the D4 watchdog), so no other current code path is known to write self. Inferred, not measured: the archived self cards were written by hand or by a retired writer. Archived cards are frozen (rule 12), so whichever spelling loses stays on them.
 
 ## Question
 
@@ -41,7 +41,7 @@ approval-datetime: 2026-10-22T20:36:51+0200
 
 - [ ] Canonical spelling decided, with the deciding source cited.
 - [ ] Tool or prose fixed to match.
-- [ ] Invariant check tested on both spellings, with a recorded neuter run: removing the self-to-none ternary turns the self test red and leaves the none test green.
+- [ ] Invariant check tested on both spellings, with a recorded neuter run: removing the self-to-none ternary at each of its five sites (lib/trdd-doctor.ts:1449, lib/trdd-edit-guard.ts:299, lib/trdd-watchdog.ts:312, 338, 375) turns that site's self test red and leaves its none test green.
 - [ ] Decide what happens to active cards with the non-canonical spelling (migrate them on next touch, or leave them), and state that archived cards stay as written because they are frozen.
 
 ## Approval log

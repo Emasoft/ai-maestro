@@ -39,9 +39,12 @@ export const SCHEMA_VERSION = 5
  * `deriveStructuralDigest` (lib/pillar/index-schema-digest.ts, called only by
  * tests/unit/pillar-index-builder-stamp.test.ts). A literal, never computed at load.
  *
- * It hashes, over non-shadow tables only (the fts5 shadow tables are excluded):
- *  - columns: name, type, notnull, default, pk (table_xinfo; hidden columns skipped);
- *  - user indexes: name, unique, origin, partial, and key columns with seqno, cid, desc, collation;
+ * It hashes, over non-shadow, non-sqlite_* tables only (the fts5 shadow tables are excluded):
+ *  - columns: name, type, notnull, default, pk, hidden (table_xinfo; hidden 2/3 are GENERATED columns);
+ *  - per ordinary table: wr (WITHOUT ROWID) and strict (table_list);
+ *  - indexes except origin 'pk': unique, origin, partial, and key columns with seqno, cid, desc,
+ *    collation; origin 'c' (CREATE INDEX) indexes by name, origin 'u' (UNIQUE constraint) indexes
+ *    WITHOUT their SQLite-assigned sqlite_autoindex_* name, ordered by their key columns;
  *  - foreign keys (foreign_key_list);
  *  - normalized text of partial-index WHERE clauses, CHECK clauses, triggers, views and the
  *    virtual-table SQL.
@@ -55,13 +58,15 @@ export const SCHEMA_VERSION = 5
  *
  * KNOWN LIMIT: row derivation (the MIGRATIONS run bodies, REQUIRED_TABLES) is NOT covered. Two
  * builders with identical DDL but different re-derivation at the same SCHEMA_VERSION share a stamp;
- * that distinction is SCHEMA_VERSION's job.
+ * that distinction is SCHEMA_VERSION's job. Also NOT covered: column-level COLLATE, AUTOINCREMENT
+ * and ON CONFLICT clauses, because no pragma exposes them and the CREATE SQL of ordinary tables is
+ * deliberately not hashed.
  *
  * WHY a bump is needed: after first publish, any change to the derivation or the DDL requires a
  * SCHEMA_VERSION bump, which means appending a (possibly no-op) ladder step, because MIGRATIONS is
  * append-only — bumping the constant alone makes migrate() fail on a missing step.
  */
-export const SCHEMA_DIGEST = 1547743508
+export const SCHEMA_DIGEST = 1281849066
 
 export type IndexFaultCode =
   /** DB newer than this binary. The repair is the OPPOSITE one: upgrade the code. */

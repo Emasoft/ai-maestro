@@ -3,9 +3,10 @@
  * builds after `migrate()`, not of the TypeScript text that builds it. Only tests call this; the
  * runtime keeps the literal SCHEMA_DIGEST in index-db.ts, so there is no load-time cost.
  *
- * What is hashed: per non-shadow table its columns (table_xinfo minus `hidden`; hidden columns
- * skipped, being SQLite-version-sensitive), user indexes (index_list minus pk/autoindex, with
- * index_xinfo key rows), foreign keys, and the normalized text of partial-index WHERE clauses,
+ * What is hashed: per non-shadow, non-sqlite_* table its columns (table_xinfo incl. `hidden`, so
+ * generated columns count), wr/strict (table_list), indexes (index_list minus origin 'pk', with
+ * index_xinfo key rows; origin 'u' UNIQUE-constraint indexes are hashed WITHOUT their
+ * SQLite-assigned name), foreign keys, and the normalized text of partial-index WHERE clauses,
  * CHECK clauses, triggers, views and virtual-table SQL. Not hashed: rootpage, the CREATE SQL of
  * ordinary tables (ALTER rewrites it), user_version, row content.
  */
@@ -151,7 +152,11 @@ export function deriveStructuralCanonical(db: Database.Database): string {
   const sqlOf = (name: string) => rows.find((r) => r.name === name)?.sql ?? ''
   const vts = rows.filter((r) => r.type === 'table' && r.sql && /^CREATE VIRTUAL TABLE/i.test(r.sql)).map((r) => r.name)
   const isShadow = (n: string) => vts.some((v) => n.startsWith(`${v}_`))
-  const tables = rows.filter((r) => r.type === 'table' && !isShadow(r.name)).map((r) => r.name).sort()
+  // sqlite_* tables (sqlite_stat1 after ANALYZE, sqlite_sequence) are created by SQLite at runtime, not by our DDL.
+  const tables = rows
+    .filter((r) => r.type === 'table' && !isShadow(r.name) && !r.name.startsWith('sqlite_'))
+    .map((r) => r.name)
+    .sort()
 
   const out: Record<string, unknown> = {}
   for (const t of tables) {
@@ -162,27 +167,43 @@ export function deriveStructuralCanonical(db: Database.Database): string {
     if (isVt) {
       entry.virtualSql = tableScan.text
     } else {
-      entry.cols = (db.prepare(`PRAGMA table_xinfo(${q})`).all() as Array<Record<string, unknown>>)
-        .filter((c) => c.hidden === 0)
-        .map((c) => ({ name: c.name, type: c.type, notnull: c.notnull, dflt: c.dflt_value, pk: c.pk }))
+      // hidden is hashed: hidden=1 only occurs in virtual tables (handled above), so the only
+      // non-zero values here are 2/3 = GENERATED columns, a real schema change.
+      entry.cols = (db.prepare(`PRAGMA table_xinfo(${q})`).all() as Array<Record<string, unknown>>).map((c) => ({
+        name: c.name, type: c.type, notnull: c.notnull, dflt: c.dflt_value, pk: c.pk, hidden: c.hidden,
+      }))
+      // WITHOUT ROWID / STRICT change the storage and typing rules and are invisible to table_xinfo.
+      const opts = (db.prepare(`PRAGMA table_list(${q})`).all() as Array<Record<string, unknown>>).find((r) => r.name === t)
+      entry.wr = opts?.wr
+      entry.strict = opts?.strict
       entry.checks = extractChecks(tableScan)
       entry.fks = (db.prepare(`PRAGMA foreign_key_list(${q})`).all() as Array<Record<string, unknown>>).map((f) => ({
         table: f.table, from: f.from, to: f.to, on_update: f.on_update, on_delete: f.on_delete, match: f.match, seq: f.seq,
       }))
     }
     entry.indexes = (db.prepare(`PRAGMA index_list(${q})`).all() as Array<Record<string, unknown>>)
-      .filter((i) => i.origin !== 'pk' && !String(i.name).startsWith('sqlite_autoindex_'))
-      .sort((a, b) => (String(a.name) < String(b.name) ? -1 : 1))
-      .map((i) => ({
-        name: i.name,
-        unique: i.unique,
-        origin: i.origin,
-        partial: i.partial,
-        where: i.partial ? extractWhere(normalize(sqlOf(String(i.name)))) : null,
-        cols: (db.prepare(`PRAGMA index_xinfo(${JSON.stringify(i.name)})`).all() as Array<Record<string, unknown>>)
+      .filter((i) => i.origin !== 'pk')
+      .map((i) => {
+        const cols = (db.prepare(`PRAGMA index_xinfo(${JSON.stringify(i.name)})`).all() as Array<Record<string, unknown>>)
           .filter((x) => x.key === 1)
-          .map((x) => ({ seqno: x.seqno, cid: x.cid, name: x.name, desc: x.desc, coll: x.coll })),
-      }))
+          .map((x) => ({ seqno: x.seqno, cid: x.cid, name: x.name, desc: x.desc, coll: x.coll }))
+        // origin 'u' (UNIQUE constraint) indexes carry a SQLite-assigned sqlite_autoindex_<table>_<n> name
+        // that depends on constraint ORDER in the CREATE text, so it is neither hashed nor sorted on.
+        const named = i.origin === 'c'
+        return {
+          sortKey: `${i.origin}:${named ? String(i.name) : JSON.stringify(canon(cols))}`,
+          rec: {
+            name: named ? i.name : null,
+            unique: i.unique,
+            origin: i.origin,
+            partial: i.partial,
+            where: i.partial ? extractWhere(normalize(sqlOf(String(i.name)))) : null,
+            cols,
+          },
+        }
+      })
+      .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0))
+      .map((x) => x.rec)
     out[t] = entry
   }
   const extras = rows

@@ -144,6 +144,9 @@ describe('schema digest', () => {
     expect(noisy).toBe(baseDigest)
   })
 
+  // DERIVATION PINS: dropping any of origin, partial, seqno, cid, name or the `key === 1` filter from
+  // the index record changes nothing a SQL mutation can reach, so none of those is covered by a
+  // mutation case below. They redden ONLY the equality test against SCHEMA_DIGEST, by design.
   const mutations: Array<[string, Partial<Parts>]> = [
     ['column type', { table: BASE.table.replace('n INTEGER', 'n TEXT') }],
     ['notnull', { table: BASE.table.replace('n INTEGER', 'n INTEGER NOT NULL') }],
@@ -160,9 +163,46 @@ describe('schema digest', () => {
     ['trigger', { trigger: BASE.trigger.replace('n = 1', 'n = 2') }],
     ['view', { view: BASE.view.replace('SELECT id', 'SELECT id, x') }],
     ['FTS tokenizer', { fts: "CREATE VIRTUAL TABLE f USING fts5(a, b, tokenize='porter')" }],
+    ['generated column', { table: BASE.table.replace('n INTEGER,', 'n INTEGER, g INTEGER GENERATED ALWAYS AS (1) VIRTUAL,') }],
+    ['table-level UNIQUE constraint', { table: BASE.table.replace('PRIMARY KEY (id),', 'UNIQUE (x, n), PRIMARY KEY (id),') }],
+    ['WITHOUT ROWID', { table: `${BASE.table} WITHOUT ROWID` }],
+    ['STRICT', { table: `${BASE.table} STRICT` }],
+    ['column made generated', { table: BASE.table.replace('n INTEGER,', 'n INTEGER GENERATED ALWAYS AS (1) VIRTUAL,') }],
   ]
   it.each(mutations)('recreating the schema with a different %s changes the digest', (_name, over) => {
     expect(built(over)).not.toBe(baseDigest)
+  })
+
+  it('running ANALYZE (which creates sqlite_stat1) does not change the digest', () => {
+    const db = new Database(':memory:')
+    try {
+      migrate(db)
+      const before = deriveStructuralDigest(db)
+      db.exec('ANALYZE')
+      const statTables = db.prepare("SELECT name FROM sqlite_master WHERE name = 'sqlite_stat1'").all()
+      expect(statTables, 'positive control: ANALYZE must have created sqlite_stat1').toHaveLength(1)
+      expect(deriveStructuralDigest(db)).toBe(before)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('the order of two UNIQUE constraints (SQLite-assigned autoindex names) does not change the digest', () => {
+    const withUniques = (u: string) =>
+      memDigest((db) => db.exec(`CREATE TABLE u (a INTEGER, b INTEGER, c INTEGER, ${u})`))
+    expect(withUniques('UNIQUE (a, b), UNIQUE (c)')).toBe(withUniques('UNIQUE (c), UNIQUE (a, b)'))
+  })
+
+  it('a quoted identifier containing "CHECK (" yields no extracted CHECK clause', () => {
+    const db = new Database(':memory:')
+    try {
+// The unquoted DEFAULT (1) supplies the balanced parens that an unskipped quoted "CHECK (" would wrongly pair with.
+      db.exec('CREATE TABLE q ("CHECK (" INTEGER DEFAULT (1))')
+      const parsed = JSON.parse(deriveStructuralCanonical(db)) as { tables: { q: { checks: unknown[] } } }
+      expect(parsed.tables.q.checks).toEqual([])
+    } finally {
+      db.close()
+    }
   })
 })
 

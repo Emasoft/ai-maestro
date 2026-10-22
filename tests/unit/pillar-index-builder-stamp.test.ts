@@ -203,25 +203,35 @@ describe('schema digest', () => {
     // Shapes differ between main T and temp T on every axis a main.-qualified PRAGMA reads, and the two
     // indexes share the NAME im, so each of table_xinfo, index_list, index_xinfo and foreign_key_list
     // resolves to the temp object when left unqualified, and each qualifier is load-bearing on its own.
-    // (main.table_list cannot be: it returns only the main row, see the comment in index-schema-digest.ts.)
+    // main.table_list is pinned by the length-1 assertion below.
     const create = 'CREATE TABLE P (id INTEGER PRIMARY KEY); CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT); CREATE INDEX im ON T(x)'
     const plain = new Database(':memory:')
     const withTemp = new Database(':memory:')
     try {
       plain.exec(create)
       withTemp.exec(create)
+      // SQLite resolves an FK parent in the child's own schema, so this temp REFERENCES P(id) is never enforced
+      // (FK enforcement is off and there are no rows); it exists only so foreign_key_list differs.
       withTemp.exec(
         'CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT, z TEXT, p INTEGER REFERENCES P(id)) WITHOUT ROWID; CREATE UNIQUE INDEX temp.im ON T(y, z)',
       )
-      const rows = withTemp.prepare('PRAGMA table_list("T")').all() as Array<{ schema: string; wr: number }>
-      // Positive control, a tripwire on SQLite's ordering: unqualified table_list lists main before temp. A SQLite
-      // upgrade that reorders it reddens this with no code bug; that is exactly when the schema === 'main' filter matters.
-      expect(rows.map((r) => r.schema)).toEqual(['main', 'temp'])
+      // TEMP triggers are excluded by construction: the digest reads sqlite_master (main's), never sqlite_temp_master.
+      withTemp.exec('CREATE TEMP TRIGGER trt AFTER INSERT ON main.T BEGIN SELECT 1; END')
+      // Proves the temp T exists, so the fixture is not vacuous.
+      expect(withTemp.prepare('PRAGMA table_list("T")').all(), 'positive control: temp T exists beside main T').toHaveLength(2)
+      expect(withTemp.prepare("PRAGMA main.table_list('T')").all(), 'main.table_list lists only the main T').toHaveLength(1)
       expect(deriveStructuralDigest(withTemp)).toBe(deriveStructuralDigest(plain))
     } finally {
       plain.close()
       withTemp.close()
     }
+  })
+
+  it('an expression index hashes its whole key list: plain-column case in (x, lower(y)) counts', () => {
+    const exprDigest = (keys: string) =>
+      memDigest((db) => db.exec(`CREATE TABLE t (x TEXT, y TEXT); CREATE INDEX ie ON t${keys}`))
+    expect(exprDigest('(x, lower(y))')).not.toBe(exprDigest('(X, lower(y))'))
+    expect(exprDigest('(x, lower(y))')).toBe(exprDigest('(x, lower(y))'))
   })
 
   it('a quoted identifier containing "CHECK (" yields no extracted CHECK clause', () => {

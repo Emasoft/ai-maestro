@@ -1,10 +1,10 @@
 ---
 trdd-id: 0JEX8XKF
 title: pillar-grep-cli filter tests pin counts against the live corpus and fail
-column: backburner
-status: tasked
+column: cancelled
+status: archived
 created: 2026-10-22T18:11:01+0200
-updated: 2026-10-22T18:13:02+0200
+updated: 2026-10-22T20:30:36+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -43,3 +43,6 @@ Run the filter tests against a fixture corpus (temp --design-dir with seeded car
 ## Approval log
 
 - 2026-10-22T18:11:01+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-22 — DUPLICATE of TRDD-VM3ZHVO5, which owns the fix (older, approved, branch decided 2026-10-20). The fixture-corpus approach proposed here conflicts with the deliberate live-corpus choice in the test block comment (tests/unit/pillar-grep-cli.test.ts lines ~355-357) and with VM3ZHVO5 decided fix. Cancelled in favour of VM3ZHVO5.
+- 2026-10-22 — ARGUMENT PRESERVED: a live-corpus pin turns the suite red on every unrelated card edit. NOTE: the current red rows are MANDATE-FORGED, which VM3ZHVO5 routes to TRDD-D5Z6B91H, so the root cause may sit there and with the pending ruling on TRDD-NFJILSTT.
+- 2026-10-22T20:30:36+0200 — CANCELLED by main-agent@ai-maestro. duplicate of TRDD-VM3ZHVO5, which owns the fix.

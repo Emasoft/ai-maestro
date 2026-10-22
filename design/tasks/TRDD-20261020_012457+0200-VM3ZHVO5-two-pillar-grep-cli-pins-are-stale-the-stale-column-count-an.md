@@ -4,7 +4,7 @@ title: Two pillar-grep-cli pins are stale - the STALE-COLUMN count and the WARN 
 column: planned
 status: tasked
 created: 2026-10-20T01:24:57+0200
-updated: 2026-10-20T01:25:33+0200
+updated: 2026-10-22T20:30:37+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -24,6 +24,7 @@ approval-datetime: 2026-10-20T01:24:57+0200
 ## Approval log
 
 - 2026-10-20T01:24:57+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-10-22 — duplicate TRDD-0JEX8XKF was cancelled in favour of this card.
 
 ## Problem
 

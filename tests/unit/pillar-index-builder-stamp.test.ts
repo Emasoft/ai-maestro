@@ -210,8 +210,9 @@ describe('schema digest', () => {
     try {
       plain.exec(create)
       withTemp.exec(create)
-      // SQLite resolves an FK parent in the child's own schema, so this temp REFERENCES P(id) is never enforced
-      // (FK enforcement is off and there are no rows); it exists only so foreign_key_list differs.
+      // SQLite resolves an FK parent in the child's own schema, so this temp REFERENCES P(id) is never exercised: no rows
+      // are inserted (better-sqlite3 enables foreign_keys by default, so it is the empty table, not the pragma, that keeps
+      // it inert); it exists only so foreign_key_list differs.
       withTemp.exec(
         'CREATE TEMP TABLE T (id INTEGER PRIMARY KEY, x TEXT, y TEXT, z TEXT, p INTEGER REFERENCES P(id)) WITHOUT ROWID; CREATE UNIQUE INDEX temp.im ON T(y, z)',
       )
@@ -231,6 +232,7 @@ describe('schema digest', () => {
     const exprDigest = (keys: string) =>
       memDigest((db) => db.exec(`CREATE TABLE t (x TEXT, y TEXT); CREATE INDEX ie ON t${keys}`))
     expect(exprDigest('(x, lower(y))')).not.toBe(exprDigest('(X, lower(y))'))
+    // Positive control (not redundant): proves exprDigest is deterministic, so the inequality above is caused by the case change, not nondeterminism.
     expect(exprDigest('(x, lower(y))')).toBe(exprDigest('(x, lower(y))'))
   })
 

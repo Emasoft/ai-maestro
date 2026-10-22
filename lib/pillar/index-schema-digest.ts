@@ -188,8 +188,8 @@ export function deriveStructuralCanonical(db: Database.Database): string {
       }))
       // WITHOUT ROWID / STRICT change the storage and typing rules and are invisible to table_xinfo.
       // Every PRAGMA below is qualified with main.: an unqualified one resolves a same-named TEMP table first.
-      // SQLite documents that PRAGMA schema.table_list lists only that schema's tables, and the temp-table test in
-      // pillar-index-builder-stamp.test.ts pins it; the schema === 'main' filter below is belt-and-braces.
+      // Observed with the bundled SQLite (3.51.3) and pinned by the temp-table test: PRAGMA main.table_list lists only
+      // main's tables (pillar-index-builder-stamp.test.ts); the schema === 'main' filter below is belt-and-braces.
       const opts = (db.prepare(`PRAGMA main.table_list(${q})`).all() as Array<Record<string, unknown>>).find((r) => r.schema === 'main' && r.name === t)
       entry.wr = opts?.wr
       entry.strict = opts?.strict

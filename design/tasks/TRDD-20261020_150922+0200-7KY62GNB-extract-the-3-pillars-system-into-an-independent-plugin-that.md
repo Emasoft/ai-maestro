@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: dev
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-22T20:30:36+0200
+updated: 2026-10-22T20:34:08+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -19,7 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5, 88e9882b5, 374978145, ea8387cf4, dd36b03c9, d73bba861, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58, eab736c60]
 npt: [18X03E6N]
-eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW]
+eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on

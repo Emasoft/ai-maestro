@@ -4,7 +4,7 @@ title: amp-curl-abort-ratchet scan set is blind to the _aim_curl call sites in t
 column: backburner
 status: tasked
 created: 2026-10-22T20:22:06+0200
-updated: 2026-10-22T20:27:59+0200
+updated: 2026-10-22T20:33:57+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -42,3 +42,4 @@ Widen the regex to match (?:_aim_)?curl and the piped form, re-measure the site 
 ## Approval log
 
 - 2026-10-22T20:22:06+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+2026-10-22 — A/B at 3e1dc1a3f^ vs 3e1dc1a3f: pre 3/3 pass / post 2 pass 1 fail (expected 31 to be greater than 35); cause: the commit rewrote the amp-kanban-*.sh curl sites to _aim_curl, which the scanner regex (=$\(\s*curl) cannot match, so the scan set fell from ~43 to 31.

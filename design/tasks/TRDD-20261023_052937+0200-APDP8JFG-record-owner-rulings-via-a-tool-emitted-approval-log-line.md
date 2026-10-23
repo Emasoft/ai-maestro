@@ -44,7 +44,7 @@ The owner chooses one of two routes.
 (b) Keep the marker hand-written, and say so. rules/aimaestro/aimaestro-trdd-approval.md documents the exact line shape, the clock-read recipe (`date +%Y-%m-%dT%H:%M:%S%z`, never a typed time) and `trddgrep append` as the sanctioned writer, and states that the marker is advisory evidence any repo writer can produce. This card then closes as a docs task; costs 2 and 3 above remain.
 
 Approval floor of this card: it was minted at min-approval-requirement none, the trddgrep new default, as backburner intake. If route (a) is chosen, its owner-gated route is first-of-kind and may warrant a higher floor. Change the floor only by re-proposal, never by a bare `trddgrep set <id> min-approval-requirement`: raising the floor above a mandate issued at none is the STALE pattern that made TRDD-41M8XTVK one of the five MANDATE-FORGED errors (its Approval-log entry 2026-10-21T00:57:05).
-Weighing the routes: the probe is advisory and unblocks nothing, so route (a) builds a first-of-kind owner-only route, a headless twin, a CLI verb and a token type to strengthen evidence, not a gate. It closes cost 2 only if the three probes then verify the ruling token instead of grepping text, or `trddgrep append` refuses lines carrying the marker; without one of the two, a hand-appended line still reads as a ruling. Route (b) costs one rule edit and leaves costs 2 and 3 open. Either route needs a decision on the six existing hand-typed ruling lines: migrate them, or declare them outside the marker. Gate: this card must not leave backburner before acceptance box 1 is satisfied; until then its mandate records intake, not a judged approval.
+Weighing the routes: the probe is advisory and unblocks nothing, so route (a) builds a first-of-kind owner-only route, a headless twin, a CLI verb and a token type to strengthen evidence, not a gate. It closes cost 2 only if the three probes then verify the ruling token instead of grepping text; a refusal in `trddgrep append` alone would not, because a direct file edit can still write the line. Route (b) costs one rule edit and leaves costs 2 and 3 open. No probe reads the six existing hand-typed ruling lines in other cards today; if they are to be settled, the only option is to declare them outside the marker, because Approval logs are append-only and 32PK69ND is archived. Gate: this card must not leave backburner before acceptance box 1 is satisfied; until then its mandate records intake, not a judged approval.
 
 ## Acceptance checklist
 
@@ -55,8 +55,8 @@ Weighing the routes: the probe is advisory and unblocks nothing, so route (a) bu
 - [ ] Route (a): the `blocker-probe:` of TRDD-2JGN9GC8, run verbatim against a fixture card the verb wrote to, answers OWNER-RULING-RECORDED.
 - [ ] Route (b): the rule file states the line shape, the clock-read recipe, the sanctioned writer, and that the marker is advisory.
 - [ ] `trddgrep validate` shows no finding attributable to this change.
-- [ ] Route (a): the three probes verify the ruling token, or `trddgrep append` refuses lines carrying the marker; a test shows a hand-appended marker line no longer reads as OWNER-RULING-RECORDED.
-- [ ] Either route: the six existing hand-typed ruling lines (7IJ08EUV, TYE9IBAG, HUSKG52P, TJRFVZRC, OCVO05B4, 32PK69ND) are migrated to the marker shape or declared outside it, in writing.
+- [ ] Route (a): the three probes verify the ruling token; a test shows that a marker line without a valid token, whether added by `trddgrep append` or by a direct file edit, no longer reads as OWNER-RULING-RECORDED.
+- [ ] Either route: the six existing hand-typed ruling lines (7IJ08EUV, TYE9IBAG, HUSKG52P, TJRFVZRC, OCVO05B4, 32PK69ND) are declared outside the marker, in writing (their logs are append-only, and 32PK69ND is archived).
 
 ## Approval log
 

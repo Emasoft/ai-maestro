@@ -4,7 +4,7 @@ title: Pillar CLIs find design root by walk-up within the git toplevel
 column: blocked
 status: tasked
 created: 2026-10-21T23:08:50+0200
-updated: 2026-10-21T23:48:04+0200
+updated: 2026-10-23T16:25:54+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -53,7 +53,7 @@ The pillar CLIs (trddgrep, prrdgrep, specgrep) only looked at <cwd>/design, so r
 
 ## Decision
 
-- Inside a git repo, walk up from cwd to the first ancestor that has design/, never past the git toplevel; skip .claude/local (the LOCAL-scope corpus).
+- Inside a git repo, walk up from cwd to the first ancestor that has design/, never past the git toplevel; skip .claude/local (it holds the PROJECT index, and legacy LOCAL cards until D2, TRDD-7N3XAFKS, moves them; the LOCAL root is now the slug folder).
 - Outside git nothing is walked: <cwd>/design as before. --design-dir always wins.
 - WRITE verbs follow the walk-up too, and stderr announces a walk-up, per USER ruling 1 that the tools find the project root they are launched in.
 - Authored by the orchestrating Claude session (not a registered agent name); recorded as main-agent@ai-maestro because trddgrep refuses other author names.

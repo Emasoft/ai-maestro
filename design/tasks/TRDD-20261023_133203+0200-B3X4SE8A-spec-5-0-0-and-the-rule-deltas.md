@@ -4,7 +4,7 @@ title: Spec 5.0.0 and the rule deltas
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T15:43:25+0200
+updated: 2026-10-23T16:25:55+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -42,6 +42,7 @@ unblock-when: [decision: plugin published on Emasoft/emasoft-plugins and install
 - [ ] the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, ADD `issue:Emasoft/ai-maestro-janitor#<n>` to C9's existing `unblock-when` list beside the `decision:` gate for USER ruling 3, never replacing the list; this box is met when the janitor has acknowledged the deltas on that issue)
 
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md` §7 row C9. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
+- [ ] the rule-delta list names every LOCAL-location statement: `trdd-design-tasks.md` and `janitor-footprint.md` (both janitor-shipped) and the overlay `aimaestro-kanban-multiagent.md` local-board row, each re-pointed to `~/.claude/projects/<slug>/design/`
 
 ## Approval log
 

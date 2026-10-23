@@ -1,9 +1,9 @@
 ---
 spec: 3-pillars-multiscope-workgroup-revision-plan
-spec-version: 0.2.3
+spec-version: 0.2.4
 status: draft
 created: 2026-10-23T12:38:08+0200
-updated: 2026-10-23T13:33:30+0200
+updated: 2026-10-23T16:24:33+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 requested-by: TRDD-7KY62GNB (plan Step 4)
@@ -79,6 +79,9 @@ PRRD golden rules are USER-only; nothing here edits one.
 - R8/R9 (process): advisor review of this plan before it is sent to the plugin session; the
   orchestrator sends it, not this file's author.
 
+**U10** (LOCAL cards and their index live in the Claude project slug folder; three USER answers, 2026-10-23, recorded in the plugin session and this one; they override U1's "inside the specific project folder" for LOCAL data and reverse TRDD-WY198OIP and the owner's 2026-09-12 directive, ai-maestro#163): 13:47:54Z, mid-turn message: "local scoped trdds should stay in the slugs of the claude project like the local wikimems". 13:53:59Z, AskUserQuestion answer: "LOCAL cards stay in ~/.claude/projects/<slug>/design. Where should the index for those LOCAL cards go?"="Slug dir, beside the cards (Recommended)". ~14:00Z, this session (the two literal home paths are rewritten and elided under the PROJECT-card quote rule): "for the 3-pillars plugin, we must follow the same structure of the wikimem for local scoped trdds. for wikimem local scope memories we use this (example: ai-maestro project): `~/.claude/projects/<slug>/memory` so it is only logical to use the following for local scoped design: `~/.claude/projects/<slug>/design`" [two literal home paths elided — PROJECT-scope card]
+- R10: LOCAL cards are in `~/.claude/projects/<slug>/design/` and the LOCAL index in `~/.claude/projects/<slug>/pillar-index/`, the same slug the LOCAL wikimem uses (DD2, DD5, DD14).
+
 **An earlier directive that bears on U3 — ai-maestro#164 (a bare `#164` anywhere below means this ai-maestro issue, not one in the plugin repository) (owner directive 2026-09-12, quoted there
 verbatim; ✓ VERIFIED by `gh issue view 164 --repo Emasoft/ai-maestro`, state OPEN):** USER-scope
 work is split into GROUPS ("One GROUP can include many TEAMS"); "each group has a dedicated github
@@ -98,18 +101,20 @@ made by the planner with the advisor (each row's `why` column carries its reason
 | # | decision | why |
 |---|---|---|
 | DD1 | Every index is a rebuildable, gitignored CACHE (3P-IDX-01 unchanged). | U2 survival is the cards'; §1 R2 note. |
-| DD2 | PROJECT and LOCAL indexes at `<project>/.claude/local/pillar-index/`, with their own `pillar-index/.gitignore` containing `*`. | U1. A nested `*` gitignore ignores itself and its siblings (§9 M3, measured). It also covers repos where `.claude/local/` is NOT ignored — the plugin repo itself is one (§9 M9). |
+| DD2 | The PROJECT index is at `<project>/.claude/local/pillar-index/`, with its own `pillar-index/.gitignore` containing `*`; the LOCAL index is at `~/.claude/projects/<slug>/pillar-index/`, beside the LOCAL cards. | PROJECT: U1 and the USER answer of 13:45:42Z (".claude/local/pillar-index"). LOCAL: the USER answer of 13:53:59Z, "Slug dir, beside the cards (Recommended)" (the plugin session rendered it as the path shown; the option's exact path text was not in the tool result). A nested `*` gitignore ignores itself and its siblings (§9 M3, measured). It also covers repos where `.claude/local/` is NOT ignored — the plugin repo itself is one (§9 M9). |
 | DD3 | USER index at `~/.claude/3-pillars/pillar-index/`. | U1 ("a subfolder of ~/.claude"). The folder is absent today (§9 M10), so nothing collides. |
 | DD4 | The `~/.aimaestro/pillar-index` and `~/.cache/3-pillars/pillar-index` rungs and BOTH env overrides (`AIM_PILLAR_INDEX_DIR`, `PILLARS_INDEX_DIR`) are dropped. An unwritable index dir prints one loud stderr warning and the command answers from the full card walk. | U1. ✓ VERIFIED today's resolver order, `$P/src/lib/pillar/state-dir.ts:24` `pillarIndexDir()`: (a) `AIM_PILLAR_INDEX_DIR` (b) `PILLARS_INDEX_DIR` (c) `~/.aimaestro/pillar-index` when `~/.aimaestro` exists (d) `$XDG_CACHE_HOME`-or-`~/.cache` + `/3-pillars/pillar-index`. Cost: the 279 entries under `~/.aimaestro/pillar-index` (§9 M10) become orphans; they are regenerable cache. Tests must redirect `HOME` instead of setting an override. |
-| DD5 | LOCAL cards live in-tree at `<project>/.claude/local/design/` (TRDD-WY198OIP); the legacy slug-dir LOCAL corpora `~/.claude/projects/<slug>/design/` are still READ until they are empty; LOCAL wiki notes stay in the slug dir. Q11 asks the USER. | ✓ VERIFIED the migration is PARTIAL (2026-10-23, §9 M13): 31 cards remain in legacy slug-dir corpora across 9 projects (1 for ai-maestro); in-tree `.claude/local/design/` roots hold 3 cards in ai-maestro and 11 across a depth-6, non-exhaustive search; `git check-ignore` reports `.gitignore:205` `.claude/local/` in ai-maestro. The classifier still recognises both layouts (`kinds.ts:430` block comment: "Both stay until the migration has run and the old layout is empty"). |
+| DD5 | LOCAL cards live in `~/.claude/projects/<slug>/design/`, the `design/` sibling of the LOCAL wikimem `memory/` in the same slug folder. DECIDED by the USER (13:47:54Z: "local scoped trdds should stay in the slugs of the claude project like the local wikimems"; ~14:00Z, quoted in U10 and DD14). The in-tree `<project>/.claude/local/design/` is a RETIRED location: this reverses TRDD-WY198OIP and the owner's 2026-09-12 directive (ai-maestro#163, still OPEN); cards still in it stay until D2 (TRDD-7N3XAFKS) moves them and D1 (TRDD-QMM0UIE9) flags them. Q11 is answered. | ✓ VERIFIED (2026-10-23, §9 M13): 31 cards sit in 9 slug-dir corpora (1 for ai-maestro, BAXXIG0J) and the in-tree `.claude/local/design/` roots hold 3 cards in ai-maestro (28 across 9 projects at maxdepth 7, measured later the same day); `git check-ignore` reports `.gitignore:205` `.claude/local/` in ai-maestro. The classifier still recognises both layouts (`kinds.ts:430` block comment: "Both stay until the migration has run and the old layout is empty"); C4 makes the slug folder the LOCAL one. |
 | DD6 | The USER CARD root (not only the index) moves to `~/.claude/3-pillars/design/`, after ruling 3 and in agreement with the janitor; until then `userDesignRoot()` keeps reading the janitor DATA folder. | ✓ VERIFIED `$P/src/lib/pillar/user-design-root.ts:18` `userDesignRoot()`: (a) `PILLARS_USER_DESIGN_DIR` (b) the janitor DATA `design/` when it exists (c) `~/.claude/3-pillars/design`. U2 asks for independence from ai-maestro; rung (b) is an ai-maestro-janitor plugin DATA folder. 9 cards live there today, 1 with `scope: user` (§9 M11). |
 | DD7 | Copy sync is bounded to the corpora THIS HOST knows (a host corpus registry, §5.1). A clone of a workgroup's own repository (#164) is a registry corpus like any other, so USER cards cross hosts by push and pull there (Q10). Every other copy (another host outside the group, a cloud clone) is reached by the editing agent's notice with the card attached. | Advisor finding 1; U7 (no secure discovery); #164 (the group repo). |
 | DD8 | A declared frontmatter `scope:` wins over the path. An ABSENT `scope:` is derived from the path, as today (no finding). A declared scope that disagrees with the folder it sits in is a lint finding, never an auto-repair. GRANDFATHERING (mirrors 3P-KAN-21): a USER card without `workgroup:` gets `USER-WORKGROUP-MISSING` as WARN when its `created:` predates the tool constant `WORKGROUP_REQUIRED_SINCE` (an ISO date in the new shared scope module `$P/src/lib/pillar/scope.ts`, set by C9 to the 5.0.0 release date), and as ERROR on or after it; never autofixed, the tool cannot know the group. | U3; advisor finding 3. The absent case is required: the doctor's own comment records that 312 of 659 cards omit `scope:` (✓ VERIFIED `$P/src/lib/trdd-doctor.ts:746-750`, SCOPE-CONTRADICTS-PATH block), and 8 of the 9 USER-root cards omit it (§9 M11). Without the absent rule the reversal is undefined on half the corpus. |
-| DD9 | A copy of a USER card placed inside a project folder goes in that project's LOCAL root `<project>/.claude/local/design/` (gitignored), never in `<project>/design/` (pushed). | Privacy follows storage, as the doctor's symlink-escape rule states (✓ VERIFIED message text at `$P/src/lib/trdd-doctor.ts:819`). A `scope: user` card in a pushed root publishes cross-project designs. |
+| DD9 | A copy of a USER card placed inside a project folder goes in that project's slug LOCAL root `~/.claude/projects/<slug>/design/` (outside the project folder, never pushed), never in `<project>/design/` (pushed). | Privacy follows storage, as the doctor's symlink-escape rule states (✓ VERIFIED message text at `$P/src/lib/trdd-doctor.ts:819`). A `scope: user` card in a pushed root publishes cross-project designs. |
 | DD10 | A multi-copy write is ALL-OR-NOTHING: every known copy is read and checked (the `--expect` guard, the field gate) under its own lock before ANY copy is written; one divergent or stale copy refuses the whole write (exit 2) and names every copy. | Advisor finding 2 ("never silently pick a winner"); mirrors the existing all-or-nothing `edit` batch (trddgrep help: "a batch is ALL-OR-NOTHING"). |
 | DD11 | MINT creates exactly ONE copy, at the root `--scope` names. Multi-copy applies to UPDATES only. Copies are created by the agents that receive the card (a file drop), never by the tool fanning out. | A tool that fans a new card into folders it was not asked to touch writes outside the caller's scope. |
 | DD12 | Registry write discipline: a corpus is APPENDED to `~/.claude/3-pillars/corpora.json` (tmp+rename under a lockfile) the first time any invocation sees it, and that is the only read-path write, so steady state is read-only. A corpus is marked `missing` lazily, only by write verbs and `index-verify`; reads report a vanished corpus on stderr and write nothing. | Advisor round 1, point 2: "missing-marking" and a read-only steady state contradicted each other. |
 | DD13 | An UNWRITABLE copy (sandbox or permission refusal on another project's folder) makes the multi-copy write refuse all-or-nothing (exit 2), naming the unwritable copy. The caller may pass `--copy <path>` to update its own copy only, knowingly; NOTIFY then lists the other copies' paths as stale. | DD10 extended to the failure the harness sandbox actually produces; a silent partial write would create divergence on purpose. |
+| DD14 | LOCAL slug identity. The plugin MATCHES the slug the LOCAL wikimem already uses (USER directive ~14:00Z, 2026-10-23, quoted with the two literal home paths rewritten and elided): "for the 3-pillars plugin, we must follow the same structure of the wikimem for local scoped trdds. for wikimem local scope memories we use this (example: ai-maestro project): `~/.claude/projects/<slug>/memory` so it is only logical to use the following for local scoped design: `~/.claude/projects/<slug>/design`" [two literal home paths elided — PROJECT-scope card]. ONE function: `slugOf(path) = path.replace(/[^A-Za-z0-9]/g, '-')`, no collapsing. INPUT: the AS-TYPED path of the directory holding `design/` (findDesignRoot's lexical result, never realpath) or CLAUDE_PROJECT_DIR as typed, NEVER `process.cwd()`, which from a subdirectory yields a slug that does not exist. ONE LOCAL root, NO read-union (advisor, 2026-10-23): a union would show cards whose sibling memory is invisible on two-spelling projects. A lint finding when two spellings of one project both hold LOCAL cards. A worktree session slugs the worktree path (same quirk as Claude Code memory; not fixed here). | Directive: USER ~14:00Z and 13:47:54Z. MEASURED: the slug follows the cwd AS TYPED, not its realpath (`~/Code` is a symlink to a volume-mounted path: 81 `-Users-…-Code-*` slug dirs vs 30 `-Volumes-…-Code-*`, at least 10 projects under both). The encoding was measured twice: by the plugin session on 20 of 20 paths holding an underscore, a space or a dot, and by this session on 24 slug dirs (21 match `[^A-Za-z0-9]` to dash, 0 match slash-only, and the 3 misses are worktree slug dirs whose first recorded cwd is the parent repo, a cwd matter and not the encoding). NOT measured: non-ASCII paths (none on this host) and the over-200-character cut plus hash. ai-maestro `lib/trdd-create.ts:46-49` uses the right encoding; `lib/claude-conversation.ts:119` replaces only the slash and is wrong for those characters (D3, TRDD-98SYFA1K). Accepted costs, inherited from LOCAL wikimem and not fixed here: the `~/Code` vs `/Volumes` split of slugs, worktree and isolation-worktree slugs, a CLAUDE_CONFIG_DIR override moving the root, lossy slugs, write-guarded subagents unable to write the slug folder, LOCAL cards no longer travelling with a folder copy. |
+| DD15 | A card under `<project>/.claude/local/design/` is a lint finding, "LOCAL card in retired location", exit 1. It is a DETECTOR and never a read root (D1, TRDD-QMM0UIE9); D2 (TRDD-7N3XAFKS) moves the cards, copy then cmp then safe-delete. | DD5. The in-tree cards are gitignored, so RULE 0 would require written approval to delete them; safe-delete is a recoverable move into `.trashcan/` after a cmp-verified copy, so none is asked. |
 
 ---
 
@@ -133,16 +138,17 @@ in the spec's line-initial form (3P-MNT-03: the anchor and bold key-phrase at th
 - **`3P-TRDD-06` scope-is-path → scope-is-declared** (the REVERSAL, named as one): "A TRDD's scope
   is `project`, `local` or `user`. A declared `scope:` field IS the scope. An absent `scope:` is
   derived from the corpus root the file sits in (`<repo>/design/` = project,
-  `<repo>/.claude/local/design/` = local, the USER root = user). A declared scope that disagrees
-  with its folder is a lint finding (3P-SCP-03) and `MUST NOT` be auto-repaired." Also fix the stale
-  LOCAL location (`~/.claude/projects/<slug>/design/` → in-tree `.claude/local/design/`,
-  TRDD-WY198OIP).
+  `~/.claude/projects/<slug>/design/` = local, the USER root = user). A declared scope that disagrees
+  with its folder is a lint finding (3P-SCP-03) and `MUST NOT` be auto-repaired." Also state the LOCAL
+  location as `~/.claude/projects/<slug>/design/` (the in-tree `.claude/local/design/` of
+  TRDD-WY198OIP is retired, DD5).
 - **`3P-ZON-08` local-promotion** — "ids are unique across BOTH roots" → "across every root"; add
   that promotion rewrites `scope:` (the declared field is now authoritative, so a moved file with an
   unchanged field has not changed scope).
 - **`3P-IDX-02` outside-the-corpus** — keep "outside the corpus it indexes" and the realpath-hash
-  key; replace "(host state, gitignored)" with: "PROJECT and LOCAL indexes live in
-  `<project>/.claude/local/pillar-index/` beside a `.gitignore` of `*`; the USER index lives in
+  key; replace "(host state, gitignored)" with: "The PROJECT index lives in
+  `<project>/.claude/local/pillar-index/` beside a `.gitignore` of `*`; the LOCAL index lives in
+  `~/.claude/projects/<slug>/pillar-index/`; the USER index lives in
   `~/.claude/3-pillars/pillar-index/`. No index location depends on any harness."
 - **`3P-BND-02` discriminator-table** — add two rows: "`workgroup:` as a FIELD (its value, the board
   filter on it) → **IND**"; "group MEMBERSHIP enforcement (who may read or write a workgroup's
@@ -313,9 +319,12 @@ verb functions at the CLI dispatch, not inside one shared writer. New read verb 
 copy's path, root kind, content digest, and `same`/`DIVERGES`.
 
 **Collision check (defect a).** `collisionRoots()` (✓ VERIFIED `$P/src/lib/trdd-create.ts:44-53`)
-scans `[projectDesignDir, ~/.claude/projects/<slug>/design, userDesignRoot()]`: it checks the
-LEGACY slug LOCAL root and MISSES the in-tree `<project>/.claude/local/design`. Fix: scan the
-current project's three roots plus every registry corpus.
+scans `[projectDesignDir, ~/.claude/projects/<slug>/design, userDesignRoot()]`: the slug folder is the
+LOCAL root decided on 13:47:54Z (DD5), so scanning it is correct; the defect is transitional: it MISSES
+the in-tree `<project>/.claude/local/design` cards that still exist until D2 moves them (3 in ai-maestro,
+BAXXIG0J being in the slug folder), so ai-maestro's LOCAL corpus is split 3 + 1. Fix: scan the
+current project's three roots plus every registry corpus; the LOCAL root is the slug of the AS-TYPED
+path or CLAUDE_PROJECT_DIR, never `process.cwd()` (DD14).
 
 **Scope classifier (defect b).** `scopeOfDesignDir()` (✓ VERIFIED `$P/src/lib/pillar/kinds.ts:430-446`)
 returns `user` only for a path containing `cross-projects-coordination/<group>/…/design`, so the
@@ -350,8 +359,8 @@ NOTIFY — nothing has been sent; notifying these parties is YOUR job (3P-NTF-03
   judge       manager                       (min-approval-requirement:)
   workgroup   clawd-components              (workgroup:, scope: user)
 COPIES WRITTEN — commit the TRACKED ones, each in its own repository
-  /path/to/projA/.claude/local/design/tasks/TRDD-…-ABCD1234-….md   (local root of projA, ignored)
-  /path/to/projB/.claude/local/design/tasks/TRDD-…-ABCD1234-….md   (local root of projB, ignored)
+  ~/.claude/projects/<slug-of-projA>/design/tasks/TRDD-…-ABCD1234-….md   (local root of projA, in no repository)
+  ~/.claude/projects/<slug-of-projB>/design/tasks/TRDD-…-ABCD1234-….md   (local root of projB, in no repository)
   (a USER card's copies sit in LOCAL roots, DD9; a PROJECT card's copy in a clone reads `tracked`)
 OUTSIDE THE HARNESS: SendMessage to a session you know, or open a GitHub issue on the card's
   project and attach the updated card. INSIDE THE HARNESS: send it with amp-send / the API.
@@ -369,7 +378,7 @@ OUTSIDE THE HARNESS: SendMessage to a session you know, or open a GitHub issue o
 
 ```text
   trddgrep --all-scopes …     read EVERY root this host knows: this project's design/ and
-      .claude/local/design/, the USER root, and every corpus in ~/.claude/3-pillars/corpora.json.
+      its slug LOCAL root ~/.claude/projects/<slug>/design/, the USER root, and every corpus in ~/.claude/3-pillars/corpora.json.
       A card held as several COPIES (same id) is shown once; copies that differ are warned
       about on stderr, naming both paths — never silently merged.
   --scope project|local|user  read (or, with new, mint into) one root only
@@ -392,7 +401,8 @@ OUTSIDE THE HARNESS: SendMessage to a session you know, or open a GitHub issue o
 
   SCOPE. A card's scope is its scope: field; a card without one takes the scope of the root it
       sits in. A USER card carries workgroup:. A copy of a USER card inside a project belongs in
-      that project's .claude/local/design/, never in design/ (which is pushed).
+      that project's slug LOCAL root (~/.claude/projects/<slug>/design/), never in design/
+      (which is pushed).
 ```
 
 **Lint changes (the replacement for the peer's 4.5, advisor finding 4).**
@@ -412,9 +422,9 @@ OUTSIDE THE HARNESS: SendMessage to a session you know, or open a GitHub issue o
   legal). The peer's PROJECT-cites-LOCAL lint is not part of this plan: the rule already exists
   (trdd-design-tasks step 3), no lint for it exists (§9 M7); a separate card if wanted.
 
-**Index location.** `pillarIndexDir()` becomes `pillarIndexDirFor(scope, projectRoot)`: PROJECT and
-LOCAL → `<projectRoot>/.claude/local/pillar-index/` (creating `pillar-index/.gitignore` = `*` on
-first write); USER → `~/.claude/3-pillars/pillar-index/`. Callers to re-point (§9 M5):
+**Index location.** `pillarIndexDir()` becomes `pillarIndexDirFor(scope, projectRoot)`: PROJECT →
+`<projectRoot>/.claude/local/pillar-index/` (creating `pillar-index/.gitignore` = `*` on
+first write); LOCAL → `~/.claude/projects/<slug>/pillar-index/` (slug per DD14); USER → `~/.claude/3-pillars/pillar-index/`. Callers to re-point (§9 M5):
 `index-open.ts` ×2, `index-verify.ts`, and the `index-verify` branch of `trddgrep.mjs`.
 `index-verify --all` iterates the registry instead of one directory. Only the trddgrep bundle
 changes (§9 M8).
@@ -525,15 +535,17 @@ repository and is cited in its `implementation-commits:` as `<repo>@<sha>`.
 
 | # | title | scope (one unit) | ordering | done when |
 |---|---|---|---|---|
-| C1 | Per-scope index location independent of ai-maestro | `pillarIndexDirFor`; drop the two rungs and both overrides (DD4); nested `*` gitignore; unwritable → warn + walk; re-point the 4 callers; `index-verify --all` over the registry | — | fixture: the PROJECT/LOCAL index lands in `.claude/local/pillar-index/` and `git status --porcelain --ignored` shows it ignored; the USER index lands in `~/.claude/3-pillars/pillar-index/` under a redirected HOME; nothing is created under `~/.aimaestro` or `~/.cache`; a neuter (restore the `~/.aimaestro` rung) reddens a test named for it |
+| C1 | Per-scope index location independent of ai-maestro | `pillarIndexDirFor`; drop the two rungs and both overrides (DD4); nested `*` gitignore; unwritable → warn + walk; re-point the 4 callers; `index-verify --all` over the registry | — | fixture: the PROJECT index lands in `.claude/local/pillar-index/` and `git status --porcelain --ignored` shows it ignored; the LOCAL index lands in `~/.claude/projects/<slug>/pillar-index/` under a redirected HOME, with the LOCAL slug equal to the LOCAL wikimem slug for the same session (one shared derivation, tested from `~/Code` and from `/Volumes`; the slug input is the as-typed design-root path or CLAUDE_PROJECT_DIR, never `process.cwd()`, DD14); the USER index lands in `~/.claude/3-pillars/pillar-index/` under a redirected HOME; nothing is created under `~/.aimaestro` or `~/.cache`; a neuter (restore the `~/.aimaestro` rung) reddens a test named for it |
 | C2 | Host corpus registry | `~/.claude/3-pillars/corpora.json`; a corpus is appended (tmp+rename under a lockfile) the first time any invocation sees it, the only read-path write; `missing` is marked lazily, only by write verbs and `index-verify`, reads report a vanished corpus on stderr and write nothing (DD12); `env` lines | blocked-by C1 | two fixture corpora both appear after one run each; a removed one shows `missing` after a write verb or `index-verify`, not absent, and a read-only verb leaves the registry byte-identical; a neuter (skip the append) reddens |
-| C3 | Id-collision check covers in-tree LOCAL and registry corpora (defect a) | `collisionRoots()` scans this project's three roots + the registry, and KEEPS the legacy slug-dir root while it holds cards (31 today, §9 M13) | blocked-by C2 | a fixture id present only in `<repo>/.claude/local/design` makes `new` re-roll, and so does one present only in the legacy slug-dir root; a neuter (old root list) reddens |
-| C4 | Classify the real USER root as user; retire the path-segment convention (defect b) | `scopeOfDesignDir` by identity against `userDesignRoot()`; `USER_SCOPE_SEGMENT`/`isUserCorpusPath` removed with every reference swept | — | `lint --rule SCOPE-CONTRADICTS-PATH` on the janitor DATA root reports 0 for G0TDJE4R (1 today); a neuter reddens |
+| C3 | Id-collision check covers in-tree LOCAL and registry corpora (defect a) | `collisionRoots()` scans this project's three roots + the registry; the LOCAL root is the slug folder (DD5, input per DD14: as-typed path or CLAUDE_PROJECT_DIR, never `process.cwd()`); the in-tree root is a transitional detector input only, until D2 moves the cards | blocked-by C2 | a fixture id present only in the slug LOCAL root makes `new` re-roll, and so does one present only in the transitional in-tree `<repo>/.claude/local/design`; a neuter (old root list) reddens |
+| C4 | Classify the real USER root as user; retire the path-segment convention (defect b) | `scopeOfDesignDir` by identity against `userDesignRoot()`, classifying `~/.claude/projects/<slug>/design` as LOCAL and no longer inferring LOCAL from a `.claude/local/` path (that folder now holds the PROJECT index); `USER_SCOPE_SEGMENT`/`isUserCorpusPath` removed with every reference swept | — | `lint --rule SCOPE-CONTRADICTS-PATH` on the janitor DATA root reports 0 for G0TDJE4R (1 today); a neuter reddens |
 | C5 | `workgroup:` field and declared-scope precedence | mint `--scope`/`--workgroup`; one shared scope module `$P/src/lib/pillar/scope.ts` (with the `WORKGROUP_REQUIRED_SINCE` constant, DD8); the lint renames/additions of §5.1 including `WORKGROUP-NAME-INVALID` (Q9); the SAME change in ai-maestro's server `lib/pillar` copy in the same release window, or that copy removed first (§5.5) | blocked-by C4 | a fixture matrix (declared × path × absent) gives the DD8 verdicts; each new lint has a seeded violation in every shape the corpus uses and a neuter; the server doctor and the plugin doctor give the same SCOPE verdicts on one fixture corpus |
 | C6 | Multi-copy update and `copies <id>` | all-or-nothing writes, sorted locks, `--copy`, divergence warnings on read, `COPY-DIVERGES` | blocked-by C2, C5 | the multi-copy divergence fixture (§9 V3) passes; a neuter that writes copies one by one leaves a half-written set and reddens |
 | C7 | `--all-scopes` / `--scope` / `--workgroup` / `--assignee` read view | union read, dedupe, badges and porcelain columns ONLY in the new modes | blocked-by C2 | single-corpus board/porcelain byte-identical to HEAD (the janitor regex stays safe); a union fixture shows each card once with the right badge |
 | C8 | NOTIFY block, help screens, and the skill references | §5.1 block and porcelain form; the help text of the 4 tools; the plugin own NEW skill with §6.1 references and checklists (plugin code, help text and the new skill are not blocked by ruling 3 and ship with the plugin) | blocked-by C5, C6 | every write verb prints the block; a card with `min-approval-requirement: none` prints no judge line; a neuter dropping the workgroup line reddens; help-text diff reviewed |
 | C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, record it on C9 as `unblock-when: [issue:Emasoft/ai-maestro-janitor#<n>]`) |
+
+Derived tasks of the parent filed 2026-10-23 for the LOCAL reversal (EHTs of TRDD-7KY62GNB, depth 1, not C-cards): D1 = TRDD-QMM0UIE9 (retired-location lint, DD15), D2 = TRDD-7N3XAFKS (move the in-tree LOCAL cards, blocked-by C1 and D1), D3 = TRDD-98SYFA1K (ai-maestro server LOCAL roots and the conversationSlug defect), D4 = TRDD-HGBAMGGS (plugin type-check; pinned devDependency install authorized under the USER's full-authority grant).
 
 ---
 
@@ -571,9 +583,8 @@ now a DECISION, made by the planner with the advisor (each decision below carrie
   dedicated github repo"; members "pull and synch" from it): a clone of it is a registry corpus like
   any other, the editor pushes there, members pull. The issue-with-attachment route is for PROJECT
   cards and for hosts outside the group.
-- **Q11 (where LOCAL cards live) — DECIDED.** LOCAL cards in-tree (TRDD-WY198OIP, DD5). U1 operative
-  clause puts LOCAL INDEXES in the project folder; its slug-dir clause is descriptive. Slug-dir
-  corpora are read until empty.
+- **Q11 (where LOCAL cards live) — DECIDED by the USER.** LOCAL cards in `~/.claude/projects/<slug>/design/` (13:47:54Z, ~14:00Z; DD5, DD14), LOCAL index in `~/.claude/projects/<slug>/pillar-index/` (13:53:59Z; DD2). This reverses TRDD-WY198OIP and the owner's 2026-09-12 directive (ai-maestro#163, still OPEN; whether to note it there is the USER's call).
+- **Q12 (LOCAL slug derivation) — OPEN, a measurement and not a decision.** Name the function the janitor uses for the LOCAL memory slug and make the plugin call the same rule; test it from a session opened via `~/Code` and one opened via `/Volumes`. The decision (match the LOCAL wikimem slug, DD14) is made.
 
 ---
 
@@ -582,7 +593,7 @@ now a DECISION, made by the planner with the advisor (each decision below carrie
 ### 9.1 How each change is proven
 
 - **V1 fixture differential per scope:** one fixture tree with a project `design/`, a
-  `.claude/local/design/`, and a USER root under a redirected HOME; for each of `--scope project`,
+  slug LOCAL root `~/.claude/projects/<slug>/design/`, and a USER root under a redirected HOME; for each of `--scope project`,
   `local`, `user` and `--all-scopes`, the board, `next`, search and porcelain outputs are compared
   with the walk (`--no-index`): byte-identical.
 - **V2 single-corpus byte identity:** board, lint, search and porcelain on a frozen copy of the
@@ -627,10 +638,10 @@ From `<ai-maestro>/reports/3-pillars/20261023_125127+0200-measure-multiscope-pla
   (G0TDJE4R, archived), 8 declare no scope.
 - **M12** (this session) `grep -rln workgroup` over `$P/src` and `ai-maestro/lib` finds no file: the
   field does not exist yet.
-- **M13** (this session) LOCAL migration is partial: `find ~/.claude/projects -path "*/design/*" -name
-  "TRDD-*.md"` counts 31 cards in 9 legacy slug-dir corpora, every one at `<slug>/design/<zone>/` (18
-  tasks, 12 archived, 1 proposals); in-tree `.claude/local/design/` holds 3 in ai-maestro (11 across
-  a depth-6, non-exhaustive search).
+- **M13** (this session) LOCAL cards are SPLIT between the decided slug root and the retired in-tree root: `find ~/.claude/projects -path "*/design/*" -name
+  "TRDD-*.md"` counts 31 cards in 9 slug-dir corpora (the decided LOCAL root, DD5), every one at `<slug>/design/<zone>/` (18
+  tasks, 12 archived, 1 proposals); the retired in-tree `.claude/local/design/` holds 3 in ai-maestro (11 across
+  a depth-6, non-exhaustive search; 28 across 9 projects at maxdepth 7, measured later the same day).
 - **M14** (this session, advisor round 1) the Q3 capture scan: 11391 code files scanned
   (ai-maestro-plugins cache, all versions including janitor 3.6.3-3.8.13, web-scenario-tester 0.1.11,
   the role plugins; the plugin src and scripts; ai-maestro scripts, lib, services and app); 122 mention

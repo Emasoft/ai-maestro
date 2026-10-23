@@ -4,7 +4,7 @@ title: Spec 5.0.0 and the rule deltas
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T13:45:49+0200
+updated: 2026-10-23T14:04:53+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -39,7 +39,7 @@ unblock-when: [decision: plugin published on Emasoft/emasoft-plugins and install
 
 - [ ] the spec conformance test and the overlay filename contract test stay green
 - [ ] every new clause id is greppable
-- [ ] the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, record it on C9 as `unblock-when: [issue:Emasoft/ai-maestro-janitor#<n>]`)
+- [ ] the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, ADD `issue:Emasoft/ai-maestro-janitor#<n>` to C9's existing `unblock-when` list beside the `decision:` gate for USER ruling 3, never replacing the list; this box is met when the janitor has acknowledged the deltas on that issue)
 
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md` §7 row C9. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
 
@@ -48,6 +48,6 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 - 2026-10-23T13:32:03+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-23T13:32:31+0200 — column → blocked. ordered after its blockers per plan §7
 
-## STATE
 
-- 2026-10-23 GATES: besides `blocked-by` (C5, C6, C8), this card may not start until the plugin is published on the Emasoft/emasoft-plugins marketplace and installed at user scope (USER ruling 3), recorded as the `decision:` gate in `unblock-when`. Once the janitor coordination issue is filed, add `issue:Emasoft/ai-maestro-janitor#<n>` to the same `unblock-when` list (plan §4 Mechanism).
+
+

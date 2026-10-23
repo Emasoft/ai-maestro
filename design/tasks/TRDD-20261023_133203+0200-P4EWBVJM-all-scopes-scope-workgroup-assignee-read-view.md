@@ -4,7 +4,7 @@ title: --all-scopes / --scope / --workgroup / --assignee read view
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T13:34:55+0200
+updated: 2026-10-23T13:42:16+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -24,7 +24,7 @@ derived: true
 derived-kind: eht
 npt: []
 eht: []
-blocker-probe: sh -c 'd="$(git rev-parse --show-toplevel 2>/dev/null)/design"; for id in "$@"; do r=$(trddgrep --design-dir "$d" --porcelain show "$id" 2>/dev/null) || { echo PROBE-UNAVAILABLE; exit 1; }; [ "$(printf "%s\n" "$r" | wc -l | tr -d " ")" = 1 ] || { echo PROBE-UNAVAILABLE; exit 1; }; c=$(printf "%s" "$r" | cut -f3); case "$c" in complete|completed|published|live|superseded|cancelled) ;; "") echo PROBE-UNAVAILABLE; exit 1;; *) echo STILL-BLOCKED; exit 0;; esac; done; echo BLOCKERS-CLEARED' _ 3Z8RW9PB
+blocker-probe: sh -c '[ $# -gt 0 ] || { echo PROBE-UNAVAILABLE; exit 1; }; d="$(git rev-parse --show-toplevel 2>/dev/null)/design"; for id in "$@"; do r=$(trddgrep --design-dir "$d" --porcelain show "$id" 2>/dev/null) || { echo PROBE-UNAVAILABLE; exit 1; }; [ "$(printf "%s\n" "$r" | wc -l | tr -d " ")" = 1 ] || { echo PROBE-UNAVAILABLE; exit 1; }; c=$(printf "%s" "$r" | cut -f3); case "$c" in complete|completed|publish|published|deploy|live) ;; superseded|cancelled|failed|refused) echo BLOCKER-NOT-DONE; exit 0;; "") echo PROBE-UNAVAILABLE; exit 1;; *) echo STILL-BLOCKED; exit 0;; esac; done; echo BLOCKERS-CLEARED' _ 3Z8RW9PB
 blocker-holds-if: not-match:^BLOCKERS-CLEARED$
 ---
 

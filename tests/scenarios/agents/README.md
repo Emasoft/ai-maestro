@@ -67,3 +67,18 @@ These are pre-approved in `.claude/settings.json` `permissions.allow` so the sce
 - `tests/scenarios/SCENARIOS_TESTS_RULES.md` — the 15 scenario execution rules (Rule 6 STICK-TO-UI, Rule 13 AUTONOMOUS-PROTOCOL, etc.)
 - `tests/scenarios/scripts/README.md` — fixture script architecture and per-scenario pattern
 - `.claude/rules/prevent-subagents-to-write-outside.md` — why hooks live in agent frontmatter, and the plugin-hook alternative the scenario harness now uses
+
+## Migrating from the retired in-repo harness (2026-10-20)
+
+On 2026-10-20 the scenario harness's EXECUTABLE definitions (skills, agents, hook wiring) moved OUT of this repo and INTO the `web-scenario-tester` plugin (marketplace `ai-maestro-plugins`, v0.1.11), under `amwst-`-prefixed names. This repo now holds only the scenario DEFINITIONS (`tests/scenarios/SCEN-*.scen.md`), the reports they produce, and the per-project fixture scripts.
+
+| Retired entry point | Current equivalent | Where it lives now |
+|-----------------|---------------------|---------------------------|
+| `run-scenarios-batch` (skill) | `amwst-run-scenarios-batch` (invoked as `/amwst-run-scenarios-batch 16-20`) | plugin skill `amwst-run-scenarios-batch` |
+| `run-scenario-test` (skill, user scope — never in this repo) | removed; the single-scenario path is the plugin skill `amwst-run-scenario`, which forks one runner per scenario | plugin skill `amwst-run-scenario` → plugin agent `amwst-scenario-runner` |
+| `scenario-runner` (agent) | `amwst-scenario-runner` | plugin `agents/amwst-scenario-runner.md` |
+| `scenario-improvement-implementer` (agent) | `amwst-scenario-improvement-implementer` | plugin `agents/amwst-scenario-improvement-implementer.md` |
+| project-scoped write-guard hook | the plugin ships its OWN write-guard | plugin `hooks/hooks.json` → `${CLAUDE_PLUGIN_ROOT}/scripts/amwst_subagent-write-guard.sh` (sentinel-gated, see below) |
+| the in-repo rules copy as the harness's rules source | the plugin's bundled rules doc — the push direction is already stated under "Canonical source" above, so it is not repeated here | plugin `references/SCENARIOS_TESTS_RULES.md` (full text), pointed at by plugin skill `amwst-scenarios-rules` |
+
+**The write-guard moved, but this repo's copy is NOT dead code.** The plugin's `hooks/hooks.json` guard is the one that now protects scenario subagents (it is inert unless `${CLAUDE_PROJECT_DIR}/.claude/scenario_is_running.json` exists). This repo's `.claude/scripts/subagent-write-guard.sh` is still exercised: `tests/unit/subagent-write-guard.test.ts` runs `.claude/scripts/test-subagent-write-guard.sh`, which drives that script. Do not delete it.

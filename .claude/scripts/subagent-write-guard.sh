@@ -2,8 +2,12 @@
 # ────────────────────────────────────────────────────────────────────
 # subagent-write-guard.sh — project-scoped
 #
-# PreToolUse hook for the scenarios project-scoped subagents
-# (scenario-runner and scenario-improvement-implementer).
+# PreToolUse hook script for the scenario subagents
+# (amwst-scenario-runner and amwst-scenario-improvement-implementer).
+# The live guard for those plugin agents travels with the
+# `web-scenario-tester` plugin (hooks/hooks.json ->
+# scripts/amwst_subagent-write-guard.sh); this project-scoped copy is kept
+# here because tests/unit/subagent-write-guard.test.ts still exercises it.
 #
 # PURPOSE
 #   Enforces the rule that scenario subagents may only WRITE to:
@@ -30,9 +34,10 @@
 #   redirection targeting absolute paths outside the allowlist).
 #
 # INVOCATION
-#   Referenced from both agents' frontmatter in .claude/agents/:
+#   The form a project-scoped agent's frontmatter uses to point at this
+#   script as its PreToolUse hook:
 #     ---
-#     name: scenario-runner
+#     name: my-code-modifier
 #     hooks:
 #       PreToolUse:
 #         - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash"
@@ -40,6 +45,9 @@
 #             - type: command
 #               command: "${CLAUDE_PROJECT_DIR}/.claude/scripts/subagent-write-guard.sh"
 #     ---
+#   A PLUGIN agent cannot carry a `hooks:` field (Claude Code ignores it),
+#   so the scenario agents — plugin agents now — are guarded by the
+#   plugin's own hooks/hooks.json instead. See the file header above.
 #
 # INPUT
 #   Claude Code passes the PreToolUse hook input as JSON on stdin:

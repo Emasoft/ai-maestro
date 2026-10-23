@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # batch-budget-guard.sh — the scenario-batch token kill-switch (TRDD-TBGGUA2V).
 #
-# THE CONTRACT: the batch (run-scenarios-batch skill / Rule-13 cron /
-# state-machine-tick.sh / any code that dispatches a scenario-runner) MUST call
+# THE CONTRACT: the batch (amwst-run-scenarios-batch skill / Rule-13 cron /
+# state-machine-tick.sh / any code that dispatches an amwst-scenario-runner) MUST call
 # this guard and get exit 0 BEFORE launching each scenario. Any non-zero exit
 # means HALT — do not launch.  This exists so a runaway batch can never repeat
 # the week-of-tokens Opus blowup: two independent enable gates, a scenario

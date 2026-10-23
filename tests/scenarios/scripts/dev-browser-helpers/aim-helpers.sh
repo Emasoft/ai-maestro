@@ -2,7 +2,7 @@
 # ============================================================================
 # aim-helpers.sh — AI Maestro scenario dev-browser helpers
 # ============================================================================
-# Sourced by scenario-runner (Rule 8) before every scenario run. Provides
+# Sourced by amwst-scenario-runner (Rule 8) before every scenario run. Provides
 # validated dev-browser script snippets for:
 #   - aim_login            — navigate to http://localhost:23000/ and sign in
 #   - aim_screenshot       — take JPEG-97% screenshot into the per-run dir

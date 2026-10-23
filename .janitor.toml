@@ -5,9 +5,14 @@
 # testing without errors. just ignore those in the scan."
 # The agent-context-integrity scan flags lines of the owner's own scenario-testing and
 # approval rules as injection/authority patterns. They are rules, not attacks.
-# Flagged when recorded: scenario-runner.md:60, aimaestro-trdd-approval.md:1023,
-# scenarios-rules/references/rules.md:21 and :47 (authority-override), rules.md:145
-# (cross-skill-shadowing).
+# Flagged when recorded (2026-10-09, at the pre-move paths listed in the
+# 2026-10-20 note below): scenario-runner.md:60 and
+# scenarios-rules/references/rules.md:21 and :47 (authority-override),
+# rules.md:145 (cross-skill-shadowing), aimaestro-trdd-approval.md:1023
+# (authority-override). That scenario rules text now lives at
+# `tests/scenarios/SCENARIOS_TESTS_RULES.md`, reached by the tracked symlink
+# `.claude/rules/SCENARIOS_TESTS_RULES.md`; the old scenario-runner.md:60
+# finding is that same text, now at :47 of the rules file.
 #
 # 2026-10-20: the scenario harness moved to the `web-scenario-tester` plugin, so
 # `.claude/agents/scenario-runner.md` and `.claude/skills/scenarios-rules/` no longer

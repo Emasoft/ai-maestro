@@ -3,10 +3,10 @@
 #
 # Reads tests/scenarios/state/autonomous-batch-state.json, applies one tick of the
 # state machine, and prints what to do next on stdout. Idempotent — safe to call
-# many times in a row, or from a cron, or from the run-scenarios-batch skill.
+# many times in a row, or from a cron, or from the amwst-run-scenarios-batch skill.
 #
 # Output format (one line on stdout):
-#   RUN <SCEN-NNN>          — dispatch this scenario via the scenario-runner agent
+#   RUN <SCEN-NNN>          — dispatch this scenario via the amwst-scenario-runner agent
 #   CLEANUP                 — phase=master_cleanup, run consolidated proposals
 #   DONE                    — phase=consolidated, nothing to do
 #   WAIT <SCEN-NNN>         — that scenario's heartbeat is fresh (in_progress), OR

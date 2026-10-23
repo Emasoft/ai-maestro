@@ -1,4 +1,4 @@
-# Canonical spawn prompt for `scenario-runner` (batch full-2026-07-11T2000)
+# Canonical spawn prompt for `amwst-scenario-runner` (batch full-2026-07-11T2000)
 
 Substitute `<NNN>` and `<SCENFILE>`. **Rule 0 comes FIRST, verbatim, before anything else.**
 Do not reorder it, do not replace it with a pointer to the rules file, and do not put

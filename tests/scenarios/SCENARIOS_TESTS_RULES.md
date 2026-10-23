@@ -962,7 +962,7 @@ authored per `~/.claude/rules/trdd-design-tasks.md` (v2 frontmatter) and
 - `priority:` 0-3 ← the old P0-P3 rank; `severity:`/`effort:`/`task-type:` as judged.
 - `labels: [scenario-improvement, scen-<NNN>, batch-<batch_id>]` — the labels are the
   query surface (`grep -l "batch-<batch_id>" design/proposals/*.md`).
-- `current-owner: scenario-runner`; `external-refs:` carries the source scenario-report
+- `current-owner: amwst-scenario-runner`; `external-refs:` carries the source scenario-report
   path (gitignored evidence) plus any related GitHub issue.
 - Body sections (all mandatory): `## Problem`, `## Root cause`, `## Proposed fix`
   (specific files/changes), `## Verification` (how Phase 3 proves it landed),
@@ -990,7 +990,7 @@ create worktrees for them, MUST NOT open PRs for them. Screening happens through
 TRDD approval flow: the user (or MANAGER within its tier) approves — batch syntax
 `approved: n,n` / `refused: n,n` per the amama-proposal-approvals skill, or a manual
 `column: planned` + `git mv` into `design/tasks/` — and only then does the
-`scenario-improvement-implementer` agent run in Phase 3, one worktree per approved proposal
+`amwst-scenario-improvement-implementer` agent run in Phase 3, one worktree per approved proposal
 TRDD, against a now-bug-free codebase. Unreviewed proposals simply stay PENDING in
 `design/proposals/`. At end-of-batch the master cleanup writes a lightweight
 `BATCH_SUMMARY_<batch_id>.md` INDEX (Rule 13) — an index, never a monolith: the proposals'
@@ -1149,7 +1149,7 @@ An autonomous scenario batch has **three distinct phases**, and only Phase 1 run
 
 | Phase | When | What runs | What the agent is allowed to do | Output |
 |---|---|---|---|---|
-| **Phase 1 — Scenario execution** | Overnight, unattended | cron fires, spawns the `scenario-runner` AGENT per scenario (via the Agent tool — see the note below on the retired `run-scenario-test` skill) | Edit source files to fix bugs **in place on the current branch** (Rule 4 FIX-AS-YOU-GO). Commit fixes per scenario. Author each improvement suggestion as its own TRDD-proposal file (Rule 11) and commit those too. | Each scenario commits bug fixes + its `design/proposals/TRDD-*.md` proposal files on the current branch, and writes `SCEN-NNN_<ts>.report.md` (gitignored evidence). Master cleanup writes a lightweight `BATCH_SUMMARY_<batch_id>.md` index. |
+| **Phase 1 — Scenario execution** | Overnight, unattended | cron fires, spawns the `amwst-scenario-runner` AGENT per scenario (via the Agent tool — see the note below on the retired `run-scenario-test` skill) | Edit source files to fix bugs **in place on the current branch** (Rule 4 FIX-AS-YOU-GO). Commit fixes per scenario. Author each improvement suggestion as its own TRDD-proposal file (Rule 11) and commit those too. | Each scenario commits bug fixes + its `design/proposals/TRDD-*.md` proposal files on the current branch, and writes `SCEN-NNN_<ts>.report.md` (gitignored evidence). Master cleanup writes a lightweight `BATCH_SUMMARY_<batch_id>.md` index. |
 | **Phase 2 — Proposal screening** | When the user wakes up | Standard TRDD approval flow (`~/.claude/rules/trdd-approval-tiers.md`) | Review `design/proposals/` (the batch summary lists this batch's TRDD ids). Approve/refuse per proposal — batch syntax `approved: n,n` / `refused: n,n` (amama-proposal-approvals) or manual `git mv` + `column:` edit. | Approved proposals: `column: planned`, moved to `design/tasks/`. Refused: `column: refused`, moved to `design/refused/`. Unreviewed proposals simply stay PENDING in `design/proposals/`. |
 | **Phase 3 — Proposal implementation** | After approval, unattended but fast | The user invokes `/amwst-run-scenarios-batch --improve <batch_id\|range>` OR `/amwst-implement-scenarios-proposals`. The `amwst-scenario-improvement-implementer` agent runs in `isolation: worktree` for each approved proposal TRDD. (Both slash commands come from the `web-scenario-tester` plugin — registered in the `ai-maestro-plugins` marketplace and installed at user scope, v0.1.11.) | Worktree-isolated edits for APPROVED proposal TRDDs only. Each proposal gets its own commit citing `TRDD-<id8>`; the implementer appends the SHAs to the TRDD's `implementation-commits:`. Returns worktree branch name. | Each worktree branch becomes a draft PR (or the user merges the worktree back directly). Because Phase 1 already landed bug fixes on the current branch, the implementer sees a clean bug-free codebase and conflicts are minimal. |
 
@@ -1167,7 +1167,7 @@ Claude Code does NOT exit on rate-limit / API errors. Only the current TURN ends
 
 2. **Recurring durable cron** — created via `CronCreate` with `durable: true` at a 5-20 min interval. **The cron IS the wake-up mechanism.** Every fire becomes a fresh user turn. Fires that hit 429 cooldown queue and deliver in batch when the REPL goes back to idle. The cron persists in `.claude/scheduled_tasks.json` so it survives `claude --continue` restarts.
 
-3. **Idempotent state file + run-one-step prompt** — the state file at `tests/scenarios/state/autonomous-batch-state.json` tracks which scenarios are pending / in-progress / done / failed. The cron prompt is short and idempotent: "read state, run the next pending scenario by spawning the `scenario-runner` agent, update state, exit". Each cron fire executes ONE scenario. If the same fire is delivered twice (rate-limit queue artifact), the idempotent state read makes the second fire a no-op.
+3. **Idempotent state file + run-one-step prompt** — the state file at `tests/scenarios/state/autonomous-batch-state.json` tracks which scenarios are pending / in-progress / done / failed. The cron prompt is short and idempotent: "read state, run the next pending scenario by spawning the `amwst-scenario-runner` agent, update state, exit". Each cron fire executes ONE scenario. If the same fire is delivered twice (rate-limit queue artifact), the idempotent state read makes the second fire a no-op.
 
 ### The autonomous batch state file
 
@@ -1221,7 +1221,7 @@ NEXT="$(bash ${CLAUDE_PROJECT_DIR}/tests/scenarios/scripts/state-machine-tick.sh
 case "$NEXT" in
   RUN\ *)
     SCEN="${NEXT#RUN }"
-    Spawn the scenario-runner agent via the Agent tool for that SCEN.
+    Spawn the amwst-scenario-runner agent via the Agent tool for that SCEN.
     Wait for the runner's 2-line return.
     FIRST check whether the HARNESS marked that return PARTIAL (a subagent that
     stops at its maxTurns limit now returns its output marked as partial, with a
@@ -1276,20 +1276,20 @@ case "$NEXT" in
 esac
 
 NEVER call any other skill or tool except as instructed above. NEVER drive the
-UI yourself — that is the scenario-runner agent's job. NEVER run multiple
+UI yourself — that is the amwst-scenario-runner agent's job. NEVER run multiple
 scenarios in one fire. NEVER create branches, worktrees, PRs. NEVER push.
-NEVER spawn scenario-improvement-implementer — Phase 3 is user-triggered.
+NEVER spawn amwst-scenario-improvement-implementer — Phase 3 is user-triggered.
 ```
 
 The cron prompt is intentionally rigid AND minimal. The state machine logic lives in `state-machine-tick.sh` (single source of truth, testable by hand with `--dry-run`). The cron's job is reduced to dispatching what the script told it to do. Idempotent. Resumable. Inspectable.
 
 ### state-machine-tick.sh — the brain
 
-This script is the SINGLE SOURCE OF TRUTH for the autonomous batch state machine. Both the cron prompt above AND the `run-scenarios-batch` skill should call it before any decision. Its contract:
+This script is the SINGLE SOURCE OF TRUTH for the autonomous batch state machine. Both the cron prompt above AND the `amwst-run-scenarios-batch` skill should call it before any decision. Its contract:
 
 | Stdout | Meaning | Side effect |
 |---|---|---|
-| `RUN SCEN-NNN` | Dispatch this scenario via scenario-runner | Caller marks it `in_progress` after the runner spawns |
+| `RUN SCEN-NNN` | Dispatch this scenario via amwst-scenario-runner | Caller marks it `in_progress` after the runner spawns |
 | `WAIT SCEN-NNN` | A runner is actively working; leave alone | None — fresh heartbeat detected |
 | `CLEANUP` | No more pending; advance to master_cleanup | If phase was `running`, atomically advances to `master_cleanup` |
 | `DONE` | Phase is `consolidated` or `failed` | None |
@@ -1319,19 +1319,19 @@ This phase runs ONLY ONCE per batch. Per-scenario runners assume the daemon is u
 
 ### Per-scenario runner (one cron fire = one scenario)
 
-The cron fire spawns the `scenario-runner` AGENT with the next pending scenario.
+The cron fire spawns the `amwst-scenario-runner` AGENT with the next pending scenario.
 
 > **The `run-scenario-test` skill DOES NOT EXIST — do not look for it, and do not write it into a
 > prompt.** It was a USER-scope skill at `~/.claude/skills/run-scenario-test/` and it is gone
 > (verified absent 2026-08-04, while hundreds of sibling user-scope skills remain). This document
 > instructed callers to use it in three places; `TRDD-F181A4AE` flagged it as a gap on 2026-06-21
 > and that card is still `blocked`. The working path has always been the AGENT — the cron prompt
-> further down this rule already says "Spawn the scenario-runner agent via the Agent tool", which
+> further down this rule already says "Spawn the amwst-scenario-runner agent via the Agent tool", which
 > is why the overnight batch kept working while the prose was wrong.
 >
 > Note the consequence, because it is the part people trip on: **there is no way to run a SINGLE
 > scenario from the slash menu.** Agents have no `/slash` form (only skills do), and the only
-> scenario skill is `/run-scenarios-batch`, which is batch-only. "Run one scenario" means asking
+> scenario skill is `/amwst-run-scenarios-batch`, which is batch-only. "Run one scenario" means asking
 > the orchestrator, which then dispatches the agent.
 
 The agent does Phases A-H from the runner agent definition: loads dev-browser, reads the scenario file, runs the steps, applies FIX-AS-YOU-GO for any bug found (editing source in place on the current branch), writes the scenario report, authors its improvement-proposal TRDDs (Rule 11), returns a 2-line verdict.
@@ -1425,7 +1425,7 @@ its `implementation-commits:` audit trail.
 6. **Stage files by explicit name.** Never `git add -A`, never `git add .`.
 7. **Never auto-implement proposals.** The cron authors the proposal TRDDs and counts P0..P3 for state tracking; it never implements them. Implementation is Phase 3, triggered manually by the user after screening.
 8. **Never delete a scenario's screenshots if the scenario didn't pass.** Rule 10 auto-purge applies only to verified-fixed PASS runs.
-9. **Never spawn the scenario-improvement-implementer agent from the cron.** That agent is invoked only in Phase 3, via the `run-scenarios-batch --improve` skill, by the user.
+9. **Never spawn the scenario-improvement-implementer agent from the cron.** That agent is invoked only in Phase 3, via the `/amwst-run-scenarios-batch --improve` skill, by the user.
 10. **The cron is durable** (`CronCreate({ durable: true, ... })`). The cron interval is 5-20 minutes, off-minute schedule. Default: `1-59/13 * * * *` (every 13 min starting at minute 1).
 
 ### Heartbeat protocol (added 2026-05-04 — fixes the 4-day SCEN-023 stall)
@@ -1722,7 +1722,7 @@ STEP 6: Post-test screenshot
 Where:
 
 - `<$MAIN_ROOT>` = the main project root (never the worktree — see "How to resolve" below).
-- `<component>` = short kebab-case name of the agent/tool/skill producing the report. Examples: `scenarios-runner`, `parallel-tester`, `parallel-worker`, `scenario-improvement-implementer`, `research`, `llm-externalizer`, `caa`, `cpv`, `janitor`, `subconscious-tracker`. One component = one folder.
+- `<component>` = short kebab-case name of the agent/tool/skill producing the report. Examples: `scenarios-runner`, `parallel-tester`, `parallel-worker`, `amwst-scenario-improvement-implementer`, `research`, `llm-externalizer`, `caa`, `cpv`, `janitor`, `subconscious-tracker`. One component = one folder.
 - `<ts±tz>` = ISO 8601 timestamp with timezone offset, compact form: `20260421T060000Z` (UTC) or `20260421T080000+0200` (local). Lexically sortable. NEVER bare date-only.
 - `<slug>` = short kebab-case description of the report. Must be unique within the same timestamp+component.
 - `<ext>` = `md` for markdown reports, `jpg`/`png` for screenshots, `log` for raw output, `json` for structured data, `html` for rendered output.
@@ -1808,8 +1808,8 @@ This rule was added 2026-04-20. Implementation phases:
 1. **Project-scoped** — done in the commit that introduced this rule:
    - `.gitignore` adds `reports/`.
    - `tests/scenarios/SCENARIOS_TESTS_RULES.md` (this file) documents the rule.
-   - `.claude/agents/parallel-worker-agent.md`, `.claude/agents/parallel-tester-agent.md`, `.claude/agents/scenario-runner.md`, `.claude/agents/scenario-improvement-implementer.md` all reference the rule and use `${MAIN_PROJECT_ROOT}/reports/…` paths.
-   - `.claude/skills/run-scenarios-batch/**` references the rule.
+   - The agent and skill definitions moved to the `web-scenario-tester` plugin on 2026-10-20 — agents `amwst-scenario-runner` and `amwst-scenario-improvement-implementer`, skills `amwst-run-scenarios-batch` and `amwst-scenarios-rules`; the project-scoped copies under `.claude/agents/` and `.claude/skills/` are gone.
+   - The plugin's `skills/amwst-scenarios-rules/references/SCENARIOS_TESTS_RULES.md` POINTERS to the canonical doc bundled at `${CLAUDE_PLUGIN_ROOT}/references/SCENARIOS_TESTS_RULES.md`, with this file (`${CLAUDE_PROJECT_DIR}/tests/scenarios/SCENARIOS_TESTS_RULES.md`) as the consumer override that is preferred when it exists.
 2. **Role-plugins in external repos** — separate rollout. A TRDD under `design/tasks/` lists the 8 plugin repos that must publish an update: ai-maestro-architect-agent, ai-maestro-assistant-manager-agent, ai-maestro-autonomous-agent, ai-maestro-chief-of-staff, ai-maestro-integrator-agent, ai-maestro-maintainer-agent, ai-maestro-orchestrator-agent, ai-maestro-programmer-agent — plus `ai-maestro-plugin` (the core). Each publish uses the repo's own `scripts/publish.py` workflow.
 3. **Third-party plugins** — no enforcement; those plugins either adopt the rule voluntarily or their reports land outside AI Maestro's curated `reports/` tree.
 

@@ -4,7 +4,7 @@ title: Adopt the trddgrep fix row in governance-trdd-kanban-md (successor)
 column: blocked
 status: tasked
 created: 2026-10-08T23:18:38+0200
-updated: 2026-10-21T01:29:15+0200
+updated: 2026-10-21T05:29:26+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -20,7 +20,7 @@ approval-datetime: 2026-10-08T23:18:38+0200
 blocked-by: ["decision: owner must rule on the manager-floor mandate"]
 pre-block-column: backburner
 external-refs: Emasoft/ai-maestro issue #173 (https://github.com/Emasoft/ai-maestro/issues/173)
-blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; f="$root/design/tasks/TRDD-20261008_231838+0200-JLA4OG1M-adopt-the-trddgrep-fix-row-in-governance-trdd-kanban-md-succ.md"; if [ -f "$f" ] && grep -q "^owner-ruling:" "$f"; then echo OWNER-RULING-RECORDED; else echo STILL-BLOCKED; fi'
+blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; f=$(find "$root/design" -type f -name "*JLA4OG1M*.md" 2>/dev/null | head -1); if [ -z "$f" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; if awk "/^## Approval log/{s=1;next} /^## /{s=0} s" "$f" | grep -qE "^-[[:space:]]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:+-]+[[:space:]]+—[[:space:]]*OWNER RULING:[[:space:]]*[^[:space:]]"; then echo OWNER-RULING-RECORDED; exit 0; else echo STILL-BLOCKED; exit 0; fi'
 blocker-holds-if: not-match:^OWNER-RULING-RECORDED$
 ---
 

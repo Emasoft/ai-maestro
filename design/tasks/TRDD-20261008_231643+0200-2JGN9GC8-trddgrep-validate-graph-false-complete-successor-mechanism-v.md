@@ -4,7 +4,7 @@ title: trddgrep validate GRAPH-FALSE-COMPLETE successor mechanism via child-side
 column: blocked
 status: tasked
 created: 2026-10-08T23:16:43+0200
-updated: 2026-10-21T01:29:13+0200
+updated: 2026-10-21T05:29:21+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -21,7 +21,7 @@ superseded-by:
 blocked-by: ["decision: owner must rule on the manager-floor mandate"]
 pre-block-column: todo
 external-refs: Emasoft/ai-maestro issue #174 (https://github.com/Emasoft/ai-maestro/issues/174)
-blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; f="$root/design/tasks/TRDD-20261008_231643+0200-2JGN9GC8-trddgrep-validate-graph-false-complete-successor-mechanism-v.md"; if [ -f "$f" ] && grep -q "^owner-ruling:" "$f"; then echo OWNER-RULING-RECORDED; else echo STILL-BLOCKED; fi'
+blocker-probe: sh -c 'root=$(git rev-parse --show-toplevel 2>/dev/null); if [ -z "$root" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; f=$(find "$root/design" -type f -name "*2JGN9GC8*.md" 2>/dev/null | head -1); if [ -z "$f" ]; then echo PROBE-UNAVAILABLE; exit 1; fi; if awk "/^## Approval log/{s=1;next} /^## /{s=0} s" "$f" | grep -qE "^-[[:space:]]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:+-]+[[:space:]]+—[[:space:]]*OWNER RULING:[[:space:]]*[^[:space:]]"; then echo OWNER-RULING-RECORDED; exit 0; else echo STILL-BLOCKED; exit 0; fi'
 blocker-holds-if: not-match:^OWNER-RULING-RECORDED$
 ---
 

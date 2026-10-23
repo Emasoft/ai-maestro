@@ -1,10 +1,10 @@
 ---
 trdd-id: D9VQWLCS
 title: workgroup field and declared-scope precedence
-column: blocked
+column: todo
 status: tasked
 created: 2026-10-23T13:32:02+0200
-updated: 2026-10-23T13:42:14+0200
+updated: 2026-10-23T17:26:35+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -18,8 +18,8 @@ approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-23T13:32:02+0200
 parent-trdd: 7KY62GNB
-blocked-by: [YBJCY913]
-pre-block-column: todo
+blocked-by: []
+pre-block-column: 
 derived: true
 derived-kind: eht
 npt: []
@@ -41,8 +41,10 @@ mint `--scope`/`--workgroup`; one shared scope module `$P/src/lib/pillar/scope.t
 - [ ] the server doctor and the plugin doctor give the same SCOPE verdicts on one fixture corpus
 
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md` §7 row C5. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
+- [ ] the DD8 path rows include `~/.claude/projects/<slug>/design` to local, with a neuter that removes that branch (kinds.ts:432 at 8cf05ee); no row encodes `<project>/.claude/local/design` to local, which TRDD-SQG3WBX8 retires (added 2026-10-23 by the supervising session)
 
 ## Approval log
 
 - 2026-10-23T13:32:02+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-23T13:32:28+0200 — column → blocked. ordered after its blockers per plan §7
+- 2026-10-23T17:10:51+0200 — column → todo by main-agent@ai-maestro. blocker YBJCY913 is complete Cleared blocked-by (all blockers terminal).

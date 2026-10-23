@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: dev
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-23T16:23:36+0200
+updated: 2026-10-23T17:26:58+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -19,7 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5, 88e9882b5, 374978145, ea8387cf4, dd36b03c9, d73bba861, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58, eab736c60]
 npt: [18X03E6N]
-eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS]
+eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS, SQG3WBX8, UFQUF21L]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on
@@ -44,6 +44,7 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 - 2026-10-23 ORDERING CONTRADICTION, unresolved: this card sits in `dev` while its NPT 18X03E6N is unfinished (`column: blocked`, `pre-block-column: testing`; its walk-up code landed, see the STEP 4 DECISIONS line), which violates the NPT rule (an NPT finishes before the dev of its parent). The cause is on the edges, not on this card's column: 18X03E6N is blocked only on YQLAKLD9 and 40U5M0DD, which are EHTs of this card, so through the `blocked-by` of 18X03E6N those EHTs already gate the dev of this card. Repair candidates, not decided here: reclassify 18X03E6N from npt to eht of this card (its own blockers are EHTs of this card), or retype or drop those two `blocked-by` edges on 18X03E6N. Whether this card moves to `blocked` meanwhile is also not decided here. The edges form a diamond (this card to 18X03E6N by npt, to YQLAKLD9 and 40U5M0DD by eht, and 18X03E6N to the same two by blocked-by), not a cycle. Still unchecked: whether the walk-up code of 18X03E6N is on the base the plugin session extracts from (the dispatch precondition).
 - 2026-10-23 PLUGIN SESSION TOLD: the supervising session sent the plugin session the findings of the second review that needed its action, and a correction of its role: it executes C1-C9, C9 only once the ruling-3 gate clears, and the USER triggers the first publish. Both messages appear in the transcript of that session; whether it has acted on them is not checked. The remaining findings of the second review needed no card change.
 - 2026-10-23 WATCHDOG FINDINGS, pre-existing, recorded and not acted on: the D4 sweep (lib/trdd-watchdog.ts, reports under reports/trdd-watchdog/) reports ERROR MANDATE-FORGED on this card and on 18X03E6N in its reports of 2026-10-22 14:24 and 2026-10-23 13:23: their citing commits touched rules/aimaestro/aimaestro-pillar-cli-usage.md, which sets an objective floor of `manager` under 3P-ZON-11, above their `none` mandates. The 2026-10-23 13:23 report also lists WARN D3-FLOOR-SUSPECT and MANDATE-BELOW-SUSPECT-FLOOR on this card. trddgrep validate does not flag either card: it is a different check that uses the same rule name. By this session's reading, this is the manager-floor mandate question already disclosed to the USER on 2026-10-22 (STEP 4 DECISIONS line), answer pending; no mandate is revoked and no card moves here.
+- ROUND 2 (2026-10-23): C4 TRDD-YBJCY913 complete (half 1 was already true at plugin 8cf05ee; half 2 is TRDD-SQG3WBX8). C5 TRDD-D9VQWLCS released to todo. New TRDD-UFQUF21L = the janitor code change; it must ship and be installed before the plugin publish that makes C1 live, because the janitor SessionStart hook moves slug-folder LOCAL cards in-tree. Order: D1, C1 and TRDD-UFQUF21L; then the plugin publish and user-scope install; then D2 TRDD-7N3XAFKS; then E TRDD-SQG3WBX8; then C9 TRDD-B3X4SE8A (rules deletion).
 
 ## Round 3-5 record (2026-10-22)
 1. USER decision on the stamp design (verbatim): "A" (option A = structural SCHEMA_DIGEST builder stamp).

@@ -4,7 +4,7 @@ title: Spec 5.0.0 and the rule deltas
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T16:25:55+0200
+updated: 2026-10-23T17:26:40+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -34,6 +34,8 @@ unblock-when: [decision: plugin published on Emasoft/emasoft-plugins and install
 ## Problem
 
 §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date
+
+The janitor CODE change (stop moving the slug design folder in-tree; read LOCAL cards from the slug folder) is TRDD-UFQUF21L, which must ship before the plugin publish that makes C1 live. This card keeps the janitor rule-TEXT deltas (added 2026-10-23).
 
 ## Acceptance
 

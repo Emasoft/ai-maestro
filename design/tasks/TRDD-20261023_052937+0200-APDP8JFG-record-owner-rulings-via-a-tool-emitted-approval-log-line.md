@@ -4,7 +4,7 @@ title: Record owner rulings via a tool-emitted Approval-log line
 column: backburner
 status: tasked
 created: 2026-10-23T05:29:37+0200
-updated: 2026-10-23T05:29:37+0200
+updated: 2026-10-23T05:34:44+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -29,9 +29,9 @@ Commit 7c3a2131a (branch governance-rules) replaced the vacuous `blocker-probe:`
 
 No tool emits that line shape. Measured 2026-10-23 on governance-rules 4bfa36b57: the string OWNER RULING appears nowhere in lib/, scripts/, app/, services/ or tests/. The Approval-log lines the tools do write are `— MANDATE issued by` (lib/trdd-create.ts:375), `— APPROVED by` (lib/trdd-store.ts:1033), `— REFUSED by` (:1070), `— column → <column>` (:1294) and `— <STATE> by` on archive (:1813). `aimaestro-trdd.sh approve|refuse` reach only APPROVED and REFUSED, and promoteTrdd refuses any card outside design/proposals/ with 409 (lib/trdd-store.ts:999-1001), so neither applies to the three cards in design/tasks/. The one tool path that can put the marker in the log is `trddgrep append <id> "## Approval log" "<line>"`, which writes the caller text verbatim (scripts/trddgrep.mjs:1357, appendTrddSection in lib/trdd-store.ts). The marker therefore exists only as a hand-typed line, which has three costs:
 
-1. The timestamp is typed, not read from the clock. This corpus records that defect: the STAMP ANNOTATION entries in the Approval logs of TRDD-2JGN9GC8 and TRDD-JLA4OG1M call it the known defect, fourth recurrence.
+1. The timestamp is typed, not read from the clock. This corpus records that defect: the STAMP ANNOTATION entry of TRDD-2JGN9GC8 calls it the known defect, fourth recurrence, and the one of TRDD-JLA4OG1M marks its stamp as an estimate, hand-typed, not a read clock.
 2. Nothing ties the words OWNER RULING to the verified owner. Any agent with repo write can append the line and the probe will answer OWNER-RULING-RECORDED: the same forgeable-prose shape the APPROVAL-NO-TOKEN lint already reports on 90 cards.
-3. The marker shape is defined only inside three copies of one shell one-liner. A writer that drifts by one character (an ASCII hyphen or an en dash instead of the U+2014 em dash, a missing time, an empty ruling text) reads as STILL-BLOCKED with no error.
+3. The marker shape is defined only inside three copies of one shell one-liner. A writer that drifts by one character (an ASCII hyphen or an en dash instead of the U+2014 em dash, a missing time, an empty ruling text) reads as STILL-BLOCKED with no error. Measured after commit 6fb106350: none of the six hand-typed ruling lines already in other cards (7IJ08EUV, TYE9IBAG, HUSKG52P, TJRFVZRC, OCVO05B4, 32PK69ND) matches the regex; they lack the leading dash, write `OWNER RULING (verbatim):`, or carry a date without a time.
 
 The probe is advisory and stays so. The leave-blocked guard in advanceColumn (lib/trdd-store.ts, the "Cannot leave blocked" refusal at :1176) keeps refusing a move out of blocked while a `decision:` blocker is unresolved, and `move --clear-blocker` remains the release. Neither route below changes that: recording a ruling does not by itself unblock the three cards.
 
@@ -44,6 +44,7 @@ The owner chooses one of two routes.
 (b) Keep the marker hand-written, and say so. rules/aimaestro/aimaestro-trdd-approval.md documents the exact line shape, the clock-read recipe (`date +%Y-%m-%dT%H:%M:%S%z`, never a typed time) and `trddgrep append` as the sanctioned writer, and states that the marker is advisory evidence any repo writer can produce. This card then closes as a docs task; costs 2 and 3 above remain.
 
 Approval floor of this card: it was minted at min-approval-requirement none, the trddgrep new default, as backburner intake. If route (a) is chosen, its owner-gated route is first-of-kind and may warrant a higher floor. Change the floor only by re-proposal, never by a bare `trddgrep set <id> min-approval-requirement`: raising the floor above a mandate issued at none is the STALE pattern that made TRDD-41M8XTVK one of the five MANDATE-FORGED errors (its Approval-log entry 2026-10-21T00:57:05).
+Weighing the routes: the probe is advisory and unblocks nothing, so route (a) builds a first-of-kind owner-only route, a headless twin, a CLI verb and a token type to strengthen evidence, not a gate. It closes cost 2 only if the three probes then verify the ruling token instead of grepping text, or `trddgrep append` refuses lines carrying the marker; without one of the two, a hand-appended line still reads as a ruling. Route (b) costs one rule edit and leaves costs 2 and 3 open. Either route needs a decision on the six existing hand-typed ruling lines: migrate them, or declare them outside the marker. Gate: this card must not leave backburner before acceptance box 1 is satisfied; until then its mandate records intake, not a judged approval.
 
 ## Acceptance checklist
 
@@ -54,6 +55,8 @@ Approval floor of this card: it was minted at min-approval-requirement none, the
 - [ ] Route (a): the `blocker-probe:` of TRDD-2JGN9GC8, run verbatim against a fixture card the verb wrote to, answers OWNER-RULING-RECORDED.
 - [ ] Route (b): the rule file states the line shape, the clock-read recipe, the sanctioned writer, and that the marker is advisory.
 - [ ] `trddgrep validate` shows no finding attributable to this change.
+- [ ] Route (a): the three probes verify the ruling token, or `trddgrep append` refuses lines carrying the marker; a test shows a hand-appended marker line no longer reads as OWNER-RULING-RECORDED.
+- [ ] Either route: the six existing hand-typed ruling lines (7IJ08EUV, TYE9IBAG, HUSKG52P, TJRFVZRC, OCVO05B4, 32PK69ND) are migrated to the marker shape or declared outside it, in writing.
 
 ## Approval log
 

@@ -1,9 +1,9 @@
 ---
 spec: 3-pillars-multiscope-workgroup-revision-plan
-spec-version: 0.2.0
+spec-version: 0.2.1
 status: draft
 created: 2026-10-23T12:38:08+0200
-updated: 2026-10-23T13:07:29+0200
+updated: 2026-10-23T13:14:08+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 requested-by: TRDD-7KY62GNB (plan Step 4)
@@ -16,7 +16,7 @@ four rule files, to the four tools and to the skills. Nothing here is applied. I
 `design/specs/proposals/` per `design/specs/README.md` (a draft has no authority until approved).
 
 Owning card: TRDD-7KY62GNB, plan Step 4 (`~/.claude/plans/zesty-percolating-tide.md`).
-Plugin repo: `/Volumes/EmaUITEK4TBSSD/Code/3-pillars-tasks-management` (written `$P` below).
+Plugin repo: the 3-pillars plugin checkout, `3-pillars-tasks-management` (written `$P` below; its location is host-specific).
 
 Evidence markers: **✓ VERIFIED** = read in this session, with `file:line`; **? INFERRED** = not read
 or not measured. Line numbers are as of plugin HEAD `f6e1e17` (2026-10-23); they rot, so every
@@ -93,7 +93,7 @@ outside-the-harness prohibition and U3/U7's scattered-files model is settled by 
 ## 2. Decisions — made under the USER delegation, with the advisor
 
 The USER delegated these choices: "do not ask for my opinion. ask the advisor." Each row is a DECISION
-made by the planner with the advisor (rounds recorded on TRDD-7KY62GNB), not an open default.
+made by the planner with the advisor (the reasoning is recorded in §8 and in §9 M14 of this plan, and in the delivery message to the plugin session), not an open default.
 
 | # | decision | why |
 |---|---|---|
@@ -232,8 +232,9 @@ copies through its own card (TRDD-OM7ACUMG handover). The overlays are ai-maestr
 (`rules/aimaestro/`, seeded by `lib/agent-rules-seed.ts`). `governance-trdd-kanban.md` is
 user-authored (no source repo).
 
-### 4.1 `trdd-design-tasks.md` (IND; via the plugin, janitor coordinates)
+### 4.1 `trdd-design-tasks.md` (IND; shipped by the plugin; the janitor's copy is retired through an issue on `Emasoft/ai-maestro-janitor`)
 
+- **Mechanism.** The plugin session files ONE issue on `Emasoft/ai-maestro-janitor` naming every IND rule delta in §4 and the ruling-3 order (publish, user-scope install, then retirement). It never edits `~/.claude/rules/` or the janitor repository directly.
 - **Step 1** heading "a TRDD is PROJECT-, LOCAL-, or USER-scoped, and its SCOPE IS ITS PATH" → "a
   TRDD is PROJECT-, LOCAL-, or USER-scoped, and its SCOPE IS ITS `scope:` FIELD". Replace "`scope:`
   may appear (absent = `project`) but the **path is authoritative**" with: "`scope:` is written on
@@ -528,14 +529,14 @@ parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by
 | C6 | Multi-copy update and `copies <id>` | all-or-nothing writes, sorted locks, `--copy`, divergence warnings on read, `COPY-DIVERGES` | blocked-by C2, C5 | the multi-copy divergence fixture (§9 V3) passes; a neuter that writes copies one by one leaves a half-written set and reddens |
 | C7 | `--all-scopes` / `--scope` / `--workgroup` / `--assignee` read view | union read, dedupe, badges and porcelain columns ONLY in the new modes | blocked-by C2 | single-corpus board/porcelain byte-identical to HEAD (the janitor regex stays safe); a union fixture shows each card once with the right badge |
 | C8 | NOTIFY block, help screens, and the skill references | §5.1 block and porcelain form; the help text of the 4 tools; the plugin own NEW skill with §6.1 references and checklists (plugin code, help text and the new skill are not blocked by ruling 3 and ship with the plugin) | blocked-by C5, C6 | every write verb prints the block; a card with `min-approval-requirement: none` prints no judge line; a neuter dropping the workgroup line reddens; help-text diff reviewed |
-| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas |
+| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4.1 Mechanism) |
 
 ---
 
 ## 8. Decisions on the former open questions
 
 The USER delegated these: "do not ask for my opinion. ask the advisor." Each former question is
-now a DECISION, made by the planner with the advisor (rounds recorded on TRDD-7KY62GNB).
+now a DECISION, made by the planner with the advisor (the reasoning is recorded below, in §9 M14, and in the delivery message to the plugin session).
 
 - **Q1 (#164 vs U3/U7) — DECIDED.** The tool reads and writes USER cards wherever they are on disk.
   #164 (2026-09-12) is earlier than U3/U7 (2026-10-23), and U7 says there is no secure identification
@@ -546,7 +547,7 @@ now a DECISION, made by the planner with the advisor (rounds recorded on TRDD-7K
   all versions including janitor 3.6.3-3.8.13, web-scenario-tester 0.1.11, the role plugins, the
   plugin src and scripts, ai-maestro scripts/lib/services/app); 122 mention `trddgrep`; the capture
   shape (`$(trddgrep`, `trddgrep ... |`, subprocess/execFile/spawn of trddgrep) hit 9 lines, all false
-  positives (a `|` inside the tool own help/error strings, plus build.mjs tool-name array): 0 captures
+  positives (a `|` inside the tool's own help/error strings, plus build.mjs tool-name array): 0 captures
   of write-verb stdout (§9 M14). Decision: the NOTIFY block goes to stdout AFTER the verb result; `new`
   keeps its existing first stdout line; scripts that need a stable machine shape use `--porcelain`,
   which emits `NOTIFY<TAB>role<TAB>name` lines after the result line.
@@ -562,7 +563,7 @@ now a DECISION, made by the planner with the advisor (rounds recorded on TRDD-7K
   (§5.1, C5).
 - **Q10 (receiving a copy from another host) — DECIDED.** No import verb. The receiver drops the
   file into the right root (DD9) and `lint --all-scopes` reports any conflict; nothing is auto-merged.
-  For USER cards the cross-host channel is the workgroup own repository (#164: "each group has a
+  For USER cards the cross-host channel is the workgroup's own repository (#164: "each group has a
   dedicated github repo"; members "pull and synch" from it): a clone of it is a registry corpus like
   any other, the editor pushes there, members pull. The issue-with-attachment route is for PROJECT
   cards and for hosts outside the group.
@@ -599,7 +600,7 @@ now a DECISION, made by the planner with the advisor (rounds recorded on TRDD-7K
 
 ### 9.2 Evidence — load-bearing observations from the peer measurements (pasted, because /tmp does not keep files)
 
-From `/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md` and `.../20261023_125127+0200-measure-per-scope-index.md` (peer session,
+From `<ai-maestro>/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md` and `.../20261023_125127+0200-measure-per-scope-index.md` (peer session,
 2026-10-23); "re-verified here" marks what this session read itself:
 - **M1** the index stores absolute realpaths: `files.path TEXT PRIMARY KEY`; `records.path` and
   `edges.path` are path-keyed; `files.identity` is `git:<blob-sha>` or `stat:<size>:<mtime-ns>`.
@@ -630,13 +631,13 @@ From `/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-m
   (ai-maestro-plugins cache, all versions including janitor 3.6.3-3.8.13, web-scenario-tester 0.1.11,
   the role plugins; the plugin src and scripts; ai-maestro scripts, lib, services and app); 122 mention
   `trddgrep`; the capture-shape regex (`$(trddgrep`, `trddgrep ... |`, subprocess/execFile/spawn of
-  trddgrep) hit 9 lines, ALL false positives (a `|` inside the tool own help and error strings, plus
+  trddgrep) hit 9 lines, ALL false positives (a `|` inside the tool's own help and error strings, plus
   build.mjs tool-name array). 0 captures of write-verb stdout. This replaces the first scan, which
   ended in `head -40` and was truncated.
 
 ### 9.3 Orchestrator action (done)
 
-The two peer measurements were moved out of /tmp and are cited on TRDD-7KY62GNB (advisor finding 7:
-plans and evidence never live in /tmp). This was done; the evidence now lives at
-`/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md`
-and `/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-per-scope-index.md`.
+The two peer measurements were moved out of /tmp (advisor finding 7: plans and evidence never live in /tmp) and are cited in §9.2
+of this plan; they now live at `<ai-maestro>/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md` and
+`<ai-maestro>/reports/3-pillars/20261023_125127+0200-measure-per-scope-index.md`. `reports/` is gitignored, so these files
+exist only on the host that ran the measurement; §9.2 pastes their load-bearing content for that reason.

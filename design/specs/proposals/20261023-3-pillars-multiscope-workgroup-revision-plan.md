@@ -1,9 +1,9 @@
 ---
 spec: 3-pillars-multiscope-workgroup-revision-plan
-spec-version: 0.2.2
+spec-version: 0.2.3
 status: draft
 created: 2026-10-23T12:38:08+0200
-updated: 2026-10-23T13:19:10+0200
+updated: 2026-10-23T13:33:30+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 requested-by: TRDD-7KY62GNB (plan Step 4)
@@ -518,7 +518,7 @@ which version each agent loads is per workdir and was not checked): `ama-trdd-fi
 in 7KY62GNB's `eht:` (they gate its completion, and the plugin should not publish without them; Q4:
 C1-C8 land before the first publish, C9 after), each with `derived: true`, `derived-kind: eht`, and
 parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by `blocked-by:`
-(never by `npt:`). Filed with `trddgrep new` by the implementing plugin session, not by this plan.
+(never by `npt:`). Filed with `trddgrep new` by the supervising ai-maestro session, not by this plan and not by the plugin session: the plugin session makes no writes in the ai-maestro repository, and reports each `<repo>@<sha>` and each column change to the supervising session, which records them on the cards. Filed 2026-10-23 as C1 = TRDD-G8X0AJ8X, C2 = TRDD-3Z8RW9PB, C3 = TRDD-9N8A11A2, C4 = TRDD-YBJCY913, C5 = TRDD-D9VQWLCS, C6 = TRDD-GJ8BIJDJ, C7 = TRDD-P4EWBVJM, C8 = TRDD-TM0D79MZ, C9 = TRDD-B3X4SE8A.
 File C1–C9 in the parent's corpus, the ai-maestro `design/tasks/`, so parent and children share one
 corpus and the depth-1 `eht:` invariant stays checkable; each child's code lands in the plugin
 repository and is cited in its `implementation-commits:` as `<repo>@<sha>`.

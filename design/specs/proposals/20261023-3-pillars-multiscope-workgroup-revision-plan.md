@@ -1,9 +1,9 @@
 ---
 spec: 3-pillars-multiscope-workgroup-revision-plan
-spec-version: 0.2.1
+spec-version: 0.2.2
 status: draft
 created: 2026-10-23T12:38:08+0200
-updated: 2026-10-23T13:14:08+0200
+updated: 2026-10-23T13:19:10+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 requested-by: TRDD-7KY62GNB (plan Step 4)
@@ -15,8 +15,8 @@ requested-by: TRDD-7KY62GNB (plan Step 4)
 four rule files, to the four tools and to the skills. Nothing here is applied. It lives in
 `design/specs/proposals/` per `design/specs/README.md` (a draft has no authority until approved).
 
-Owning card: TRDD-7KY62GNB, plan Step 4 (`~/.claude/plans/zesty-percolating-tide.md`).
-Plugin repo: the 3-pillars plugin checkout, `3-pillars-tasks-management` (written `$P` below; its location is host-specific).
+Owning card: TRDD-7KY62GNB, plan Step 4 (`~/.claude/plans/zesty-percolating-tide.md`, host-local).
+Plugin repo: the 3-pillars plugin checkout, `3-pillars-tasks-management` (written `$P` below; its location is host-specific). `<ai-maestro>` below means the ai-maestro checkout.
 
 Evidence markers: **✓ VERIFIED** = read in this session, with `file:line`; **? INFERRED** = not read
 or not measured. Line numbers are as of plugin HEAD `f6e1e17` (2026-10-23); they rot, so every
@@ -79,7 +79,7 @@ PRRD golden rules are USER-only; nothing here edits one.
 - R8/R9 (process): advisor review of this plan before it is sent to the plugin session; the
   orchestrator sends it, not this file's author.
 
-**An earlier directive that bears on U3 — ai-maestro#164 (owner directive 2026-09-12, quoted there
+**An earlier directive that bears on U3 — ai-maestro#164 (a bare `#164` anywhere below means this ai-maestro issue, not one in the plugin repository) (owner directive 2026-09-12, quoted there
 verbatim; ✓ VERIFIED by `gh issue view 164 --repo Emasoft/ai-maestro`, state OPEN):** USER-scope
 work is split into GROUPS ("One GROUP can include many TEAMS"); "each group has a dedicated github
 repo that only carry the design folder of the group"; and "user scoped design group folders are only
@@ -93,7 +93,7 @@ outside-the-harness prohibition and U3/U7's scattered-files model is settled by 
 ## 2. Decisions — made under the USER delegation, with the advisor
 
 The USER delegated these choices: "do not ask for my opinion. ask the advisor." Each row is a DECISION
-made by the planner with the advisor (the reasoning is recorded in §8 and in §9 M14 of this plan, and in the delivery message to the plugin session), not an open default.
+made by the planner with the advisor (each row's `why` column carries its reasoning; the advisor rounds themselves are in a gitignored working file on the planning host), not an open default.
 
 | # | decision | why |
 |---|---|---|
@@ -232,9 +232,10 @@ copies through its own card (TRDD-OM7ACUMG handover). The overlays are ai-maestr
 (`rules/aimaestro/`, seeded by `lib/agent-rules-seed.ts`). `governance-trdd-kanban.md` is
 user-authored (no source repo).
 
-### 4.1 `trdd-design-tasks.md` (IND; shipped by the plugin; the janitor's copy is retired through an issue on `Emasoft/ai-maestro-janitor`)
+**Mechanism (applies to all of §4).** The plugin session files ONE issue on `Emasoft/ai-maestro-janitor` that lists every IND rule delta in §4, DD6's move of the USER card root, and the ruling-3 order: publish on the `Emasoft/emasoft-plugins` marketplace, install at user scope, then remove or rewrite the janitor-installed copies. The issue body opens with the PRRD G1.1 self-identification line and contains no `@` handle. Filing it is an outward-facing act, authorized by the USER's delegation to implement this plan ("the clude handling that instance will be allowed to implement the plan and the changes", relayed verbatim in the delivery message). The plugin session never hand-edits the janitor-installed copies in `~/.claude/rules/` or the janitor repository; installing the plugin's own rule files is governed by C9 and ruling 3.
 
-- **Mechanism.** The plugin session files ONE issue on `Emasoft/ai-maestro-janitor` naming every IND rule delta in §4 and the ruling-3 order (publish, user-scope install, then retirement). It never edits `~/.claude/rules/` or the janitor repository directly.
+### 4.1 `trdd-design-tasks.md` (IND; to be shipped by the plugin; the janitor-installed copy is removed or rewritten per the §4 Mechanism)
+
 - **Step 1** heading "a TRDD is PROJECT-, LOCAL-, or USER-scoped, and its SCOPE IS ITS PATH" → "a
   TRDD is PROJECT-, LOCAL-, or USER-scoped, and its SCOPE IS ITS `scope:` FIELD". Replace "`scope:`
   may appear (absent = `project`) but the **path is authoritative**" with: "`scope:` is written on
@@ -517,7 +518,10 @@ which version each agent loads is per workdir and was not checked): `ama-trdd-fi
 in 7KY62GNB's `eht:` (they gate its completion, and the plugin should not publish without them; Q4:
 C1-C8 land before the first publish, C9 after), each with `derived: true`, `derived-kind: eht`, and
 parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by `blocked-by:`
-(never by `npt:`). Filed with `trddgrep new` by the orchestrator, not by this plan.
+(never by `npt:`). Filed with `trddgrep new` by the implementing plugin session, not by this plan.
+File C1–C9 in the parent's corpus, the ai-maestro `design/tasks/`, so parent and children share one
+corpus and the depth-1 `eht:` invariant stays checkable; each child's code lands in the plugin
+repository and is cited in its `implementation-commits:` as `<repo>@<sha>`.
 
 | # | title | scope (one unit) | ordering | done when |
 |---|---|---|---|---|
@@ -529,14 +533,14 @@ parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by
 | C6 | Multi-copy update and `copies <id>` | all-or-nothing writes, sorted locks, `--copy`, divergence warnings on read, `COPY-DIVERGES` | blocked-by C2, C5 | the multi-copy divergence fixture (§9 V3) passes; a neuter that writes copies one by one leaves a half-written set and reddens |
 | C7 | `--all-scopes` / `--scope` / `--workgroup` / `--assignee` read view | union read, dedupe, badges and porcelain columns ONLY in the new modes | blocked-by C2 | single-corpus board/porcelain byte-identical to HEAD (the janitor regex stays safe); a union fixture shows each card once with the right badge |
 | C8 | NOTIFY block, help screens, and the skill references | §5.1 block and porcelain form; the help text of the 4 tools; the plugin own NEW skill with §6.1 references and checklists (plugin code, help text and the new skill are not blocked by ruling 3 and ship with the plugin) | blocked-by C5, C6 | every write verb prints the block; a card with `min-approval-requirement: none` prints no judge line; a neuter dropping the workgroup line reddens; help-text diff reviewed |
-| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4.1 Mechanism) |
+| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, record it on C9 as `unblock-when: [issue:Emasoft/ai-maestro-janitor#<n>]`) |
 
 ---
 
 ## 8. Decisions on the former open questions
 
 The USER delegated these: "do not ask for my opinion. ask the advisor." Each former question is
-now a DECISION, made by the planner with the advisor (the reasoning is recorded below, in §9 M14, and in the delivery message to the plugin session).
+now a DECISION, made by the planner with the advisor (each decision below carries its reasoning; Q3's measurement is §9 M14; the advisor rounds are in a gitignored working file on the planning host).
 
 - **Q1 (#164 vs U3/U7) — DECIDED.** The tool reads and writes USER cards wherever they are on disk.
   #164 (2026-09-12) is earlier than U3/U7 (2026-10-23), and U7 says there is no secure identification
@@ -598,7 +602,7 @@ now a DECISION, made by the planner with the advisor (the reasoning is recorded 
   that reddens a test NAMED for it; a neuter that reddens everything or nothing is a finding about
   the test.
 
-### 9.2 Evidence — load-bearing observations from the peer measurements (pasted, because /tmp does not keep files)
+### 9.2 Evidence — load-bearing observations from the peer measurements (pasted, because `reports/` is gitignored and host-local)
 
 From `<ai-maestro>/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md` and `.../20261023_125127+0200-measure-per-scope-index.md` (peer session,
 2026-10-23); "re-verified here" marks what this session read itself:

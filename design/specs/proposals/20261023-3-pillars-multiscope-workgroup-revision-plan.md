@@ -1,9 +1,9 @@
 ---
 spec: 3-pillars-multiscope-workgroup-revision-plan
-spec-version: 0.1.0
+spec-version: 0.2.0
 status: draft
 created: 2026-10-23T12:38:08+0200
-updated: 2026-10-23T12:38:08+0200
+updated: 2026-10-23T13:07:29+0200
 maintainer: ai-maestro
 project-id: ai-maestro
 requested-by: TRDD-7KY62GNB (plan Step 4)
@@ -24,8 +24,14 @@ citation also names the symbol.
 
 **Binding constraint on everything below — USER ruling 3 (2026-10-21, verbatim on TRDD-7KY62GNB):**
 "for example if you delete those rules before having installed the plugin with the new rules/skills, you create a temporary void of instructions for the dozens of claude code instances running now.  you must do it after the plugin is  published on the Emasoft/emasoft-plugins marketplace and installed at user scope."
-So §3, §4 and §6 PLAN text; they are applied only after the plugin is published and installed at
-user scope. PRRD golden rules are USER-only; nothing here edits one.
+Scope of the ruling (decided): it blocks REMOVING or REWRITING the EXISTING rule and skill files that
+running instances load (janitor-shipped `~/.claude/rules`, the ai-maestro overlays, the
+ai-maestro-plugin `ama-*` skills, `governance-trdd-kanban.md`); those deltas (§4, and the parts of
+§3 and §6 that rewrite them) are applied only after the plugin is published and installed at user
+scope. It does NOT block plugin code, plugin help text, the plugin's own NEW skill, or this spec
+proposal text. Known window, stated and accepted: between publish and the rule deltas, the tool
+applies declared-scope precedence while the installed IND rule still says "path is authoritative".
+PRRD golden rules are USER-only; nothing here edits one.
 
 ---
 
@@ -80,15 +86,16 @@ repo that only carry the design folder of the group"; and "user scoped design gr
 created and managed when inside ai-maestro harness. agents outside the ai-maestro harness cannot read
 or write into the user-scoped design group folders." U3's "workgroups, the groups of agents working
 on the same projects together" names the same concept. The tension between #164's
-outside-the-harness prohibition and U3/U7's scattered-files model is open question Q1 (§8).
+outside-the-harness prohibition and U3/U7's scattered-files model is settled by decision Q1 (§8).
 
 ---
 
-## 2. Decided defaults — DEFAULTS WITH USER VETO, not USER decisions
+## 2. Decisions — made under the USER delegation, with the advisor
 
-The USER declined to choose these. Each is the planner's default; any one can be vetoed.
+The USER delegated these choices: "do not ask for my opinion. ask the advisor." Each row is a DECISION
+made by the planner with the advisor (rounds recorded on TRDD-7KY62GNB), not an open default.
 
-| # | default | why |
+| # | decision | why |
 |---|---|---|
 | DD1 | Every index is a rebuildable, gitignored CACHE (3P-IDX-01 unchanged). | U2 survival is the cards'; §1 R2 note. |
 | DD2 | PROJECT and LOCAL indexes at `<project>/.claude/local/pillar-index/`, with their own `pillar-index/.gitignore` containing `*`. | U1. A nested `*` gitignore ignores itself and its siblings (§9 M3, measured). It also covers repos where `.claude/local/` is NOT ignored — the plugin repo itself is one (§9 M9). |
@@ -97,14 +104,16 @@ The USER declined to choose these. Each is the planner's default; any one can be
 | DD5 | LOCAL cards live in-tree at `<project>/.claude/local/design/` (TRDD-WY198OIP); the legacy slug-dir LOCAL corpora `~/.claude/projects/<slug>/design/` are still READ until they are empty; LOCAL wiki notes stay in the slug dir. Q11 asks the USER. | ✓ VERIFIED the migration is PARTIAL (2026-10-23, §9 M13): 31 cards remain in legacy slug-dir corpora across 9 projects (1 for ai-maestro); in-tree `.claude/local/design/` roots hold 3 cards in ai-maestro and 11 across a depth-6, non-exhaustive search; `git check-ignore` reports `.gitignore:205` `.claude/local/` in ai-maestro. The classifier still recognises both layouts (`kinds.ts:430` block comment: "Both stay until the migration has run and the old layout is empty"). |
 | DD6 | The USER CARD root (not only the index) moves to `~/.claude/3-pillars/design/`, after ruling 3 and in agreement with the janitor; until then `userDesignRoot()` keeps reading the janitor DATA folder. | ✓ VERIFIED `$P/src/lib/pillar/user-design-root.ts:18` `userDesignRoot()`: (a) `PILLARS_USER_DESIGN_DIR` (b) the janitor DATA `design/` when it exists (c) `~/.claude/3-pillars/design`. U2 asks for independence from ai-maestro; rung (b) is an ai-maestro-janitor plugin DATA folder. 9 cards live there today, 1 with `scope: user` (§9 M11). |
 | DD7 | Copy sync is bounded to the corpora THIS HOST knows (a host corpus registry, §5.1). A clone of a workgroup's own repository (#164) is a registry corpus like any other, so USER cards cross hosts by push and pull there (Q10). Every other copy (another host outside the group, a cloud clone) is reached by the editing agent's notice with the card attached. | Advisor finding 1; U7 (no secure discovery); #164 (the group repo). |
-| DD8 | A declared frontmatter `scope:` wins over the path. An ABSENT `scope:` is derived from the path, as today. A declared scope that disagrees with the folder it sits in is a lint finding, never an auto-repair. | U3; advisor finding 3. The absent case is required: the doctor's own comment records that 312 of 659 cards omit `scope:` (✓ VERIFIED `$P/src/lib/trdd-doctor.ts:746-750`, SCOPE-CONTRADICTS-PATH block), and 8 of the 9 USER-root cards omit it (§9 M11). Without the absent rule the reversal is undefined on half the corpus. |
+| DD8 | A declared frontmatter `scope:` wins over the path. An ABSENT `scope:` is derived from the path, as today (no finding). A declared scope that disagrees with the folder it sits in is a lint finding, never an auto-repair. GRANDFATHERING (mirrors 3P-KAN-21): a USER card without `workgroup:` gets `USER-WORKGROUP-MISSING` as WARN when its `created:` predates the tool constant `WORKGROUP_REQUIRED_SINCE` (an ISO date in the new shared scope module `$P/src/lib/pillar/scope.ts`, set by C9 to the 5.0.0 release date), and as ERROR on or after it; never autofixed, the tool cannot know the group. | U3; advisor finding 3. The absent case is required: the doctor's own comment records that 312 of 659 cards omit `scope:` (✓ VERIFIED `$P/src/lib/trdd-doctor.ts:746-750`, SCOPE-CONTRADICTS-PATH block), and 8 of the 9 USER-root cards omit it (§9 M11). Without the absent rule the reversal is undefined on half the corpus. |
 | DD9 | A copy of a USER card placed inside a project folder goes in that project's LOCAL root `<project>/.claude/local/design/` (gitignored), never in `<project>/design/` (pushed). | Privacy follows storage, as the doctor's symlink-escape rule states (✓ VERIFIED message text at `$P/src/lib/trdd-doctor.ts:819`). A `scope: user` card in a pushed root publishes cross-project designs. |
 | DD10 | A multi-copy write is ALL-OR-NOTHING: every known copy is read and checked (the `--expect` guard, the field gate) under its own lock before ANY copy is written; one divergent or stale copy refuses the whole write (exit 2) and names every copy. | Advisor finding 2 ("never silently pick a winner"); mirrors the existing all-or-nothing `edit` batch (trddgrep help: "a batch is ALL-OR-NOTHING"). |
 | DD11 | MINT creates exactly ONE copy, at the root `--scope` names. Multi-copy applies to UPDATES only. Copies are created by the agents that receive the card (a file drop), never by the tool fanning out. | A tool that fans a new card into folders it was not asked to touch writes outside the caller's scope. |
+| DD12 | Registry write discipline: a corpus is APPENDED to `~/.claude/3-pillars/corpora.json` (tmp+rename under a lockfile) the first time any invocation sees it, and that is the only read-path write, so steady state is read-only. A corpus is marked `missing` lazily, only by write verbs and `index-verify`; reads report a vanished corpus on stderr and write nothing. | Advisor round 1, point 2: "missing-marking" and a read-only steady state contradicted each other. |
+| DD13 | An UNWRITABLE copy (sandbox or permission refusal on another project's folder) makes the multi-copy write refuse all-or-nothing (exit 2), naming the unwritable copy. The caller may pass `--copy <path>` to update its own copy only, knowingly; NOTIFY then lists the other copies' paths as stale. | DD10 extended to the failure the harness sandbox actually produces; a silent partial write would create divergence on purpose. |
 
 ---
 
-## 3. Spec changes — `design/specs/3-pillars-spec.md` (proposed; applied after ruling 3)
+## 3. Spec changes — `design/specs/3-pillars-spec.md` (proposed; spec proposal text is not blocked by ruling 3, applying the rule deltas that rewrite existing rule files waits for publish and install)
 
 **Version bump: `spec-version: 4.0.0` → `5.0.0` (MAJOR).** 3P-TRDD-06 is a scope MUST and is
 reversed; 3P-VER-01 makes that MAJOR. The spec moves to the plugin (zesty Step 8); these clauses ride
@@ -184,8 +193,10 @@ in the spec's line-initial form (3P-MNT-03: the anchor and bold key-phrase at th
   lint `COPY-DIVERGES` is an ERROR. Repair is a per-copy judgment (`--copy <path>`, §5.1).
 - `3P-CPY-05` **host-corpus-registry** — a host keeps a registry of the corpus roots its tools have
   opened, at `~/.claude/3-pillars/corpora.json`, appended on each invocation (realpath, root kind,
-  last-seen). A path that no longer exists is MARKED missing, never dropped silently. The registry
-  is a cache: deleting it loses only the copy-discovery list.
+  last-seen). The only read-path write is the append the first time any invocation sees a corpus
+  (tmp+rename under a lockfile; steady state is read-only). A corpus is marked `missing` lazily, only
+  by write verbs and `index-verify` (DD12), never dropped silently; reads report a vanished corpus on
+  stderr and write nothing. The registry is a cache: deleting it loses only the copy-discovery list.
 - `3P-CPY-06` **zone-moves-per-copy** — a `move`/`archive` moves the file in EVERY copy's corpus;
   committing each moved file in its own repository is the agent's job (3P-ZON-10 applies per repo),
   and the tool's output lists every copy as `tracked` or `ignored` (a USER copy in a gitignored LOCAL
@@ -212,7 +223,7 @@ in the spec's line-initial form (3P-MNT-03: the anchor and bold key-phrase at th
 
 ---
 
-## 4. Rule changes — proposed text deltas (applied after ruling 3)
+## 4. Rule changes — proposed text deltas (removing or rewriting the existing rule files is applied after publish and install, ruling 3 as narrowed in the header)
 
 Who applies each: the three IND bases are janitor-shipped today (per the plan's rule inventory,
 zesty "Rule ownership"; ? INFERRED, not re-read here) and move to the plugin under USER ruling 2;
@@ -389,7 +400,11 @@ OUTSIDE THE HARNESS: SendMessage to a session you know, or open a GitHub issue o
   declared field is authoritative; still not autofixable (the doctor's own reasoning in that block,
   `trdd-doctor.ts:756-760`, stands: field vs file move is a judgment).
 - NEW `SCOPE-PRIVACY-LEAK` (error) — 3P-SCP-04.
-- NEW `USER-WORKGROUP-MISSING` (error) and `WORKGROUP-ON-NON-USER` (warn) — 3P-SCP-02.
+- NEW `USER-WORKGROUP-MISSING` (error from `WORKGROUP_REQUIRED_SINCE`, warn for a card whose `created:`
+  predates it; never autofixed, the tool cannot know the group; DD8) and `WORKGROUP-ON-NON-USER`
+  (warn) — 3P-SCP-02.
+- NEW `WORKGROUP-NAME-INVALID` (error) — an existing `workgroup:` value that does not match
+  `^[a-z0-9][a-z0-9-]{0,63}$` (Q9); write verbs also refuse to SET a non-conforming value.
 - KEPT `ID-DUPLICATE` (error, per corpus; ✓ VERIFIED `trdd-doctor.ts:565-573`).
 - The peer's 4.5 "same id in two scopes" lint is SUPERSEDED (a same-id pair across corpora is now
   legal). The peer's PROJECT-cites-LOCAL lint is not part of this plan: the rule already exists
@@ -456,7 +471,7 @@ Two consequences of this plan, stated so neither surprises:
 
 The USER asked for ONE big skill with references and checklists (zesty "USER plan-review
 demands"). This plan therefore adds REFERENCES and CHECKLISTS to that one skill, not new skills
-(veto: split out a separate `3-pillars-notify` skill).
+(a separate `3-pillars-notify` skill was considered and not adopted).
 
 - SKILL.md description gains triggers: "workgroup", "user-scoped card", "card copy", "notify after
   editing a card", "who to tell about a TRDD change", "all scopes".
@@ -498,61 +513,62 @@ which version each agent loads is per workdir and was not checked): `ama-trdd-fi
 
 **Wording flag:** the brief says "siblings of TRDD-7KY62GNB". 7KY62GNB has no `parent-trdd:`
 (✓ VERIFIED frontmatter read), so it has no siblings. Proposed: each card below is a depth-1 CHILD
-in 7KY62GNB's `eht:` (they gate its completion, and the plugin should not publish without them; Q4
-may move some to after publish), each with `derived: true`, `derived-kind: eht`, and
+in 7KY62GNB's `eht:` (they gate its completion, and the plugin should not publish without them; Q4:
+C1-C8 land before the first publish, C9 after), each with `derived: true`, `derived-kind: eht`, and
 parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by `blocked-by:`
 (never by `npt:`). Filed with `trddgrep new` by the orchestrator, not by this plan.
 
 | # | title | scope (one unit) | ordering | done when |
 |---|---|---|---|---|
 | C1 | Per-scope index location independent of ai-maestro | `pillarIndexDirFor`; drop the two rungs and both overrides (DD4); nested `*` gitignore; unwritable → warn + walk; re-point the 4 callers; `index-verify --all` over the registry | — | fixture: the PROJECT/LOCAL index lands in `.claude/local/pillar-index/` and `git status --porcelain --ignored` shows it ignored; the USER index lands in `~/.claude/3-pillars/pillar-index/` under a redirected HOME; nothing is created under `~/.aimaestro` or `~/.cache`; a neuter (restore the `~/.aimaestro` rung) reddens a test named for it |
-| C2 | Host corpus registry | `~/.claude/3-pillars/corpora.json`, append-on-invoke, missing-marking, `env` lines | blocked-by C1 | two fixture corpora both appear after one run each; a removed one shows `missing`, not absent; a neuter (skip the append) reddens |
+| C2 | Host corpus registry | `~/.claude/3-pillars/corpora.json`; a corpus is appended (tmp+rename under a lockfile) the first time any invocation sees it, the only read-path write; `missing` is marked lazily, only by write verbs and `index-verify`, reads report a vanished corpus on stderr and write nothing (DD12); `env` lines | blocked-by C1 | two fixture corpora both appear after one run each; a removed one shows `missing` after a write verb or `index-verify`, not absent, and a read-only verb leaves the registry byte-identical; a neuter (skip the append) reddens |
 | C3 | Id-collision check covers in-tree LOCAL and registry corpora (defect a) | `collisionRoots()` scans this project's three roots + the registry, and KEEPS the legacy slug-dir root while it holds cards (31 today, §9 M13) | blocked-by C2 | a fixture id present only in `<repo>/.claude/local/design` makes `new` re-roll, and so does one present only in the legacy slug-dir root; a neuter (old root list) reddens |
 | C4 | Classify the real USER root as user; retire the path-segment convention (defect b) | `scopeOfDesignDir` by identity against `userDesignRoot()`; `USER_SCOPE_SEGMENT`/`isUserCorpusPath` removed with every reference swept | — | `lint --rule SCOPE-CONTRADICTS-PATH` on the janitor DATA root reports 0 for G0TDJE4R (1 today); a neuter reddens |
-| C5 | `workgroup:` field and declared-scope precedence | mint `--scope`/`--workgroup`; one shared scope function; the lint renames/additions of §5.1; the SAME change in ai-maestro's server `lib/pillar` copy in the same release window, or that copy removed first (§5.5) | blocked-by C4 | a fixture matrix (declared × path × absent) gives the DD8 verdicts; each new lint has a seeded violation in every shape the corpus uses and a neuter; the server doctor and the plugin doctor give the same SCOPE verdicts on one fixture corpus |
+| C5 | `workgroup:` field and declared-scope precedence | mint `--scope`/`--workgroup`; one shared scope module `$P/src/lib/pillar/scope.ts` (with the `WORKGROUP_REQUIRED_SINCE` constant, DD8); the lint renames/additions of §5.1 including `WORKGROUP-NAME-INVALID` (Q9); the SAME change in ai-maestro's server `lib/pillar` copy in the same release window, or that copy removed first (§5.5) | blocked-by C4 | a fixture matrix (declared × path × absent) gives the DD8 verdicts; each new lint has a seeded violation in every shape the corpus uses and a neuter; the server doctor and the plugin doctor give the same SCOPE verdicts on one fixture corpus |
 | C6 | Multi-copy update and `copies <id>` | all-or-nothing writes, sorted locks, `--copy`, divergence warnings on read, `COPY-DIVERGES` | blocked-by C2, C5 | the multi-copy divergence fixture (§9 V3) passes; a neuter that writes copies one by one leaves a half-written set and reddens |
 | C7 | `--all-scopes` / `--scope` / `--workgroup` / `--assignee` read view | union read, dedupe, badges and porcelain columns ONLY in the new modes | blocked-by C2 | single-corpus board/porcelain byte-identical to HEAD (the janitor regex stays safe); a union fixture shows each card once with the right badge |
-| C8 | NOTIFY block, help screens, and the skill references | §5.1 block and porcelain form; the help text of the 4 tools; §6.1 references and checklists (text only until ruling 3) | blocked-by C5, C6 | every write verb prints the block; a card with `min-approval-requirement: none` prints no judge line; a neuter dropping the workgroup line reddens; help-text diff reviewed |
-| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; applied after ruling 3 | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas |
+| C8 | NOTIFY block, help screens, and the skill references | §5.1 block and porcelain form; the help text of the 4 tools; the plugin own NEW skill with §6.1 references and checklists (plugin code, help text and the new skill are not blocked by ruling 3 and ship with the plugin) | blocked-by C5, C6 | every write verb prints the block; a card with `min-approval-requirement: none` prints no judge line; a neuter dropping the workgroup line reddens; help-text diff reviewed |
+| C9 | Spec 5.0.0 and the rule deltas | §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date | blocked-by C5, C6, C8 | the spec conformance test and the overlay filename contract test stay green; every new clause id is greppable; the janitor acknowledges the IND deltas |
 
 ---
 
-## 8. Open USER questions — each a default with veto
+## 8. Decisions on the former open questions
 
-- **Q1 (#164 vs U3/U7).** #164 says agents outside the harness cannot read or write USER group
-  folders; U3/U7 describe `trddgrep` reading scattered USER cards outside it. **Default:** the later
-  directives govern the TOOL: it reads and writes USER cards wherever they are on disk, and #164's
-  membership refusal becomes a harness-only extra (U7: no secure identification outside). Veto keeps
-  #164 literal: outside the harness `--scope user` and USER copies are refused.
-- **Q2 (where USER copies sit in a project).** **Default:** DD9, the project's LOCAL root. Veto: a
-  dedicated `<project>/.claude/local/user-design/` root.
-- **Q3 (NOTIFY placement).** **Default:** stdout, after the verb's result. Veto: stderr (keeps stdout
-  clean for scripts that read the result).
-- **Q4 (is the host corpus registry in scope at all; release order).** **Default:** yes, and C1-C9
-  land before the first publish. Veto: ship C1, C3, C4 first; C2/C6/C7 in a later release, with
-  copies treated as independent cards until then.
-- **Q5 (write atomicity).** **Default:** DD10, all-or-nothing. Veto: write the matching copies and
-  report the refused ones (creates divergence on purpose).
-- **Q6 (USER card root).** **Default:** DD6 (`~/.claude/3-pillars/design/` after ruling 3, with the
-  janitor). Veto: keep the janitor DATA folder.
-- **Q7 (overrides).** **Default:** drop both index-dir env overrides (DD4). Veto: keep one
-  (`PILLARS_INDEX_DIR`) for tests and unusual hosts.
-- **Q8 (prrdgrep/specgrep scopes).** **Default:** v1 adds only the `env` scope-root lines. Veto: full
-  `--scope`/`--all-scopes` in v1.
-- **Q9 (workgroup grammar).** **Default:** kebab-case, 1-64 chars. Veto: reuse the ai-maestro group
-  name rule (? INFERRED from kinds.ts:399, which says "the registry's validator constrains only
-  character 0").
-- **Q10 (receiving a copy from another host).** **Default:** no new verb; the receiver drops the file
-  into the right root (DD9) and `lint --all-scopes` reports any conflict; nothing is auto-merged.
-  For USER cards the cross-host channel is the workgroup's own repository (#164: "each group has a
+The USER delegated these: "do not ask for my opinion. ask the advisor." Each former question is
+now a DECISION, made by the planner with the advisor (rounds recorded on TRDD-7KY62GNB).
+
+- **Q1 (#164 vs U3/U7) — DECIDED.** The tool reads and writes USER cards wherever they are on disk.
+  #164 (2026-09-12) is earlier than U3/U7 (2026-10-23), and U7 says there is no secure identification
+  outside the harness, so a membership check there cannot be enforced. #164 membership refusal is a
+  harness-only extra.
+- **Q2 (where USER copies sit in a project) — DECIDED.** DD9: the project LOCAL root.
+- **Q3 (NOTIFY placement) — DECIDED, MEASURED.** 11391 code files scanned (ai-maestro-plugins cache
+  all versions including janitor 3.6.3-3.8.13, web-scenario-tester 0.1.11, the role plugins, the
+  plugin src and scripts, ai-maestro scripts/lib/services/app); 122 mention `trddgrep`; the capture
+  shape (`$(trddgrep`, `trddgrep ... |`, subprocess/execFile/spawn of trddgrep) hit 9 lines, all false
+  positives (a `|` inside the tool own help/error strings, plus build.mjs tool-name array): 0 captures
+  of write-verb stdout (§9 M14). Decision: the NOTIFY block goes to stdout AFTER the verb result; `new`
+  keeps its existing first stdout line; scripts that need a stable machine shape use `--porcelain`,
+  which emits `NOTIFY<TAB>role<TAB>name` lines after the result line.
+- **Q4 (release order) — DECIDED.** C1-C8 land before the first publish (the published skill and
+  help must describe shipped behaviour); C9 (spec 5.0.0 and rule deltas) is applied after publish and
+  user-scope install, per ruling 3 as narrowed in the header.
+- **Q5 (write atomicity) — DECIDED.** DD10, all-or-nothing.
+- **Q6 (USER card root) — DECIDED.** DD6.
+- **Q7 (overrides) — DECIDED.** Drop both index-dir overrides; tests redirect HOME.
+- **Q8 (prrdgrep/specgrep scopes) — DECIDED.** v1 adds only the `env` scope-root lines.
+- **Q9 (workgroup grammar) — DECIDED.** `[a-z0-9][a-z0-9-]{0,63}`; write verbs refuse to SET a
+  non-conforming value; an existing non-conforming value is a lint finding, `WORKGROUP-NAME-INVALID`
+  (§5.1, C5).
+- **Q10 (receiving a copy from another host) — DECIDED.** No import verb. The receiver drops the
+  file into the right root (DD9) and `lint --all-scopes` reports any conflict; nothing is auto-merged.
+  For USER cards the cross-host channel is the workgroup own repository (#164: "each group has a
   dedicated github repo"; members "pull and synch" from it): a clone of it is a registry corpus like
   any other, the editor pushes there, members pull. The issue-with-attachment route is for PROJECT
-  cards and for hosts outside the group. Veto: an `import <file>` verb that does the placement and
-  the checks.
-- **Q11 (where LOCAL cards live).** U1's literal text puts "local scoped data in the slug dirs under
-  ~/.claude/projects"; the plan keeps LOCAL CARDS in-tree per TRDD-WY198OIP (DD5), and the measured
-  migration is partial. **Default:** in-tree, the slug-dir layout read until empty. Veto: LOCAL cards
-  go back to (or stay in) the slug dirs.
+  cards and for hosts outside the group.
+- **Q11 (where LOCAL cards live) — DECIDED.** LOCAL cards in-tree (TRDD-WY198OIP, DD5). U1 operative
+  clause puts LOCAL INDEXES in the project folder; its slug-dir clause is descriptive. Slug-dir
+  corpora are read until empty.
 
 ---
 
@@ -583,7 +599,7 @@ parent `parent-trdd: 7KY62GNB`, empty `npt:`/`eht:`, ordered among themselves by
 
 ### 9.2 Evidence — load-bearing observations from the peer measurements (pasted, because /tmp does not keep files)
 
-From `/tmp/measure-multiscope-plan.md` and `/tmp/measure-per-scope-index.md` (peer session,
+From `/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md` and `.../20261023_125127+0200-measure-per-scope-index.md` (peer session,
 2026-10-23); "re-verified here" marks what this session read itself:
 - **M1** the index stores absolute realpaths: `files.path TEXT PRIMARY KEY`; `records.path` and
   `edges.path` are path-keyed; `files.identity` is `git:<blob-sha>` or `stat:<size>:<mtime-ns>`.
@@ -610,10 +626,17 @@ From `/tmp/measure-multiscope-plan.md` and `/tmp/measure-per-scope-index.md` (pe
   "TRDD-*.md"` counts 31 cards in 9 legacy slug-dir corpora, every one at `<slug>/design/<zone>/` (18
   tasks, 12 archived, 1 proposals); in-tree `.claude/local/design/` holds 3 in ai-maestro (11 across
   a depth-6, non-exhaustive search).
+- **M14** (this session, advisor round 1) the Q3 capture scan: 11391 code files scanned
+  (ai-maestro-plugins cache, all versions including janitor 3.6.3-3.8.13, web-scenario-tester 0.1.11,
+  the role plugins; the plugin src and scripts; ai-maestro scripts, lib, services and app); 122 mention
+  `trddgrep`; the capture-shape regex (`$(trddgrep`, `trddgrep ... |`, subprocess/execFile/spawn of
+  trddgrep) hit 9 lines, ALL false positives (a `|` inside the tool own help and error strings, plus
+  build.mjs tool-name array). 0 captures of write-verb stdout. This replaces the first scan, which
+  ended in `head -40` and was truncated.
 
-### 9.3 Orchestrator action (outside this plan's write scope)
+### 9.3 Orchestrator action (done)
 
-Move `/tmp/measure-per-scope-index.md` and `/tmp/measure-multiscope-plan.md` into
-`/Users/emanuelesabetta/ai-maestro/reports/3-pillars/` (gitignored) with timestamped names, and cite
-the new paths on TRDD-7KY62GNB (advisor finding 7: plans and evidence never live in /tmp). This plan
-did not move them.
+The two peer measurements were moved out of /tmp and are cited on TRDD-7KY62GNB (advisor finding 7:
+plans and evidence never live in /tmp). This was done; the evidence now lives at
+`/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-multiscope-plan.md`
+and `/Users/emanuelesabetta/ai-maestro/reports/3-pillars/20261023_125127+0200-measure-per-scope-index.md`.

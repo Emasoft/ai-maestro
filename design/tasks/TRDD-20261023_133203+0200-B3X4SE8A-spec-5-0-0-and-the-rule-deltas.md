@@ -4,7 +4,7 @@ title: Spec 5.0.0 and the rule deltas
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T17:26:40+0200
+updated: 2026-10-23T18:27:04+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -35,7 +35,7 @@ unblock-when: [decision: plugin published on Emasoft/emasoft-plugins and install
 
 §3 and §4 text, as a proposal; the removal or rewriting of the EXISTING rule and skill files running instances load (ruling 3, as narrowed in the header) is applied after publish and user-scope install; sets `WORKGROUP_REQUIRED_SINCE` to the 5.0.0 release date
 
-The janitor CODE change (stop moving the slug design folder in-tree; read LOCAL cards from the slug folder) is TRDD-UFQUF21L, which must ship before the plugin publish that makes C1 live. This card keeps the janitor rule-TEXT deltas (added 2026-10-23).
+The janitor CODE change (stop moving the slug design folder in-tree; read LOCAL cards from the slug folder) is TRDD-UFQUF21L, which must be installed before D2 (TRDD-7N3XAFKS) and before the first plugin release that writes LOCAL cards into the slug folder (C5 TRDD-D9VQWLCS); C1 is not gated by it. The LOCAL-path correction of the janitor-shipped rule texts is requested in that card's issue; this card keeps the other janitor rule-TEXT deltas (added 2026-10-23; corrected 2026-10-23). Order: this card follows E (TRDD-SQG3WBX8); the reason is on the plan's D-line.
 
 ## Acceptance
 
@@ -44,7 +44,7 @@ The janitor CODE change (stop moving the slug design folder in-tree; read LOCAL 
 - [ ] the janitor acknowledges the IND deltas on the issue filed on `Emasoft/ai-maestro-janitor` (§4 Mechanism; an external dependency: once the issue is filed, ADD `issue:Emasoft/ai-maestro-janitor#<n>` to C9's existing `unblock-when` list beside the `decision:` gate for USER ruling 3, never replacing the list; this box is met when the janitor has acknowledged the deltas on that issue)
 
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md` §7 row C9. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
-- [ ] the rule-delta list names every LOCAL-location statement: `trdd-design-tasks.md` and `janitor-footprint.md` (both janitor-shipped) and the overlay `aimaestro-kanban-multiagent.md` local-board row, each re-pointed to `~/.claude/projects/<slug>/design/`
+- [ ] the rule-delta list names every LOCAL-location statement: `trdd-design-tasks.md` and `janitor-footprint.md` (both janitor-shipped) and the overlay `aimaestro-kanban-multiagent.md` local-board row, each re-pointed to `~/.claude/projects/<slug>/design/` (the two janitor-shipped files are corrected by the janitor through TRDD-UFQUF21L's issue; this card records that correction, the overlay row is its own)
 
 ## Approval log
 

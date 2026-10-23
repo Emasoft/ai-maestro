@@ -4,7 +4,7 @@ title: Stop the janitor moving the slug design folder in-tree and read LOCAL car
 column: blocked
 status: tasked
 created: 2026-10-23T17:24:15+0200
-updated: 2026-10-23T17:24:40+0200
+updated: 2026-10-23T18:31:02+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -24,9 +24,9 @@ npt: []
 eht: []
 blocked-by: ["decision: user-go-ahead-to-file-the-janitor-issue"]
 unblock-when: [decision:user-go-ahead-to-file-the-janitor-issue]
+pre-block-column: todo
 blocker-probe: sh -c "n=$(gh issue list --repo Emasoft/ai-maestro-janitor --state all --search \"TRDD-UFQUF21L in:body\" --json number --jq length 2>/dev/null); [ \"${n:-0}\" -ge 1 ] 2>/dev/null && echo FILED || echo NOT-FILED"
 blocker-holds-if: not-match:^FILED$
-pre-block-column: todo
 ---
 
 # Stop the janitor moving the slug design folder in-tree and read LOCAL cards from the slug folder
@@ -35,21 +35,24 @@ pre-block-column: todo
 Measured in janitor 3.8.13: `_migrate_local_design` (`scripts/hooks/on-session-start-trdd-state.py:149-237`) moves
 `~/.claude/projects/<slug>/design` into `<project>/.claude/local/design` at every SessionStart when the in-tree folder
 holds no `TRDD-*.md`; otherwise it logs a DRIFT "human must resolve" line at every session (no done-marker exists;
-the `MOVED-TO.txt` it writes is never read). `trdd_common.py` `local_design_root` returns the in-tree folder,
+the `MOVED-TO.txt` it writes is read by no production code; only the janitor's own test file references it). `trdd_common.py` `local_design_root` returns the in-tree folder,
 `design_roots()` and `trdd_files()` read it, and `ensure_local_design` scaffolds it. Under the 2026-10-23 USER ruling
-LOCAL cards live in the slug folder. Once the plugin change C1 (TRDD-G8X0AJ8X) is published, LOCAL cards are written
-to the slug folder and the next SessionStart moves them back in-tree. So this change must ship and be installed before
-that publish.
+LOCAL cards live in the slug folder. Two later steps would be undone by the next SessionStart, which moves the slug folder back in-tree: D2 (TRDD-7N3XAFKS) emptying the in-tree folders, and the first plugin release that writes a LOCAL card into the slug folder (C5 TRDD-D9VQWLCS: its `new --scope local` is the first caller of `corpusRootFor` with a scope; at plugin 8cf05ee no caller passes one, code read and scratch run 2026-10-23). So this change must ship and be installed before either. C1 (TRDD-G8X0AJ8X) is not gated by it: C1 puts the LOCAL index in `~/.claude/projects/<slug>/pillar-index/`, and `_migrate_local_design` moves only the `design` folder (code read at 3.8.13, 2026-10-23).
 ## Scope
 Janitor code, in the janitor repository (Emasoft/ai-maestro-janitor), requested through an issue filed there; this card
-tracks it. The janitor rule-TEXT deltas stay on C9 (TRDD-B3X4SE8A). Implemented in the janitor repository by its
+tracks it. The LOCAL-path correction of the janitor-shipped rule texts (`trdd-design-tasks.md`, `janitor-footprint.md`) is requested in the same issue, a text update and not a removal; C9 (TRDD-B3X4SE8A) keeps the other rule-text deltas. Implemented in the janitor repository by its
 maintainer; this card is written only by the supervising ai-maestro session.
+Requested change: `_migrate_local_design` moves nothing; `local_design_root` resolves `~/.claude/projects/<slug>/design` with the slug of the as-typed project path (plan DD14: symlinks not resolved, never `process.cwd()`); during the transition `design_roots()` and `trdd_files()` read both folders, deduplicate by trdd-id, let the in-tree copy win a same-id conflict and log one line naming both paths when the bytes differ; `ensure_local_design` stops creating the in-tree folder. The in-tree read is removed only once D2 (TRDD-7N3XAFKS) has emptied every in-tree folder on this machine and the reverse move proposed in the issue has shipped. The dual-root read keeps every LOCAL card findable to the janitor's readers, and to trddgrep run with `--design-dir` on either folder, in the interval (analogous to USER ruling 3's no-void principle). In-tree wins a same-id conflict because, until the rule texts change, in-tree is where agents following the current rules write, so it holds the newest copy.
 ## Acceptance
-- [ ] an issue is filed on Emasoft/ai-maestro-janitor naming the four readers above with file:line at 3.8.13, and its number is recorded here
+- [ ] an issue is filed on Emasoft/ai-maestro-janitor and its number is recorded here; its body contains `TRDD-UFQUF21L`, opens with the G1.1 self-identification line with no `@` character in it, names with file:line at 3.8.13 `_migrate_local_design` (`scripts/hooks/on-session-start-trdd-state.py:149`) and, in `scripts/lib/trdd_common.py`, `local_design_root` (:203), `design_roots` (:219), `trdd_files` (:252), `ensure_local_design` (:268) and the comment block stating the LOCAL location (:27-60, the location itself at :34); it requests the LOCAL-path correction of `trdd-design-tasks.md` and `janitor-footprint.md`, and proposes a one-shot reverse move (in-tree to slug, refusing on a same-id conflict) for machines whose cards were already moved in-tree, and states why the in-tree copy wins a same-id conflict
 - [ ] the janitor release that carries the change is named here, and at that tag `_migrate_local_design` no longer moves the slug folder in-tree (code read at the tag)
-- [ ] at that tag `local_design_root` resolves `~/.claude/projects/<slug>/design` (code read at the tag)
+- [ ] at that tag `local_design_root` resolves `~/.claude/projects/<slug>/design`, the slug derived from the as-typed project path (DD14) and equal to the plugin's slug for the same as-typed path: measured for one project reached through a symlinked spelling and through its real spelling (each spelling gives its own slug; the janitor and the plugin agree on each); and record whether that slug equals the folder name Claude Code itself uses under `~/.claude/projects/` for a session started in that spelling (a mismatch is reported on TRDD-7KY62GNB, not fixed here)
 - [ ] measured on a scratch project: LOCAL cards in the slug folder, with an empty in-tree folder, stay in place across a SessionStart
-- [ ] that release is installed at user scope on this machine before the plugin publish that makes C1 live
+- [ ] every janitor entry in this machine's `installed_plugins.json` (user scope and any project-scope pin) is at or above that release, recorded here with the date first seen installed; D2 (TRDD-7N3XAFKS) and the first plugin release that writes a LOCAL card into the slug folder (C5 TRDD-D9VQWLCS) both run on or after that date
+- [ ] at that tag `design_roots()` and `trdd_files()` read both the slug folder and the in-tree folder, deduplicated by trdd-id; for a same-id pair the in-tree copy wins, and when the bytes differ one log line names both paths (a line distinct from the DRIFT `human must resolve` line); code read at the tag plus one fixture run
+- [ ] at that tag `ensure_local_design` no longer creates `<project>/.claude/local/design`, while `<project>/.claude/local/` and its gitignore protection for the PROJECT index stay unchanged (code read at the tag plus one fixture run)
+- [ ] positive control recorded now: `.janitor/logs/dispatch.log` holds 148 `human must resolve` DRIFT lines since 2026-10-22, the last at 2026-10-23T18:17:30+0200; after the install, a SessionStart in a `claude` process started after the install adds none
+- [ ] the janitor-shipped rule texts `trdd-design-tasks.md` and `janitor-footprint.md` name `~/.claude/projects/<slug>/design` as the LOCAL card root at that tag (a text update, not a removal)
 
 ## Approval log
 

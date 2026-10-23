@@ -4,7 +4,7 @@ title: Align the ai-maestro server LOCAL roots and conversationSlug to the slug 
 column: backburner
 status: tasked
 created: 2026-10-23T16:22:43+0200
-updated: 2026-10-23T16:23:09+0200
+updated: 2026-10-23T18:27:12+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: bugfix
@@ -28,7 +28,7 @@ eht: []
 
 ## Problem
 
-The ai-maestro server still has LOCAL-root and slug code that disagrees with the decided layout (LOCAL cards in ~/.claude/projects/<slug>/design/).
+The ai-maestro server still has LOCAL-root and slug code that disagrees with the decided layout (LOCAL cards in ~/.claude/projects/<slug>/design/). Until this card lands the server may not list LOCAL cards in the slug folder, including those D2 (TRDD-7N3XAFKS) moves there; D2 does not wait on this card unless D2's server-listing box finds the server lists in-tree LOCAL cards today (decided 2026-10-23).
 
 ## Scope (ai-maestro code)
 

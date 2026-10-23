@@ -4,7 +4,7 @@ title: workgroup field and declared-scope precedence
 column: todo
 status: tasked
 created: 2026-10-23T13:32:02+0200
-updated: 2026-10-23T17:26:35+0200
+updated: 2026-10-23T18:26:45+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -41,7 +41,9 @@ mint `--scope`/`--workgroup`; one shared scope module `$P/src/lib/pillar/scope.t
 - [ ] the server doctor and the plugin doctor give the same SCOPE verdicts on one fixture corpus
 
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md` §7 row C5. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
-- [ ] the DD8 path rows include `~/.claude/projects/<slug>/design` to local, with a neuter that removes that branch (kinds.ts:432 at 8cf05ee); no row encodes `<project>/.claude/local/design` to local, which TRDD-SQG3WBX8 retires (added 2026-10-23 by the supervising session)
+- [ ] the DD8 path rows include `~/.claude/projects/<slug>/design` to local, with a neuter that removes that branch (kinds.ts:432 at 8cf05ee; wherever `scopeOfDesignDir` lives after C5); the `<project>/.claude/local/design` row pins today's verdict, local, which TRDD-SQG3WBX8 later turns into a refusal (added 2026-10-23 by the supervising session; corrected 2026-10-23)
+- [ ] `corpusRootFor(designDir, kind, 'local')` returns `~/.claude/projects/<slug>/design` for the as-typed project path (DD14; at 8cf05ee it returns the in-tree `.claude/local/design`, kinds.ts:368), and `new --scope local` writes there, with a neuter that restores the in-tree branch (decided 2026-10-23 by the supervising session: this card's `--scope` is the first caller that passes a scope)
+- [ ] the release carrying this card is published only after TRDD-UFQUF21L's install box holds and a `ps -eo pid,lstart,command` snapshot shows every `claude` process started after that install (the same check as TRDD-7N3XAFKS); both dates are recorded here. The USER publishes, so this box records the order; nothing enforces it.
 
 ## Approval log
 

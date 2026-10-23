@@ -4,7 +4,7 @@ title: Spec 5.0.0 and the rule deltas
 column: blocked
 status: tasked
 created: 2026-10-23T13:32:03+0200
-updated: 2026-10-23T15:29:40+0200
+updated: 2026-10-23T15:43:25+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: docs
@@ -51,6 +51,7 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 - 2026-10-23T15:01:07+0200 — D3 FLOOR NOTE by main-agent@ai-maestro: computed floor `manager` (governance-file edits plus a breaking fleet-wide spec). Waived outside the ai-maestro harness under the USER delegation quoted in the AUTHORITY RECORD above; a D4 sweep inside the harness would re-classify this card to `manager` and un-authorize it. `min-approval-requirement` is left at `none` on purpose: raising it trips MANDATE-FORGED.
 - 2026-10-23T15:20:42+0200 — CORRECTION by main-agent@ai-maestro to the 15:01:07 D3 FLOOR NOTE: `manager` there was this session's own reading of the D3 prose table, not a computed value. The mechanical floor (objectiveFloor in lib/trdd-watchdog.ts) computes `none` for this card, and the D4 sweep that uses it only reports to the MANAGER queue, so it would neither re-classify nor un-authorize this card. `min-approval-requirement` stays `none`.
 - 2026-10-23T15:29:35+0200 — ADDENDUM by main-agent@ai-maestro to the 15:20:42 CORRECTION: objectiveFloor is only the watchdog's prose-signal floor. Its commit-path floor (pathFloor, 3P-ZON-11) gives `manager` for any citing commit that touches a governance path, so the computed floor of this card can rise once its rule-file commits are cited. The sweep's only writes are its report file under reports/trdd-watchdog/; it revokes no mandate and moves no card.
+- 2026-10-23T15:43:25+0200 — CORRECTION by main-agent@ai-maestro to the 15:29:35 ADDENDUM: pathFloor reads each `implementation-commits` entry with `git show` in the ai-maestro repository, and a `<repo>@<sha>` entry, the form this card records, does not resolve there (git exits 128, measured 2026-10-23). Such an entry is counted as unresolved and adds nothing to the computed floor, so the claim that the floor of this card can rise once its rule-file commits are cited is withdrawn.
 
 
 

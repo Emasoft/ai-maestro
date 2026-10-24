@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: dev
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-24T07:44:12+0200
+updated: 2026-10-24T13:54:32+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -19,12 +19,12 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5, 88e9882b5, 374978145, ea8387cf4, dd36b03c9, d73bba861, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58, eab736c60]
 npt: [18X03E6N]
-eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS, SQG3WBX8, UFQUF21L, 2WMZFP1T]
+eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS, SQG3WBX8, UFQUF21L, 2WMZFP1T, 0ZCS7AHD]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on
 
-## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-22
+## ⏵ STATE — READ THIS FIRST ON RESUME (authoritative; supersedes the body) — 2026-10-24
 
 - Plan: ~/.claude/plans/zesty-percolating-tide.md (on the authoring machine only). Step 2.3, the builder stamp plus the foreign-builder takeover, is 59d2c7d2a, with the record in 724ddb3bb. Step 2.4, the USER-scope design-root resolver, is ea8387cf4 (committed 2026-10-21T23:56:23+0200). Step 2.5 + decideTrddVerb split: reviewed (fork a585821c3ae41a96a) and committed (a1b64c8b6, 5624c0d58); TRDD-65ECACCW (lazy better-sqlite3 loader) landed as eab736c60. Steps 0 (items 1-4), 0b card filed (TRDD-S4CJ7CSY; janitor notification not recorded as sent), 1, 2 (2.1-2.5) committed; 0c rule text pending USER ratification; 0d after publication; Step 0 item 5 (scratch worktree cleanup) open. Full yarn test on the 778f36eef main working tree (unrelated uncommitted changes present): 5 failed / 9030 passed / 2 skipped; none is caused by eab736c60 (the A/B and the per-failure causes are on TRDD-65ECACCW, the box beginning "eab736c60 introduces no new suite failure"); yarn build not run; server not redeployed. STATUS: committed, not pushed. STAMP HISTORY: application_id/SCHEMA_DIGEST was 531618039 at 1cbe9820b, 1547743508 at e5971952e, 1281849066 at HEAD; the stamp code landed across 1cbe9820b, e5971952e and 1a643a295.
 - USER decisions are quoted verbatim in "## Round 3-5 record (2026-10-22)" items 1-2. Via the CLI, takeover happens ONLY through trddgrep index-verify --repair --take-over-foreign; openIndex({takeoverForeign:true}) (the OpenOptions.takeoverForeign option in lib/pillar/index-db.ts, consumed by openIndex) is a programmatic path to the same takeover.
@@ -48,6 +48,8 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 - 2026-10-24 — Plugin commits 1cd9282, 7cb3c7f, 4caf685, 849a661 and e356d63 recorded (4caf685 is the copy of plan 0.2.7, documentation only): C1 G8X0AJ8X stays dev (no test run with a binding yet, box 4 neuter not run, box 6 not met); D4 HGBAMGGS in todo (box 1 met, boxes 2-3 unowned); new EHT TRDD-2WMZFP1T in dev (npm scripts on Node 22, fresh-clone binding). Plugin-session review notes routed to E SQG3WBX8, C5 D9VQWLCS and J UFQUF21L.
 - [ ] OPEN 2026-10-24 candidate EHT, not created: once a PROJECT index file and its sidecar files sit inside design/, the TRDD watchdog, the janitor's detectors, yarn pillars:lint and file watchers may see a file change on each index write: watchers see it, TRDD-*.md globs do not, and none of this was measured. Closes when the EHT is filed, or each of those consumers has been checked to skip files named *_index_3ps.db* and the result is recorded here.
 - 2026-10-24 — Later plugin commits recorded: aac89b7 on TRDD-2WMZFP1T and f8f64ff on C2 TRDD-3Z8RW9PB. No plugin commit implements the index-path directive as of f8f64ff (git log --oneline of the plugin tree read-only; git status there shows modified, uncommitted files under src/ and tests/). C1 G8X0AJ8X stays dev: its 8 index-location tests pass at f8f64ff with a copied binding but assert the superseded pillar-index layout, no test of the per-scope file layout exists, box 4 neuter not run, box 6 not met.
+- 2026-10-24: C10 = TRDD-0ZCS7AHD (env-configurable design folder locations, bounded per scope; plan DD16, spec 0.2.13), a derived EHT of this card. It lands before the first publish, with C1-C8. Whether C3 and C5 depend on it is measured in plan 0.2.14 before any edge is added.
+- 2026-10-24: the WRITER PROTOCOL and the C-CARD CONVENTIONS recorded on 2026-10-23 for C1-C9 apply to C10 (TRDD-0ZCS7AHD) as well.
 
 ## Round 3-5 record (2026-10-22)
 1. USER decision on the stamp design (verbatim): "A" (option A = structural SCHEMA_DIGEST builder stamp).

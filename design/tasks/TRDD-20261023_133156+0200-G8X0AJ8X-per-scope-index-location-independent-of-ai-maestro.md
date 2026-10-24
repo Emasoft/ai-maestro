@@ -4,7 +4,7 @@ title: Per-scope index location independent of ai-maestro
 column: dev
 status: tasked
 created: 2026-10-23T13:31:56+0200
-updated: 2026-10-24T12:20:00+0200
+updated: 2026-10-24T12:50:21+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -44,7 +44,7 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 - [ ] the LOCAL slug equals the LOCAL wikimem slug for the same session: one shared derivation, tested from a session opened via `~/Code` and from one opened via `/Volumes`
 Note: once the no-create box above is met, the LOCAL index file can appear only in a slug design folder that already exists; until then the current code creates the slug folder on any index open (approval-log note (b) below). At janitor 3.8.13 _migrate_local_design (on-session-start-trdd-state.py lines 192 to 228) moves an existing slug design folder in-tree, index or not, unless the in-tree folder holds a TRDD or the new in-tree root would not be gitignored (_new_root_would_leak; in ai-maestro that second condition does not fire only because the root .gitignore line 205 ignores .claude/local/); writing LOCAL cards into the slug folder is C5's act, and TRDD-D9VQWLCS carries a publication-order box gated on TRDD-UFQUF21L's install box (line 46 of that card, checked 2026-10-24). Obligation, not tracked by any box: in ai-maestro the generated design/.gitignore stays untracked until the supervising session commits it by name; committing it is the project owner's act and cannot fail a test.
 - [ ] publication order: the plugin release that moves the indexes into the scope design folders is not installed on any host until either TRDD-UFQUF21L's install box holds, or a test shows that an index moved together with a slug design folder (including across filesystems) is detected stale and rebuilt instead of being opened from the new location as is; the date and the evidence are recorded here
-- [ ] hazard: a design folder that holds only an index file (the USER case, ~/.claude/3-pillars/design/) is not registered by the first-sight registration of C2; the test and its neuter are on the C2 card TRDD-3Z8RW9PB (plan 0.2.10, C2 row)
+- [ ] hazard: a design folder that holds only an index file (the USER case, ~/.claude/3-pillars/design/) is not registered by the first-sight registration of C2; the test and its neuter are on the C2 card TRDD-3Z8RW9PB (plan 0.2.12, C2 row)
 
 ## Approval log
 
@@ -60,3 +60,4 @@ Note: once the no-create box above is met, the LOCAL index file can appear only 
 - 2026-10-24 — At 3-pillars-tasks-management@f8f64ff (reports/7KY62GNB/20261024_060652+0200-verify-f8f64ff.md, gitignored) the 8 tests in tests/index-location.test.mjs pass under node --test tests/*.test.mjs with a copied better-sqlite3 binding, but they assert the pillar-index layout that the USER directive supersedes; no test of the per-scope file layout exists yet, so no box is met.
 - 2026-10-24 — Plan 0.2.9 (ai-maestro commit 1253b851a) withdrew the walk-up half of the hazard box (DD3), because a walk-up skip could resolve an ancestor's corpus and blocked trddgrep new in a specs-only design folder (review r5 H3). Under the plan the corpus test gates the index build and the C2 registration only, never the corpus-root resolver, so the walk-up resolves a folder that fails the corpus test. The box keeps the registration half; its test and neuter are box 4 of TRDD-3Z8RW9PB.
 - 2026-10-24 — The hazard box now cites plan 0.2.10, whose C2 row carries the index-only case (ai-maestro commit b8a5eb47d).
+- 2026-10-24 — Hazard box now cites plan 0.2.12 (ai-maestro commit cbc3b92a5), whose C2 row adds a positive control holding a card at the USER index home in each arm, because once this card lands both arms are user scope (reviews of f03f0123e and 79b1bd392).

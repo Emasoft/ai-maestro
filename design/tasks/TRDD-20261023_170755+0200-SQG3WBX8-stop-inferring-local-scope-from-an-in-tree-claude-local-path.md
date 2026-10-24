@@ -4,7 +4,7 @@ title: Stop inferring LOCAL scope from an in-tree .claude/local path after the m
 column: blocked
 status: tasked
 created: 2026-10-23T17:07:55+0200
-updated: 2026-10-23T18:26:31+0200
+updated: 2026-10-24T06:23:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: refactor
@@ -51,3 +51,7 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 ## Approval log
 
 - 2026-10-23T17:07:55+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Notes
+
+- 2026-10-24 — From the plugin session's e356d63 review, not verified here: localLayout and scopeOfDesignDir each decide whether a path is LOCAL, by two separate derivations; when this card removes the in-tree LOCAL inference, fold them into one.

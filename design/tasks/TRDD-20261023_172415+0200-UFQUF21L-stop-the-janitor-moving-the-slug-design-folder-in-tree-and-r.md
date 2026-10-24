@@ -4,7 +4,7 @@ title: Stop the janitor moving the slug design folder in-tree and read LOCAL car
 column: blocked
 status: tasked
 created: 2026-10-23T17:24:15+0200
-updated: 2026-10-23T18:31:02+0200
+updated: 2026-10-24T06:01:41+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -57,3 +57,7 @@ Requested change: `_migrate_local_design` moves nothing; `local_design_root` res
 ## Approval log
 
 - 2026-10-23T17:24:15+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Notes
+
+- 2026-10-24 — From the plugin session's e356d63 review (not verified here): when the janitor's _migrate_local_design moves the slug design folder in-tree across filesystems, the LOCAL index may go stale at every session start. Check this when this card is worked.

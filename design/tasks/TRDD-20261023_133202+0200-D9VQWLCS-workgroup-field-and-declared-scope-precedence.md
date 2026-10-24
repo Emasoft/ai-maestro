@@ -4,7 +4,7 @@ title: workgroup field and declared-scope precedence
 column: todo
 status: tasked
 created: 2026-10-23T13:32:02+0200
-updated: 2026-10-23T18:26:45+0200
+updated: 2026-10-24T06:23:15+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -50,3 +50,7 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 - 2026-10-23T13:32:02+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-10-23T13:32:28+0200 — column → blocked. ordered after its blockers per plan §7
 - 2026-10-23T17:10:51+0200 — column → todo by main-agent@ai-maestro. blocker YBJCY913 is complete Cleared blocked-by (all blockers terminal).
+
+## Notes
+
+- 2026-10-24 — From the plugin session's e356d63 review, not verified here: the LOCAL slug is derived from the design path as typed; CLAUDE_PROJECT_DIR, which Claude Code uses for the session's own slug, is not an input. Decide in this card whether the slug writer should take it.

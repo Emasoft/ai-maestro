@@ -4,7 +4,7 @@ title: Extract the 3-pillars system into an independent plugin that other plugin
 column: dev
 status: tasked
 created: 2026-10-20T15:09:22+0200
-updated: 2026-10-23T18:51:40+0200
+updated: 2026-10-24T06:23:14+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -19,7 +19,7 @@ approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-20T15:09:22+0200
 implementation-commits: [b48085869, 32998e611, 77f1132e5, 88e9882b5, 374978145, ea8387cf4, dd36b03c9, d73bba861, 1cbe9820b, e5971952e, 1a643a295, 6d64e0aac, 29aeeea38, 47b300c80, 48a9a61c3, 78d23caac, 59d2c7d2a, a1b64c8b6, 5624c0d58, eab736c60]
 npt: [18X03E6N]
-eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS, SQG3WBX8, UFQUF21L]
+eht: [6JTX3ARV, CW45QBII, 442A41SJ, POANUQJJ, A79FJBRQ, 7OX24FZU, CNHB17R3, PJ7HL21I, YQLAKLD9, 40U5M0DD, KL54XD54, LTAYAD2P, WFO35L9T, 0JEX8XKF, 2D9A0XSR, OCK3HT5Y, KQC23MOP, USQWNS59, EP4XLW0J, 1VIHTUGW, G8ZD8K93, UT5VAQIG, 3Z5OT22O, 65ECACCW, 9ND9EDCP, G8X0AJ8X, 3Z8RW9PB, 9N8A11A2, YBJCY913, D9VQWLCS, GJ8BIJDJ, P4EWBVJM, TM0D79MZ, B3X4SE8A, QMM0UIE9, 7N3XAFKS, 98SYFA1K, HGBAMGGS, SQG3WBX8, UFQUF21L, 2WMZFP1T]
 ---
 
 # Extract the 3-pillars system into an independent plugin that other plugins can depend on
@@ -45,6 +45,7 @@ USER goal 2026-10-20: 'make a independent plugin version of the 3-pillars system
 - 2026-10-23 PLUGIN SESSION TOLD: the supervising session sent the plugin session the findings of the second review that needed its action, and a correction of its role: it executes C1-C9, C9 only once the ruling-3 gate clears, and the USER triggers the first publish. Both messages appear in the transcript of that session; whether it has acted on them is not checked. The remaining findings of the second review needed no card change.
 - 2026-10-23 WATCHDOG FINDINGS, pre-existing, recorded and not acted on: the D4 sweep (lib/trdd-watchdog.ts, reports under reports/trdd-watchdog/) reports ERROR MANDATE-FORGED on this card and on 18X03E6N in its reports of 2026-10-22 14:24 and 2026-10-23 13:23: their citing commits touched rules/aimaestro/aimaestro-pillar-cli-usage.md, which sets an objective floor of `manager` under 3P-ZON-11, above their `none` mandates. The 2026-10-23 13:23 report also lists WARN D3-FLOOR-SUSPECT and MANDATE-BELOW-SUSPECT-FLOOR on this card. trddgrep validate does not flag either card: it is a different check that uses the same rule name. By this session's reading, this is the manager-floor mandate question already disclosed to the USER on 2026-10-22 (STEP 4 DECISIONS line), answer pending; no mandate is revoked and no card moves here.
 - ROUND 2 (2026-10-23): C4 TRDD-YBJCY913 complete (half 1 was already true at plugin 8cf05ee; half 2 is TRDD-SQG3WBX8). C5 TRDD-D9VQWLCS released to todo. New TRDD-UFQUF21L = the janitor code change; the janitor SessionStart hook moves the slug design folder in-tree whenever the in-tree folder holds no TRDD-*.md (empty or scaffold-only). Order: D1, C1 and TRDD-UFQUF21L; then the plugin publish and user-scope install; then D2 TRDD-7N3XAFKS; then E TRDD-SQG3WBX8; then C9 TRDD-B3X4SE8A (rules deletion). ROUND 3 (2026-10-23): TRDD-UFQUF21L gains the transitional dual-root read (in-tree wins a same-id conflict) and the rule-text LOCAL-path correction, and gates D2 and C5's first slug-writing release, not C1 (round 2 had said it gates C1's publish); C5 owns the `corpusRootFor` local retarget; E keeps the refusal and takes the removal of C3's transitional root; D2 adds a running-session restart check and clears its decision only by a measured check. Round-2 review residue not applied: the D2 clearing change was not split into its own commit (the same file carries the other r4d edits).
+- 2026-10-24 — Plugin commits 1cd9282, 7cb3c7f, 4caf685, 849a661 and e356d63 recorded (4caf685 is the copy of plan 0.2.7, documentation only): C1 G8X0AJ8X stays dev (no test run with a binding yet, box 4 neuter not run, box 6 not met); D4 HGBAMGGS in todo (box 1 met, boxes 2-3 unowned); new EHT TRDD-2WMZFP1T in dev (npm scripts on Node 22, fresh-clone binding). Plugin-session review notes routed to E SQG3WBX8, C5 D9VQWLCS and J UFQUF21L.
 
 ## Round 3-5 record (2026-10-22)
 1. USER decision on the stamp design (verbatim): "A" (option A = structural SCHEMA_DIGEST builder stamp).

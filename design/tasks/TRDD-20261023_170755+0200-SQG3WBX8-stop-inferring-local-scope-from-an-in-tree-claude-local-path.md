@@ -4,7 +4,7 @@ title: Stop inferring LOCAL scope from an in-tree .claude/local path after the m
 column: blocked
 status: tasked
 created: 2026-10-23T17:07:55+0200
-updated: 2026-10-24T06:23:15+0200
+updated: 2026-10-24T07:38:06+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: refactor
@@ -33,7 +33,7 @@ pre-block-column: todo
 
 ## Problem
 
-Half 2 of C4 (TRDD-YBJCY913) box 3: the plugin's `scopeOfDesignDir` still classifies `<project>/.claude/local/design` as LOCAL (src/lib/pillar/kinds.ts:431 at 8cf05ee). Under the 2026-10-23 USER ruling LOCAL cards live only in `~/.claude/projects/<slug>/design`, and the in-tree `.claude/local/` folder now holds the PROJECT index (`.claude/local/pillar-index/`), so the branch must go — but only after D2 (TRDD-7N3XAFKS) has emptied the old in-tree design folders, and after the janitor stops moving the slug folder in-tree (TRDD-UFQUF21L carries that janitor change; D2 is gated on it too).
+Half 2 of C4 (TRDD-YBJCY913) box 3: the plugin's scopeOfDesignDir still classifies <project>/.claude/local/design as LOCAL (src/lib/pillar/kinds.ts:431 at 8cf05ee). Under the 2026-10-23 USER ruling LOCAL cards live only in ~/.claude/projects/<slug>/design, and under the 2026-10-24 USER directive each index lives in its own scope's design folder (the PROJECT index is <project>/design/project_scope_index_3ps.db), so after D2 nothing of the pillars belongs under the in-tree .claude/local/. The branch must go, but only after D2 (TRDD-7N3XAFKS) has emptied the old in-tree design folders, and after the janitor stops moving the slug folder in-tree (TRDD-UFQUF21L carries that janitor change; D2 is gated on it too).
 
 ## Scope
 
@@ -42,10 +42,10 @@ Plugin code: remove the `.claude/local/design` branch from `scopeOfDesignDir` an
 ## Acceptance
 
 - [ ] D1 reports 0 retired-location cards before the change lands, over the same enumeration as TRDD-7N3XAFKS's census box (every project, not only those D2 migrated). Enumerate with `find ~ <each external volume Code root> -path "*/.claude/local/design/TRDD-*.md" -not -path "*/.trashcan/*" -not -path "*/node_modules/*" -not -path "*/fixtures/*"`; `find` does not follow the `~/Code` symlink, so name the volume root once, not both spellings, or each project counts twice. List every remaining hit with its project.
-- [ ] `scopeOfDesignDir` REFUSES `<project>/.claude/local/design` with an error naming the retired location, the replacement path `~/.claude/projects/<slug>/design`, and D1's finding text `LOCAL card in retired location` (no ai-maestro TRDD id: the plugin runs on machines where that id means nothing), and returns `local` for `~/.claude/projects/<slug>/design`, with a test for each. Decision (supervising session, 2026-10-23): refuse instead of falling through to `return 'project'` (kinds.ts:434 at 8cf05ee). After D2 and E no design folder may exist under `.claude/local/`, which holds the PROJECT index; classing a stray card there as project would put a machine-private card on the project board without a word (fail fast).
+- [ ] scopeOfDesignDir REFUSES <project>/.claude/local/design with an error naming the retired location, the replacement path ~/.claude/projects/<slug>/design, and D1's finding text "LOCAL card in retired location" (no ai-maestro TRDD id: the plugin runs on machines where that id means nothing), and returns local for ~/.claude/projects/<slug>/design, with a test for each. Decision (supervising session, 2026-10-23): refuse instead of falling through to return 'project' (kinds.ts:434 at 8cf05ee). After D2 and E no design folder may exist under .claude/local/, which holds nothing of the pillars; classing a stray card there as project would put a machine-private card on the project board without a word (fail fast).
 - [ ] D1 still flags a fixture card under `<project>/.claude/local/design` after the change.
 - [ ] Two neuters, each reddening the refusal test of box 2: (a) restore the old `.claude/local/design` to local branch; (b) delete the refusal so the path falls through to `return 'project'`.
-- [ ] C3's transitional in-tree root is gone from `collisionRoots()`, and on an empty-scaffold fixture (`<project>/.claude/local/` holding only `pillar-index/` and an empty `design/`) `new` and `board` run without the refusal firing.
+- [ ] C3's transitional in-tree root is gone from collisionRoots(), and on an empty-scaffold fixture (<project>/.claude/local/ holding only an empty design/) new and board run without the refusal firing, also on a second variant in which that in-tree design/ holds only a local_scope_index_3ps.db file, the shape a janitor move of a slug design folder holding only the index leaves.
 Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-revision-plan.md`, the D-line naming E. Implemented in the plugin repository by the plugin session; this card is written only by the supervising ai-maestro session, which records `<repo>@<sha>` in implementation-commits.
 
 ## Approval log

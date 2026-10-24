@@ -4,7 +4,7 @@ title: workgroup field and declared-scope precedence
 column: todo
 status: tasked
 created: 2026-10-23T13:32:02+0200
-updated: 2026-10-24T06:23:15+0200
+updated: 2026-10-24T07:38:06+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: feature
@@ -54,3 +54,5 @@ Source: plan `design/specs/proposals/20261023-3-pillars-multiscope-workgroup-rev
 ## Notes
 
 - 2026-10-24 — From the plugin session's e356d63 review, not verified here: the LOCAL slug is derived from the design path as typed; CLAUDE_PROJECT_DIR, which Claude Code uses for the session's own slug, is not an input. Decide in this card whether the slug writer should take it.
+- 2026-10-24 — Hazard, code read at janitor 3.8.13 (on-session-start-trdd-state.py lines 192 to 228): the janitor moves an existing slug design folder in-tree, whatever it holds, unless the in-tree folder holds a TRDD or the new in-tree root would not be gitignored (_new_root_would_leak). In a project whose in-tree folder holds no TRDD (all of them once D2 runs), the slug LOCAL cards that this card's new --scope local writes would be moved in-tree at the next session start; a LOCAL index file inside that folder is moved together with it.
+- 2026-10-24 — C1 TRDD-G8X0AJ8X carries its own publication-order box again, gated on TRDD-UFQUF21L's install box or on a test showing a moved index is detected stale. This card's publication-order box (acceptance, gated on TRDD-UFQUF21L's install box) is present at line 46, checked by grep on 2026-10-24, and covers the release order of the LOCAL card writes.

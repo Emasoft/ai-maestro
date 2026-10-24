@@ -4,7 +4,7 @@ title: Move in-tree LOCAL cards to the slug folder with safe-delete
 column: blocked
 status: tasked
 created: 2026-10-23T16:22:43+0200
-updated: 2026-10-23T18:26:09+0200
+updated: 2026-10-24T07:38:06+0200
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -57,7 +57,12 @@ Why the publish-and-install decision: C1 reaching complete means the code is don
 - [ ] Each emptied `<project>/.claude/local/design` folder is itself safe-deleted, so no empty scaffold is left.
 - [ ] Before any card moves, `ps -eo pid,lstart,command` is saved to a snapshot file and every `claude` CLI process in it (the `claude` binary, or node running Claude Code's `cli.js`; not Claude.app GUI helpers), including the measuring session itself, started after the janitor install date recorded on TRDD-UFQUF21L; each older process is restarted first, because SessionStart also fires on /clear and on compaction, and a process started before the install runs the old hook, which moves the slug folder back in-tree. A session that only reloaded plugins counts as old (conservative). Record the snapshot path and the counts. The restart is a USER action.
 - [ ] Before any card moves, record whether the ai-maestro server's kanban lists in-tree LOCAL cards today (code read of `lib/trdd-store.ts` plus one API read); if it does, D3 (TRDD-98SYFA1K) becomes a gate of this card and the decision is not cleared until it lands.
+- [ ] The in-tree .claude/local/design may also hold a local_scope_index_3ps.db that a janitor move brought with it; the index is a regenerable cache, so the run safe-deletes it (a move into .trashcan/ with a manifest, not an rm) together with the emptied folder, and records the file name and size found, or that none was found.
 
 ## Approval log
 
 - 2026-10-23T16:22:43+0200 — MANDATE issued by main-agent@ai-maestro (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## Implementation log
+
+- 2026-10-24 — The index-file cleanup started here as a note and is now the last acceptance box.

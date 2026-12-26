@@ -72,7 +72,8 @@ describe('the pillar CLI launcher has NO argv write gate of its own (ai-maestro#
       'utf-8',
     )
 
-    const { AIM_PILLAR_ALLOW_WRITE, ...cleanEnv } = process.env
+    // CLAUDE_CONFIG_DIR dropped too: with the real one the launcher would run the plugin (issue #191).
+    const { AIM_PILLAR_ALLOW_WRITE, CLAUDE_CONFIG_DIR, ...cleanEnv } = process.env
     const env = { ...cleanEnv, XDG_DATA_HOME: xdg, HOME: jail }
     return { tmp, launcherLink, design, id, cardPath, env }
   }
@@ -154,5 +155,72 @@ describe('install-messaging.sh installs the pillar CLIs explicitly', () => {
     expect(fs.existsSync(path.join(REPO, 'scripts', 'trddgrep.mjs'))).toBe(true)
     // …and the pre-rename name is gone, so nothing can install it under both.
     expect(fs.existsSync(path.join(REPO, 'scripts', 'greptrdd.mjs'))).toBe(false)
+  })
+})
+
+describe('the launcher runs the installed 3-pillars plugin outside the harness (issue #191)', () => {
+  // Fake HOME and an EMPTY XDG_DATA_HOME: "the old way" then stops at "no ai-maestro
+  // install recorded", so each case shows which way was taken without Node or an install.
+  const OLD_WAY = 'no ai-maestro install recorded'
+
+  function run(
+    opts: { mode?: number | null; configDir?: boolean; agentName?: string; args?: string[] } = {},
+  ) {
+    const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-plugin-')))
+    const home = path.join(tmp, 'home')
+    const configDir = opts.configDir ? path.join(tmp, 'other config') : path.join(home, '.claude')
+    const pluginBin = path.join(configDir, 'plugins', 'data', '3-pillars-tasks-management-emasoft-plugins', 'bin')
+    fs.mkdirSync(path.join(tmp, 'bin'), { recursive: true })
+    const launcher = path.join(tmp, 'bin', 'trddgrep')
+    fs.symlinkSync(path.join(REPO, 'scripts', 'pillar-cli'), launcher)
+
+    if (opts.mode !== null) {
+      fs.mkdirSync(pluginBin, { recursive: true })
+      const stub = path.join(pluginBin, 'trddgrep')
+      fs.writeFileSync(stub, '#!/bin/sh\nprintf \'[%s]\\n\' "$@"\nexit 7\n', 'utf-8')
+      fs.chmodSync(stub, opts.mode ?? 0o755)
+    }
+
+    const { AIM_AGENT_NAME, CLAUDE_CONFIG_DIR, ...cleanEnv } = process.env
+    const env: NodeJS.ProcessEnv = { ...cleanEnv, HOME: home, XDG_DATA_HOME: path.join(tmp, 'xdg') }
+    if (opts.configDir) env.CLAUDE_CONFIG_DIR = configDir
+    if (opts.agentName !== undefined) env.AIM_AGENT_NAME = opts.agentName
+
+    const r = spawnSync(launcher, opts.args ?? ['board'], { cwd: tmp, encoding: 'utf-8', env })
+    fs.rmSync(tmp, { recursive: true, force: true })
+    return r
+  }
+
+  it('runs the plugin, keeps each argument whole and passes its exit code on', () => {
+    const r = run({ args: ['two words', '', '*'] })
+    expect(r.stdout).toBe('[two words]\n[]\n[*]\n')
+    expect(r.status).toBe(7)
+  })
+
+  it('looks under CLAUDE_CONFIG_DIR when it is set', () => {
+    expect(run({ configDir: true }).status).toBe(7)
+  })
+
+  it('treats an empty AIM_AGENT_NAME as no harness session', () => {
+    expect(run({ agentName: '' }).status).toBe(7)
+  })
+
+  it('keeps the old way in a harness session', () => {
+    const r = run({ agentName: 'some-agent' })
+    expect(r.stdout).toBe('')
+    expect(r.stderr).toContain(OLD_WAY)
+    expect(r.status).toBe(2)
+  })
+
+  it('keeps the old way when the plugin is not there', () => {
+    const r = run({ mode: null })
+    expect(r.stderr).toContain(OLD_WAY)
+    expect(r.status).toBe(2)
+  })
+
+  it('keeps the old way when the plugin file is not executable', () => {
+    const r = run({ mode: 0o644 })
+    expect(r.stderr).toContain(OLD_WAY)
+    expect(r.status).toBe(2)
   })
 })

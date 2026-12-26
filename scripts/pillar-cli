@@ -26,6 +26,22 @@ if [ "$TOOL" = "pillar-cli" ]; then
   exit 2
 fi
 
+# ── 0. Outside the harness, run the tools of the installed 3-pillars plugin (issue #191).
+#
+# WHY: the copy in this tree lags behind the plugin's (its `edit` left `updated:` stale and
+# its `move` accepted a hop over columns). The plugin rewrites the path below at every
+# session start, so it survives plugin updates. A harness session (AIM_AGENT_NAME set, the
+# variable the plugin itself reads for that question) keeps this tree's governance checks,
+# and a machine without the plugin keeps the old way.
+#
+# NO FALLBACK after the exec, on purpose: the file at that path is a shim that exits 2 with a
+# message once the plugin was removed. Running this tree's copy instead would switch tools
+# without the caller knowing.
+PLUGIN_BIN="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/data/3-pillars-tasks-management-emasoft-plugins/bin/$TOOL"
+if [ -z "${AIM_AGENT_NAME:-}" ] && [ -f "$PLUGIN_BIN" ] && [ -x "$PLUGIN_BIN" ]; then
+  exec "$PLUGIN_BIN" "$@"
+fi
+
 # ── 1. Find the ai-maestro install that owns the implementation.
 #
 # NEVER hardcode ~/ai-maestro: when ai-maestro ships as a package there is no such

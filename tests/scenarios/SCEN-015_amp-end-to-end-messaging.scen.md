@@ -53,7 +53,7 @@ prerequisites:
   - Claude CLI installed (`which claude` succeeds)
   - No pre-existing agents named "scen015-alice" or "scen015-bob"
   - P002 (CreateAgent G12 AMP identity auto-init) is deployed on the running server
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 75a1322c-42d4-451a-9be3-c4e5567bcbe7]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -109,7 +109,7 @@ author: AI Maestro Team
 ## Phase 1: Create Two AUTONOMOUS Agents via Wizard
 
 #### S007: Login with governance password
-- **Action:** Navigate to http://localhost:23000, fill governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to http://localhost:23000, fill governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 75a1322c-42d4-451a-9be3-c4e5567bcbe7]`, click Sign In
 - **Goal:** Authenticated MAESTRO session
 - **Creates:** Session cookie
 - **Modifies:** browser cookies

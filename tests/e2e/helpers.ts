@@ -8,7 +8,7 @@
 import { type Page, expect } from '@playwright/test'
 
 export const BASE_URL = 'http://localhost:23000'
-export const GOVERNANCE_PASSWORD = 'mYkri1-xoxrap-gogtan'
+export const GOVERNANCE_PASSWORD = '[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 75c431bc-6c46-4a41-a3eb-0b11637ec595]'
 
 // Known test agents — must exist in the running instance
 export const AGENT_ALEXANDRE = 'alexandre'
@@ -45,7 +45,7 @@ export async function apiDeleteTeam(teamId: string): Promise<void> {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
-      'x-governance-password': GOVERNANCE_PASSWORD,
+      'x-governance-password': [REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 04d6d604-c643-4004-8a27-15b1418eaeb7],
     },
   })
 }

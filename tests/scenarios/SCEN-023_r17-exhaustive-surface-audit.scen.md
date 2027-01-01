@@ -45,7 +45,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered
   - No pre-existing agent named "scen023-r17-audit-01"
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 8e41cda4-c7d3-4363-ac93-88b21b0ccfd1]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -85,7 +85,7 @@ author: AI Maestro Team
 - **Verify:** `/api/sessions` returns 200. Screenshot: SCEN-023/S003-server.jpg
 
 #### S004: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, enter `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 8e41cda4-c7d3-4363-ac93-88b21b0ccfd1]`, click Sign In
 - **Goal:** Authenticated session
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -214,7 +214,7 @@ author: AI Maestro Team
 - **Verify:** File content shows `false`. Screenshot: SCEN-023/S017-manually-disabled.jpg
 
 #### S018: Hibernate the agent via UI
-- **Action:** Select scen023-r17-audit-01 in the sidebar, click Hibernate (enter sudo password `mYkri1-xoxrap-gogtan` in the modal when prompted)
+- **Action:** Select scen023-r17-audit-01 in the sidebar, click Hibernate (enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 8e41cda4-c7d3-4363-ac93-88b21b0ccfd1]` in the modal when prompted)
 - **Goal:** Agent hibernated
 - **Creates:** nothing
 - **Modifies:** Agent session status → offline, tmux session killed
@@ -239,7 +239,7 @@ author: AI Maestro Team
 - **Verify:** File content has no ai-maestro-plugin key. Screenshot: SCEN-023/S020-entry-removed.jpg
 
 #### S021: Hibernate + wake to trigger repair
-- **Action:** Hibernate then Wake the agent via UI (sudo password `mYkri1-xoxrap-gogtan` when prompted)
+- **Action:** Hibernate then Wake the agent via UI (sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 8e41cda4-c7d3-4363-ac93-88b21b0ccfd1]` when prompted)
 - **Goal:** Wake-gate R17 detects missing plugin and reinstalls
 - **Creates:** settings.local.json plugin entry (reinstalled)
 - **Modifies:** Agent session status, settings.local.json (plugin reinstalled)
@@ -250,7 +250,7 @@ author: AI Maestro Team
 ## Phase CLEANUP: Restore Original State
 
 #### S022: Delete the test agent via UI
-- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Enter sudo password `mYkri1-xoxrap-gogtan`. Check "Also delete agent folder". Type `scen023-r17-audit-01`. Click "Delete Forever".
+- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 8e41cda4-c7d3-4363-ac93-88b21b0ccfd1]`. Check "Also delete agent folder". Type `scen023-r17-audit-01`. Click "Delete Forever".
 - **Goal:** Agent removed from registry, folder deleted, tmux session killed
 - **Removes:** Agent from registry, `~/agents/scen023-r17-audit-01/`, tmux session
 - **Verify:** Agent no longer in sidebar. Folder does not exist. Screenshot: SCEN-023/S022-deleted.jpg

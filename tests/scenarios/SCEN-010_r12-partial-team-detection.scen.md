@@ -51,7 +51,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No MANAGER currently assigned
   - R12 composition-check API implemented (GET /api/teams/{id}/composition-check)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ba2dfd5f-7f20-437e-8e25-7fdd26d54ce6]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -93,7 +93,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ba2dfd5f-7f20-437e-8e25-7fdd26d54ce6]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -118,7 +118,7 @@ author: AI Maestro Team
 - **Verify:** Agent in sidebar. Screenshot: SCEN-010/S007-mgr-created.png
 
 #### S008: Assign MANAGER title
-- **Action:** AUTONOMOUS badge -> MANAGER -> password `mYkri1-xoxrap-gogtan`
+- **Action:** AUTONOMOUS badge -> MANAGER -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ba2dfd5f-7f20-437e-8e25-7fdd26d54ce6]`
 - **Goal:** MANAGER assigned
 - **Creates:** Plugin entry
 - **Modifies:** Governance (hasManager: true)
@@ -280,13 +280,13 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S025: Delete test team with all agents
-- **Action:** Teams -> Delete team -> password `mYkri1-xoxrap-gogtan` -> Delete Agents Too
+- **Action:** Teams -> Delete team -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ba2dfd5f-7f20-437e-8e25-7fdd26d54ce6]` -> Delete Agents Too
 - **Goal:** Team and all agents deleted via DeleteTeam 8-gate pipeline
 - **Removes:** Team, COS, all test agents
 - **Verify:** Team gone. Screenshot: SCEN-010/S025-team-deleted.png
 
 #### S026: Remove MANAGER title
-- **Action:** MANAGER badge -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** MANAGER badge -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ba2dfd5f-7f20-437e-8e25-7fdd26d54ce6]`
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-010/S026-mgr-removed.png
 

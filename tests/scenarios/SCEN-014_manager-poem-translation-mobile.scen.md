@@ -56,7 +56,7 @@ prerequisites:
   - No MANAGER currently assigned
   - Claude Code CLI available
   - Sufficient API credits for 3 agents (~10 min total)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 358eb34d-686d-4774-a27e-a5683dec857c]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -112,7 +112,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication (Mobile)
 
 #### S007: Log in with governance password
-- **Action:** Tap password field, type `mYkri1-xoxrap-gogtan`, tap Login button
+- **Action:** Tap password field, type `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 358eb34d-686d-4774-a27e-a5683dec857c]`, tap Login button
 - **Goal:** MobileDashboard loads with touch-friendly agent list
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -144,7 +144,7 @@ author: AI Maestro Team
 - **Verify:** Agent in mobile list. Screenshot: SCEN-014/S010-manager-created.png
 
 #### S011: Assign MANAGER title
-- **Action:** Tap agent → tap AUTONOMOUS badge → select MANAGER → enter password `mYkri1-xoxrap-gogtan` → Confirm
+- **Action:** Tap agent → tap AUTONOMOUS badge → select MANAGER → enter password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 358eb34d-686d-4774-a27e-a5683dec857c]` → Confirm
 - **Goal:** MANAGER title active with role-plugin
 - **Creates:** Plugin entry
 - **Modifies:** Governance, title
@@ -339,7 +339,7 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S030: Remove MANAGER title
-- **Action:** Tap `scen14-manager` → MANAGER badge → AUTONOMOUS → password `mYkri1-xoxrap-gogtan`
+- **Action:** Tap `scen14-manager` → MANAGER badge → AUTONOMOUS → password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 358eb34d-686d-4774-a27e-a5683dec857c]`
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-014/S030-no-manager.png
 

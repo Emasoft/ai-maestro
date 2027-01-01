@@ -43,7 +43,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered
   - No pre-existing agent named "scen012-r17-test"
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 28f94cdc-b981-47f5-8960-83a75abea375]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -81,7 +81,7 @@ author: AI Maestro Team
 - **Verify:** `tmux list-sessions | grep scen012` returns nothing
 
 #### S005: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, enter governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 28f94cdc-b981-47f5-8960-83a75abea375]`, click Sign In
 - **Goal:** Authenticated session established
 - **Creates:** Session cookie
 - **Modifies:** nothing

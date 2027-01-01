@@ -1,8 +1,0 @@
-// TEMPORARY PROBE (TRDD-R268J32X) — seeds a violation to prove the third ledger fires.
-import { NextRequest, NextResponse } from 'next/server'
-import { enforceAuth } from '@/lib/route-auth'
-export async function POST(request: NextRequest) {
-  const authErr = enforceAuth(request)
-  if (authErr) return authErr
-  return NextResponse.json({ ok: true })
-}

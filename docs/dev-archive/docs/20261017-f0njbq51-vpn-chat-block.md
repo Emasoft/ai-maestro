@@ -1,1 +1,0 @@
-TRDD-F0NJBQ51: POST/DELETE vpn-chat/block now enforceSystemOwner; ledger entry removed; new test vpn-chat-block-route-auth.test.ts (5 cases). Neuter DELETE->enforceAuth: case a red. Neuter POST->enforceAuth: case b red. Both undone, git diff app/ shows only intended change.

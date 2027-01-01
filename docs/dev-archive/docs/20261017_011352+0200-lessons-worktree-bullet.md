@@ -1,1 +1,0 @@
-FAILED: lessons-verification.md is 98237 bytes; cap is 98304 (headroom 67). The bullet is ~480 bytes, so the file would reach ~98720 and break tests/governance/lessons-file-budget.test.ts. Not edited; no other entries relocated per instructions.

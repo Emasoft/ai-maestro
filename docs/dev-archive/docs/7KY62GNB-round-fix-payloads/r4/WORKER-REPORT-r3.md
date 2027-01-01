@@ -1,7 +1,0 @@
-# r3 card writes report
-- Step 1: E = SQG3WBX8 (design/tasks/TRDD-20261023_170755+0200-SQG3WBX8-stop-inferring-local-scope-from-an-in-tree-claude-local-path.md), derived/eht/npt/eht/blocked-by/unblock-when/probe/holds-if set, moved to blocked. Appended to parent 7KY62GNB eht: line 22 (SQG3WBX8 last).
-- Step 2: C4 YBJCY913 done: implementation-commits, (1 today) replaced (line 36), box replaced by [x] Half 1, [~] Half 2 appended, Problem sentence appended, log line appended (without a leading dash: append writes the text as given), gate greps 0 and 0, moved to complete. Archived path: design/archived/TRDD-20261023_133202+0200-YBJCY913-classify-the-real-user-root-as-user-retire-the-path-segment-.md. No refusal.
-- Step 3: D2 7N3XAFKS: blocked-by, unblock-when (decision: predicate accepted), probe, holds-if, Scope paragraph appended, updated set from date.
-- Step 4: plan spec-version 0.2.5, updated stamp, C4 row, D1-D4 line (4 lines changed; git diff checked).
-- Step 5: home-path hits: only the parent has 4 (pre-existing, not on lines written by me; parent line 22 clean). validate rc=1 (output in r3-payloads/validate.txt): the 5 baseline MANDATE-FORGED (0F5OXA7Y, 2JGN9GC8, 41M8XTVK, JLA4OG1M, KU4SI6MQ) plus 2 NEW errors on untouched card D9VQWLCS (BLOCKER-RELEASED, GRAPH-DANGLING-BLOCKER: blocked-by YBJCY913 which is now complete). D9VQWLCS needs its blocked-by cleared / column moved by the orchestrator.
-- Note: trddgrep edit --at-line counts file lines including frontmatter; a prior set shifts them.

@@ -1,5 +1,0 @@
-// TEMPORARY PROBE (TRDD-FRRJ80YQ) — seeds a violation to prove the guard fires.
-import { wakeAgent } from '@/services/agents-core-service'
-export async function probe() {
-  return wakeAgent('some-id', { sessionIndex: 0, startProgram: true })
-}

@@ -28,8 +28,8 @@ The local checkout was deleted on 2027-01-01 when the project moved to the cloud
 ## Where things are
 
 - `governance-rules` on the fork holds all tracked work.
-- Old local branches, stashes, working notes, reports, chat history, images and local memory notes are in the private repository `Emasoft/ai-maestro-archive`. Its README says how to restore each part.
-- `docs/dev-archive` in this repository is a selection of the same notes, not the full set.
+- Local task cards, local memory notes and security audit reports belong in the private repository `Emasoft/ai-maestro-archive`. Two old branches with unmerged work are on the fork: w4mtw35a-identity-seal (TRDD-W4MTW35A) and f1sl03ck-portfolio-flip (TRDD-F1SL03CK). Other old branches, stashes and logs were discarded as outdated.
+- The notes and reports that open cards, specs or code refer to are tracked in their own `*_dev` folders.
 
 ## Open work
 

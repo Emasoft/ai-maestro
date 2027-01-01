@@ -1,6 +1,0 @@
-import { gatherJanitorSessions } from '../lib/fleet-session-scan'
-;(async () => {
-  const all = await gatherJanitorSessions({})
-  console.log(`unfiltered sessions=${all.length}`)
-  for (const s of all.filter((x) => x.projectRoot.includes('/agents/'))) console.log(`${s.class} pid=${s.pid} tty=${s.tty} tmux=${s.tmuxPane} root=${s.projectRoot}`)
-})()

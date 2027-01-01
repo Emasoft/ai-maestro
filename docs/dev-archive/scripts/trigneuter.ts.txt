@@ -1,7 +1,0 @@
-import Database from 'better-sqlite3'
-import { deriveStructuralDigest } from '../lib/pillar/index-schema-digest'
-const Q = 'SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name'
-const NEUTER = "SELECT type, name, tbl_name, sql FROM (SELECT * FROM main.sqlite_master UNION ALL SELECT * FROM temp.sqlite_master WHERE type='trigger') ORDER BY type, name"
-function mk(trig: boolean, neuter: boolean) { const db = new Database(':memory:'); db.exec('CREATE TABLE T (id INTEGER PRIMARY KEY, x TEXT)'); if (trig) db.exec('CREATE TEMP TRIGGER trt AFTER INSERT ON main.T BEGIN SELECT 1; END'); if (neuter) { const p = db.prepare.bind(db); (db as any).prepare = (s: string) => p(s === Q ? NEUTER : s) } const d = deriveStructuralDigest(db); db.close(); return d }
-console.log('real   plain', mk(false,false), 'trig', mk(true,false))
-console.log('neuter plain', mk(false,true), 'trig', mk(true,true))

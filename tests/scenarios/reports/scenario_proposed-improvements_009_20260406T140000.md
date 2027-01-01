@@ -93,7 +93,7 @@
 
 ### WF-003: Governance password not used during team creation
 
-- **Observed:** The governance password `mYkri1-xoxrap-gogtan` was provided in the task but never used. Auto-COS creation didn't require it. Team creation didn't require it (Phase 1 bypass).
+- **Observed:** The governance password `[REDACTED-PASSWORD]` was provided in the task but never used. Auto-COS creation didn't require it. Team creation didn't require it (Phase 1 bypass).
 - **Root cause:** The password is only required for title changes via the UI (ChangeTitle pipeline) and GovernanceRequests. The API-level team creation doesn't require it in Phase 1.
 - **Impact:** The MANAGER persona says "use password when prompted" but the API never prompts for it during team creation. This creates confusion.
 - **Proposed fix:**

@@ -4,7 +4,7 @@ title: User rulings on deferred Claude Code alignment items from TRDD-2PFVKO7P
 column: todo
 status: tasked
 created: 2026-10-03T01:07:21+0200
-updated: 2026-10-03T01:07:56+0200
+updated: 2027-01-01T21:18:06+0100
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -30,8 +30,8 @@ eht: []
 NEXT ACTION: the user rules on each item; each adopted item then gets its own card.
 
 ## Acceptance
-- [ ] A1 file issues on ai-maestro-janitor, ai-maestro-assistant-manager-agent and ai-maestro-integrator-agent for unquoted ${CLAUDE_PLUGIN_ROOT} hook commands (check repo HEAD first)
-- [ ] A7 update Claude Code to >=2.1.286 and capture a real Bash permission prompt for services/agents-chat-service.ts detectTuiMenu
+- [x] A1 file issues on ai-maestro-janitor, ai-maestro-assistant-manager-agent and ai-maestro-integrator-agent for unquoted ${CLAUDE_PLUGIN_ROOT} hook commands (check repo HEAD first)
+- [x] A7 update Claude Code to >=2.1.286 and capture a real Bash permission prompt for services/agents-chat-service.ts detectTuiMenu
 - [ ] D3 (v2.1.277-69 TaskOutput removed): repo has no references; the user's global rules turn-protocol-and-review.md and delegation-and-orchestration.md mention TaskOutput, outside this repo
 - [ ] D4 (v2.1.285-3 plugin configure, with 285-51 and mcp 285-4 --config for .mcpb): needs a plugin-options UI/API and a secret-handling choice (values via stdin, never argv); no known role-plugin ships a .mcpb
 - [ ] D5 (v2.1.287-1, 287-2 Claude Mods): a mod could change REPL frame text and confuse idle detection and /reload-plugins injection (agent-commands.ts:51); opt-in so inert by default; needs one live run with a mod enabled

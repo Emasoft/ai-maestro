@@ -4,7 +4,7 @@ title: Align ai-maestro to Claude Code 2.1.259 through 2.1.287
 column: testing
 status: tasked
 created: 2026-10-02T19:48:18+0200
-updated: 2026-10-09T04:27:21+0200
+updated: 2027-01-01T21:17:56+0100
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -17,7 +17,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@ai-maestro
 approval-datetime: 2026-10-02T19:48:18+0200
-implementation-commits: [95afabd91, 2af2c728b, c8dea5bae, 8ed347b39]
+implementation-commits: [95afabd91, 2af2c728b, c8dea5bae, 8ed347b39, 05af74b14]
 eht: [4UCBYEZ4, LJL6YUZ4]
 blocked-by: 
 pre-block-column: testing
@@ -61,3 +61,4 @@ Not adopted: A5 (plugin update --json, low value); R1 refuted (plugin validate -
 Coverage (worker-reported): 2,627 changelog bullets (2.1.222-2.1.287). 650 have an individual verdict, 448 a grouped verdict, 125 were shortlisted but never judged, 6 are inferred, 1,398 were dropped by quicksilver filters (mostly bugfix-only). Details in docs_dev/cc-align-coverage.md.
 Method correction: 7 of the 10 scanners used one compound quicksilver question at threshold 0.4 and kept 82-100% of their bucket, so most narrowing was the agents' own judgment. The Method section above overstates the role of the filters.
 Card title is stale: the scope was widened to 2.1.222-2.1.287; the user has not yet confirmed the widening.
+2027-01-01: A7 is fixed in 05af74b14. The menu was captured from a real 2.1.358 session; it now sits below the last separator, so the old check missed it. Not built or deployed. A1 was filed after checking each repo HEAD: ai-maestro-janitor#473, ai-maestro-assistant-manager-agent#42, ai-maestro-integrator-agent#29.

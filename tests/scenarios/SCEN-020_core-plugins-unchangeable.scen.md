@@ -45,7 +45,7 @@ prerequisites:
   - `ai-maestro-autonomous-agent` role-plugin available in local marketplace
   - MAINTAINER role-plugin available as an optional title for step S012
     (per R19, MAINTAINER must be picker-visible)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -70,7 +70,7 @@ commit: TBD
 - **Verify:** Health OK, backups exist.
 
 ### S002: Login
-- **Action:** Navigate to `/`, enter password `mYkri1-xoxrap-gogtan`,
+- **Action:** Navigate to `/`, enter password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]`,
   click Login.
 - **Goal:** Session established.
 - **Creates:** session cookie
@@ -187,7 +187,7 @@ commit: TBD
   Pick `MAINTAINER` (standalone title — no team required, per R19).
   When the sudo password modal appears (Rule 12 — PATCH
   /api/agents/[id]/title is classified strict), enter governance
-  password `mYkri1-xoxrap-gogtan` and click Confirm.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]` and click Confirm.
 - **Goal:** ChangeTitle Gate 15 uninstalls the AUTONOMOUS role-plugin
   and installs the MAINTAINER role-plugin (title swap pipeline).
 - **Creates:** nothing
@@ -201,7 +201,7 @@ commit: TBD
 
 ### S013: Revert title back to AUTONOMOUS (for cleanup symmetry)
 - **Action:** Click the MAINTAINER badge → pick AUTONOMOUS → enter sudo
-  password `mYkri1-xoxrap-gogtan` → Confirm.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]` → Confirm.
 - **Goal:** Gate 15 re-installs the autonomous role-plugin.
 - **Creates:** nothing
 - **Modifies:** registry (governanceTitle=autonomous),
@@ -220,7 +220,7 @@ commit: TBD
   "Also delete agent folder". Type agent name `scen020-autonomous-test`.
   Click Delete Forever. When the sudo password modal appears (DELETE
   /api/agents/[id] is strict), enter governance password
-  `mYkri1-xoxrap-gogtan` and click Confirm.
+  `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]` and click Confirm.
 - **Goal:** Agent removed.
 - **Removes:** Registry entry,
   `~/agents/scen020-autonomous-test/`, tmux session
@@ -230,7 +230,7 @@ commit: TBD
 ### S015: Purge cemetery entry
 - **Action:** Settings → Cemetery tab → find the
   `scen020-autonomous-test` row → click Purge → enter sudo password
-  `mYkri1-xoxrap-gogtan` when prompted.
+  `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: c720204d-19df-4465-b540-35228ba2af32]` when prompted.
 - **Removes:** Cemetery record
 - **Verify:** Cemetery list no longer shows the entry.
 

@@ -100,7 +100,7 @@ lines, zero behavior change to the happy path, returns a user-visible
 
 **Verification:**
 Navigate to `/teams`, hover a team card, click trash icon, click
-Delete (first phase), enter `mYkri1-xoxrap-gogtan`, click Delete Team.
+Delete (first phase), enter `[REDACTED-PASSWORD]`, click Delete Team.
 Team should be removed in ~10s.
 
 **Priority rationale:**
@@ -351,7 +351,7 @@ Option A (update scenario to match current UI):
 #### S040: Delete scen-test-wizard-team via DeleteTeam pipeline (/teams page)
 - **Action:** Navigate to /teams. Hover the scen-test-wizard-team card,
   click trash icon. First dialog: click Delete. Second dialog: enter
-  governance password `mYkri1-xoxrap-gogtan`, click "Delete Team".
+  governance password `[REDACTED-PASSWORD]`, click "Delete Team".
 - **Goal:** Test team removed. Auto-COS becomes an orphan hibernated
   AUTONOMOUS agent (to be cleaned up in S040b).
 - **Verify:** Team card no longer appears.
@@ -360,7 +360,7 @@ Option A (update scenario to match current UI):
 - **Action:** Switch sidebar to ALL tab. Search for cos-scen-test-wizard-team.
   Click the agent. In Profile → Advanced → Danger Zone → Delete Agent.
   Check "Also delete agent folder". Type the agent name. Delete Forever.
-  Sudo password: `mYkri1-xoxrap-gogtan`.
+  Sudo password: `[REDACTED-PASSWORD]`.
 - **Goal:** Orphan COS removed.
 - **Verify:** Registry entry gone, ~/agents/cos-scen-test-wizard-team/ removed.
 ```

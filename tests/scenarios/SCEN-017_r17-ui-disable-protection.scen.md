@@ -57,7 +57,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered at user scope
   - ai-maestro-plugin installed and enabled at user scope (verify via `GET /api/settings/global-plugins`)
   - No pre-existing agent named "scen017-ui-test"
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -109,7 +109,7 @@ author: AI Maestro Team
 - **Verify:** JSON output includes `"name": "ai-maestro-plugin"` with `"enabled": true`. If absent, prerequisites are broken — STOP and fix before running. Screenshot: SCEN-017/S005-plugin-installed.png
 
 #### S006: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, fill governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, fill governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]`, click Sign In
 - **Goal:** Authenticated maestro session established
 - **Creates:** Session cookie
 - **Modifies:** browser cookies
@@ -211,7 +211,7 @@ author: AI Maestro Team
 - **Verify:** Snapshot records one of two outcomes: (A) toggle is absent (protection working correctly) — in which case steps S018-S020 are skipped and marked N/A; (B) toggle is present and shows "enabled" state — in which case the test continues to S018 to exercise the click path. Screenshot: SCEN-017/S017-toggle-state.png
 
 #### S018: Click the disable toggle on the core plugin row
-- **Action:** Click the toggle control on the ai-maestro-plugin row. If a sudo password modal appears, enter `mYkri1-xoxrap-gogtan` and click Confirm (note: at v3.6.0 `POST /api/settings/global-plugins` is NOT classified strict in security-registry.json, so no modal is expected — if one appears, that is an INFO observation, not a failure).
+- **Action:** Click the toggle control on the ai-maestro-plugin row. If a sudo password modal appears, enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]` and click Confirm (note: at v3.6.0 `POST /api/settings/global-plugins` is NOT classified strict in security-registry.json, so no modal is expected — if one appears, that is an INFO observation, not a failure).
 - **Goal:** The UI sends a disable request to the backend
 - **Creates:** nothing (the backend is expected to reject)
 - **Modifies:** nothing successful — the server-side ChangePlugin Gate 7 must reject with an R17 error
@@ -259,7 +259,7 @@ author: AI Maestro Team
 - **Verify:** Snapshot lists rendered buttons. If Trash2 (Uninstall) and delete-marketplace are visible for the core plugin, that is ISSUE-SURFACE-3 (UX: destructive controls visible for protected plugin). Screenshot: SCEN-017/S023-mkt-buttons.png
 
 #### S024: Click the per-plugin Uninstall (Trash2) on ai-maestro-plugin
-- **Action:** Click the Trash2 button on the ai-maestro-plugin row. A confirmation modal appears with label `Uninstall "ai-maestro-plugin"?`. Click the red "Uninstall" button in that modal. When the sudo password modal appears (DELETE /api/agents/role-plugins/install is strict), enter `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Click the Trash2 button on the ai-maestro-plugin row. A confirmation modal appears with label `Uninstall "ai-maestro-plugin"?`. Click the red "Uninstall" button in that modal. When the sudo password modal appears (DELETE /api/agents/role-plugins/install is strict), enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]` and click Confirm.
 - **Goal:** The backend receives the DELETE request, ChangePlugin Gate 7 rejects it (R17 + user-scope check), the UI shows a visible error
 - **Creates:** nothing
 - **Modifies:** nothing successful — the plugin must remain installed
@@ -280,7 +280,7 @@ author: AI Maestro Team
 - **Verify:** File content shows `"ai-maestro-plugin@ai-maestro-plugins": true`. Screenshot: SCEN-017/S026-settings-verify.png
 
 #### S027: Attempt to delete the ai-maestro-plugins marketplace
-- **Action:** Click the delete-marketplace (Trash) button on the ai-maestro-plugins marketplace card header. A confirmation modal appears with label `Delete marketplace "ai-maestro-plugins"? This will uninstall all its plugins and remove the marketplace.` Click the red "Delete" button. When the sudo password modal appears (DELETE /api/settings/marketplaces is strict), enter `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Click the delete-marketplace (Trash) button on the ai-maestro-plugins marketplace card header. A confirmation modal appears with label `Delete marketplace "ai-maestro-plugins"? This will uninstall all its plugins and remove the marketplace.` Click the red "Delete" button. When the sudo password modal appears (DELETE /api/settings/marketplaces is strict), enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]` and click Confirm.
 - **Goal:** The backend rejects the cascade delete because it would remove the core plugin. The UI shows a visible error.
 - **Creates:** nothing
 - **Modifies:** nothing successful — the marketplace and plugin must both remain
@@ -307,13 +307,13 @@ author: AI Maestro Team
 > Cleanup MUST follow the MANDATORY UI-first order (see SCENARIOS_TESTS_RULES.md "Cleanup Order Is Non-Negotiable"): delete agent via UI → purge cemetery → STATE-WIPE restore of settings files.
 
 #### S030: Delete the test agent via UI
-- **Action:** With scen017-ui-test selected, open the profile panel → Advanced tab → Danger Zone → click "Delete Agent". In the dialog, check the "Also delete agent folder" checkbox, type `scen017-ui-test` into the confirmation field, click "Delete Forever". When the sudo password modal appears (DELETE /api/agents/[id] is strict), enter `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** With scen017-ui-test selected, open the profile panel → Advanced tab → Danger Zone → click "Delete Agent". In the dialog, check the "Also delete agent folder" checkbox, type `scen017-ui-test` into the confirmation field, click "Delete Forever". When the sudo password modal appears (DELETE /api/agents/[id] is strict), enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]` and click Confirm.
 - **Goal:** Agent removed from registry, tmux session killed, `~/agents/scen017-ui-test/` folder deleted
 - **Removes:** Agent registry entry, ~/agents/scen017-ui-test/ directory, tmux session
 - **Verify:** Agent no longer in sidebar; API `GET /api/agents` does not list scen017-ui-test; folder `~/agents/scen017-ui-test/` does not exist. Screenshot: SCEN-017/S030-agent-deleted.png
 
 #### S031: Purge cemetery entry
-- **Action:** Navigate to Settings → Cemetery tab, find the `scen017-ui-test` row, click Purge. When the sudo password modal appears (DELETE /api/agents/cemetery/[id] is strict), enter `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Navigate to Settings → Cemetery tab, find the `scen017-ui-test` row, click Purge. When the sudo password modal appears (DELETE /api/agents/cemetery/[id] is strict), enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 305ef26d-c5d4-4ad8-84f8-b855678f56d3]` and click Confirm.
 - **Goal:** Cemetery archive entry removed
 - **Removes:** Cemetery entry for scen017-ui-test
 - **Verify:** scen017-ui-test no longer listed in Cemetery tab. Screenshot: SCEN-017/S031-cemetery-purged.png

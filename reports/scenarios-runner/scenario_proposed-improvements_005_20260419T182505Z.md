@@ -213,7 +213,7 @@ Also disable the submit button with tooltip "No MANAGER — cannot create team".
 **Problem**: S057 instructs "Enter governance password and choose 'Keep Agents'" — no such button in the current UI. Single Delete Team button handles this path.
 
 **Fix**: Rewrite S057 Action to:
-> Action: Enter governance password `mYkri1-xoxrap-gogtan`, click Delete Team. Team is deleted via DeleteTeam 8-gate pipeline; all agents revert to AUTONOMOUS (Keep Agents semantics).
+> Action: Enter governance password `[REDACTED-PASSWORD]`, click Delete Team. Team is deleted via DeleteTeam 8-gate pipeline; all agents revert to AUTONOMOUS (Keep Agents semantics).
 
 **Files:** `tests/scenarios/SCEN-005_manager-gate-team-lifecycle.scen.md`
 **Risk:** NONE (doc)

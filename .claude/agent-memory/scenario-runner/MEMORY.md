@@ -823,7 +823,7 @@ const delForever = buttons.find(b => b.textContent === 'Delete Forever' && !b.di
 delForever.click();
 // Then sudo modal:
 const pwInput = sudoDialog.querySelector('input[type="password"]');
-setter.call(pwInput, 'mYkri1-xoxrap-gogtan');
+setter.call(pwInput, '[REDACTED-PASSWORD]');
 pwInput.dispatchEvent(new Event('input', {bubbles: true}));
 const sudoConfirm = sudoButtons.find(b => b.textContent === 'Confirm');
 sudoConfirm.click();

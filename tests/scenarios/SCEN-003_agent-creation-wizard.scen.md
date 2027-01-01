@@ -55,7 +55,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered (Emasoft/ai-maestro-plugins)
   - Role-plugin defaults synced (ai-maestro-integrator-agent, ai-maestro-programmer-agent available)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -104,7 +104,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]`, click "Login" button
 - **Goal:** Dashboard loads with sidebar and agent list
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -129,7 +129,7 @@ author: AI Maestro Team
 - **Verify:** Browser URL ends in `/teams`. Snapshot shows Create Team button. Screenshot: SCEN-003/S007-teams-page.png
 
 #### S008: Create test team via full wizard (with auto-COS)
-- **Action:** Click "Create Team". Fill Team Info step (name `scen-test-wizard-team`, description `Scenario 003 wizard test team`, governance password `mYkri1-xoxrap-gogtan`). Skip GitHub Repos + GitHub Project steps (Next → Next). On Team Roles step leave COS as "Auto-create" and Orchestrator as "None". Click Next → Create Team on the Confirm step. (Proposal 16 fix 2026-04-20 — replaced contradictory "Do NOT select any agents" wording with the actual /teams wizard flow.)
+- **Action:** Click "Create Team". Fill Team Info step (name `scen-test-wizard-team`, description `Scenario 003 wizard test team`, governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]`). Skip GitHub Repos + GitHub Project steps (Next → Next). On Team Roles step leave COS as "Auto-create" and Orchestrator as "None". Click Next → Create Team on the Confirm step. (Proposal 16 fix 2026-04-20 — replaced contradictory "Do NOT select any agents" wording with the actual /teams wizard flow.)
 - **Goal:** Team created with auto-generated COS agent. No contradiction with the UI reality.
 - **Creates:** Team `scen-test-wizard-team` + auto-COS agent (typically `cos-scen-test-wizard-team`).
 - **Modifies:** Teams registry, agents registry (auto-COS entry).
@@ -369,28 +369,28 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S038: Delete scen-test-integrator-rex
-- **Action:** Click on `scen-test-integrator-rex` in sidebar, click delete button in profile panel -> Danger Zone -> Delete Agent -> confirm. When the sudo password modal appears (`DELETE /api/agents/[id]` is a strict route per Rule 12), enter governance password `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Click on `scen-test-integrator-rex` in sidebar, click delete button in profile panel -> Danger Zone -> Delete Agent -> confirm. When the sudo password modal appears (`DELETE /api/agents/[id]` is a strict route per Rule 12), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]` and click Confirm.
 - **Goal:** Agent fully removed from registry and team
 - **Creates:** Cemetery archive entry
 - **Modifies:** Agent registry (entry removed), team agentIds (agent removed)
 - **Verify:** Agent no longer appears in sidebar. Screenshot: SCEN-003/S038-integrator-deleted.png
 
 #### S039: Delete scen-test-member-zeta
-- **Action:** Click on `scen-test-member-zeta` in sidebar, click delete button in profile panel, confirm deletion. When the sudo password modal appears (strict route `DELETE /api/agents/[id]` per Rule 12), enter governance password `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Click on `scen-test-member-zeta` in sidebar, click delete button in profile panel, confirm deletion. When the sudo password modal appears (strict route `DELETE /api/agents/[id]` per Rule 12), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]` and click Confirm.
 - **Goal:** Agent fully removed from registry and team
 - **Creates:** Cemetery archive entry
 - **Modifies:** Agent registry (entry removed), team agentIds (agent removed)
 - **Verify:** Agent no longer appears in sidebar. Screenshot: SCEN-003/S039-member-deleted.png
 
 #### S040: Delete scen-test-wizard-team via DeleteTeam pipeline
-- **Action:** Switch to "Teams" tab, find `scen-test-wizard-team` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `mYkri1-xoxrap-gogtan`, click "Delete Agents Too".
+- **Action:** Switch to "Teams" tab, find `scen-test-wizard-team` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]`, click "Delete Agents Too".
 - **Goal:** Test team fully removed via DeleteTeam 8-gate pipeline. Auto-COS agent deleted. Pending transfers cancelled. Team task files deleted.
 - **Creates:** nothing
 - **Modifies:** Teams registry (entry removed), auto-COS agent deleted
 - **Verify:** Team card no longer appears in sidebar. Screenshot: SCEN-003/S040-team-deleted.png
 
 #### S041: Verify cemetery entries and purge
-- **Action:** Navigate to Settings -> Cemetery tab. Verify deleted test agents appear. Click "Purge" for each test entry. When the sudo password modal appears each time (`DELETE /api/agents/cemetery` is a strict route per Rule 12, and sudo tokens are one-shot), enter governance password `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Navigate to Settings -> Cemetery tab. Verify deleted test agents appear. Click "Purge" for each test entry. When the sudo password modal appears each time (`DELETE /api/agents/cemetery` is a strict route per Rule 12, and sudo tokens are one-shot), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 10847fe3-c8ad-467c-8cde-9ee34aa3d508]` and click Confirm.
 - **Goal:** Cemetery entries verified then purged (no test artifacts remain)
 - **Removes:** Cemetery archives for test agents
 - **Verify:** No scen-test entries remain in cemetery. Screenshot: SCEN-003/S041-cemetery-purged.png

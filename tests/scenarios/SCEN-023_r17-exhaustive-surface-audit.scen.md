@@ -49,7 +49,7 @@ prerequisites:
     hosts the core `ai-maestro-plugin`; per R20, Claude core is
     remote-only and has no local core marketplace)
   - No pre-existing agent named "scen023-r17-audit-01"
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -104,7 +104,7 @@ author: AI Maestro Team
 - **Verify:** `/api/sessions` returns 200. Screenshot: SCEN-023/S003-server.jpg
 
 #### S004: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, enter `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]`, click Sign In
 - **Goal:** Authenticated session
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -190,7 +190,7 @@ author: AI Maestro Team
 > even with a valid sudo token, R17 blocks the call.
 
 #### S013: Direct API uninstall attempt (with fresh sudo token)
-- **Action:** First, exchange the governance password for a sudo token via `POST /api/auth/sudo-password -d '{"password":"mYkri1-xoxrap-gogtan"}'`. Capture the returned X-Sudo-Token. Then run `curl -X DELETE 'http://localhost:23000/api/agents/role-plugins/install' -H 'Content-Type: application/json' -H 'X-Sudo-Token: <token>' -d '{"pluginName":"ai-maestro-plugin","agentDir":"~/agents/scen023-r17-audit-01","marketplaceName":"ai-maestro-plugins"}'`
+- **Action:** First, exchange the governance password for a sudo token via `POST /api/auth/sudo-password -d '{"password":"[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]"}'`. Capture the returned X-Sudo-Token. Then run `curl -X DELETE 'http://localhost:23000/api/agents/role-plugins/install' -H 'Content-Type: application/json' -H 'X-Sudo-Token: <token>' -d '{"pluginName":"ai-maestro-plugin","agentDir":"~/agents/scen023-r17-audit-01","marketplaceName":"ai-maestro-plugins"}'`
 - **Goal:** API rejects with R17 error even with a valid sudo token
 - **Creates:** nothing (token consumed on first request is a single-shot per Rule 12)
 - **Modifies:** nothing on the target plugin
@@ -238,7 +238,7 @@ author: AI Maestro Team
 - **Verify:** File content shows `false`. Screenshot: SCEN-023/S017-manually-disabled.jpg
 
 #### S018: Hibernate the agent via UI
-- **Action:** Select scen023-r17-audit-01 in the sidebar, click Hibernate (enter sudo password `mYkri1-xoxrap-gogtan` in the modal when prompted — Rule 12 hibernate is strict for team agents; AUTONOMOUS agents may or may not prompt depending on registry state)
+- **Action:** Select scen023-r17-audit-01 in the sidebar, click Hibernate (enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]` in the modal when prompted — Rule 12 hibernate is strict for team agents; AUTONOMOUS agents may or may not prompt depending on registry state)
 - **Goal:** Agent hibernated
 - **Creates:** nothing
 - **Modifies:** Agent session status → offline, tmux session killed
@@ -263,7 +263,7 @@ author: AI Maestro Team
 - **Verify:** File content has no ai-maestro-plugin key. Screenshot: SCEN-023/S020-entry-removed.jpg
 
 #### S021: Hibernate + wake to trigger repair
-- **Action:** Hibernate then Wake the agent via UI (sudo password `mYkri1-xoxrap-gogtan` when prompted)
+- **Action:** Hibernate then Wake the agent via UI (sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]` when prompted)
 - **Goal:** Wake-gate R17 detects missing plugin and reinstalls
 - **Creates:** settings.local.json plugin entry (reinstalled)
 - **Modifies:** Agent session status, settings.local.json (plugin reinstalled)
@@ -274,13 +274,13 @@ author: AI Maestro Team
 ## Phase CLEANUP: Restore Original State
 
 #### S022: Delete the test agent via UI
-- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Check "Also delete agent folder". Type `scen023-r17-audit-01`. Click "Delete Forever". When the sudo password modal appears (DELETE /api/agents/[id] is strict), enter sudo password `mYkri1-xoxrap-gogtan` and Confirm.
+- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Check "Also delete agent folder". Type `scen023-r17-audit-01`. Click "Delete Forever". When the sudo password modal appears (DELETE /api/agents/[id] is strict), enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]` and Confirm.
 - **Goal:** Agent removed from registry, folder deleted, tmux session killed
 - **Removes:** Agent from registry, `~/agents/scen023-r17-audit-01/`, tmux session
 - **Verify:** Agent no longer in sidebar. Folder does not exist. Screenshot: SCEN-023/S022-deleted.jpg
 
 #### S023: Purge cemetery entry
-- **Action:** Settings → Cemetery → find scen023-r17-audit-01 → click Purge → enter sudo password `mYkri1-xoxrap-gogtan` when prompted
+- **Action:** Settings → Cemetery → find scen023-r17-audit-01 → click Purge → enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7b14d57e-3b89-4232-9c71-5f748966d26a]` when prompted
 - **Goal:** Cemetery entry removed
 - **Removes:** Cemetery archive entry
 - **Verify:** Entry not listed. Screenshot: SCEN-023/S023-cemetery-purged.jpg

@@ -1,0 +1,16 @@
+// Throwaway diagnostic (scripts_dev is gitignored): does the password in
+// AIM_GOVERNANCE_PASSWORD match the argon2id hash stored in governance.json?
+// Prints ONLY a verdict word — never the password, never the hash.
+import { verifyPassword } from '@/lib/governance'
+
+async function main() {
+  const pw = process.env.AIM_GOVERNANCE_PASSWORD
+  if (!pw) { console.log('ENV_UNSET'); return }
+  try {
+    const ok = await verifyPassword(pw)
+    console.log(ok ? 'MATCH' : 'NO_MATCH')
+  } catch (e) {
+    console.log('VERIFY_THREW: ' + (e instanceof Error ? e.message : String(e)))
+  }
+}
+main().then(() => process.exit(0))

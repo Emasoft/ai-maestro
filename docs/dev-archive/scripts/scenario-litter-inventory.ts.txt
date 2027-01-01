@@ -1,0 +1,91 @@
+/**
+ * Read-only inventory of scenario-run litter. Classifies every registry agent so the deletion pass
+ * targets test artifacts ONLY and can never touch a user-owned agent.
+ *
+ * Classification (structural, never a hand-kept name list — a name list is a snapshot, the fleet
+ * is not; SCENARIOS_TESTS_RULES.md was corrected on exactly this point 2026-07-14):
+ *   USER-OWNED  -> workdir outside ~/agents/ AND no governanceTitle AND no role-plugin.
+ *                  All of the user's real agents predate the governance fork, so they carry neither.
+ *   TEST        -> everything else that matches a known test-origin prefix, plus the named
+ *                  interrupted-cleanup litter the USER confirmed (rules file, 2026-07-14).
+ * Anything that matches neither is reported UNCLASSIFIED and is NOT deleted — an unknown agent is
+ * the user's until proven otherwise.
+ */
+import { listAgents, getAgent } from '@/lib/agent-registry'
+import { homedir } from 'os'
+import { existsSync } from 'fs'
+
+const AGENTS_ROOT = `${homedir()}/agents/`
+
+/** Test-origin name prefixes produced by scenario/e2e runs. `tarot-reader` / `weather-reporter`
+ *  are the other two SCEN-031 projects (its 3-project fleet was zipsearcher + these two). */
+const TEST_PREFIX =
+  /^(scen|e2e-|dummy-|g5g6-|zipsearcher|aim-e2e|tarot-reader|weather-reporter|my-test-)/i
+
+/** Litter the USER confirmed as test residue from interrupted scenario cleanups (2026-07-14). */
+const CONFIRMED_LITTER = new Set([
+  'alexandre',
+  'luckas-bot',
+  'jhonny-bot',
+  'jack-bot',
+  'genny-bot',
+  'ecos-chief-of-staff-one',
+  'backend-infrastructure-engineer',
+])
+
+export type Cls = 'TEST' | 'USER-OWNED' | 'UNCLASSIFIED'
+
+export function classify(a: {
+  name: string
+  workingDirectory?: string | null
+  governanceTitle?: string | null
+  rolePlugin?: unknown
+}): Cls {
+  const wd = a.workingDirectory || ''
+  // A MISSING workdir is "unknown", NOT "outside ~/agents/". The first cut of this predicate used
+  // `!wd.startsWith(AGENTS_ROOT)`, so every tombstone (workdir null) satisfied it and a dozen
+  // obvious test agents — e2e-*, scen-mtr-cpv, zipsearcher-maintainer — were classified USER-OWNED
+  // and would have been silently spared. Require a real path before claiming user ownership.
+  const outside = wd.length > 0 && !wd.startsWith(AGENTS_ROOT)
+  const noTitle = !a.governanceTitle
+  const noRole = !a.rolePlugin
+  if (outside && noTitle && noRole) return 'USER-OWNED'
+  if (TEST_PREFIX.test(a.name) || CONFIRMED_LITTER.has(a.name)) return 'TEST'
+  return 'UNCLASSIFIED'
+}
+
+async function main() {
+  const all = listAgents(true)
+  const rows = all.map((s) => {
+    const full = getAgent(s.id) as Record<string, unknown> | undefined
+    const a = {
+      id: s.id,
+      name: s.name,
+      workingDirectory: (full?.workingDirectory as string) ?? null,
+      governanceTitle: (full?.governanceTitle as string) ?? null,
+      rolePlugin: full?.rolePlugin ?? null,
+      deletedAt: (full?.deletedAt as string) ?? null,
+    }
+    return { ...a, cls: classify(a) }
+  })
+
+  for (const cls of ['TEST', 'UNCLASSIFIED', 'USER-OWNED'] as const) {
+    const g = rows.filter((r) => r.cls === cls)
+    console.log(`\n===== ${cls} (${g.length}) =====`)
+    for (const r of g.sort((x, y) => x.name.localeCompare(y.name))) {
+      const tomb = r.deletedAt ? ' [tombstone]' : ''
+      const folder = r.workingDirectory && existsSync(r.workingDirectory) ? '' : ' (no folder)'
+      console.log(`  ${r.name}${tomb}${folder} | title=${r.governanceTitle ?? '-'} | ${r.workingDirectory ?? '-'}`)
+    }
+  }
+}
+
+if (process.argv[1]?.includes('scenario-litter-inventory')) {
+  main().then(
+    () => process.exit(0),
+    (e) => {
+      console.error('FATAL', e)
+      process.exit(1)
+    },
+  )
+}

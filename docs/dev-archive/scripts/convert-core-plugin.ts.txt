@@ -1,0 +1,25 @@
+#!/usr/bin/env -S npx tsx
+/**
+ * One-off: fresh conversion of ai-maestro-plugin from Claude source
+ * (~/.claude/plugins/cache/ai-maestro-plugins/ai-maestro-plugin/2.5.2/)
+ * to Codex, Gemini, OpenCode, Kiro — writes to ~/agents/core-plugins/.
+ *
+ * Usage: scripts_dev/convert-core-plugin.mjs (run from repo root)
+ */
+import { convertAndStorePlugin } from '../services/plugin-storage-service'
+import type { ClientType } from '../lib/client-capabilities'
+
+async function main() {
+  const targets: ClientType[] = ['codex', 'gemini', 'opencode', 'kiro']
+  console.log(`[convert] Starting fresh conversion of ai-maestro-plugin for: ${targets.join(', ')}`)
+  const result = await convertAndStorePlugin('ai-maestro-plugin', 'claude', targets)
+  console.log(`[convert] IR written to: ${result.abstractDir}`)
+  for (const [client, dir] of Object.entries(result.emittedDirs)) {
+    console.log(`[convert]   ${client} -> ${dir}`)
+  }
+}
+
+main().catch((err) => {
+  console.error('[convert] FAILED:', err)
+  process.exit(1)
+})

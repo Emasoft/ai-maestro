@@ -1,0 +1,151 @@
+// SUPERSEDED 2026-07-10 by `lib/trdd-graph.ts` + `tests/unit/trdd-corpus-invariants.test.ts`
+// (commit 69f80f2a), which run on every `yarn test`. Kept only as the historical
+// artifact that found the six violations and the trdd-store filename bug — do NOT
+// edit this to fix a corpus problem; edit the test.
+//
+// Throwaway scanner: measure how many TRDD structural violations exist before
+// deciding whether a durable, hard-failing check is affordable.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Overridable so the checks themselves can be falsified against a deliberately
+// broken copy of the corpus. A check that has never been seen to fail is not a
+// check; "0 violations" against the real tree only means something once each
+// check has been made to fire on demand.
+const ROOT = process.argv[2] || '~/ai-maestro/design'
+const FOLDERS = ['proposals', 'tasks', 'archived', 'refused']
+
+// The flock gate treats these as "done" (IND base: complete | published | live | superseded).
+const TERMINAL_DONE = new Set(['complete', 'completed', 'published', 'live', 'superseded'])
+
+// The corpus mixes v1 full-UUID `trdd-id:` values with v2 8-char base36 ids, and
+// cross-references always cite the first 8 chars. So the JOIN KEY is the 8-char
+// prefix, not the whole id. Verified 2026-07-10: 903b7a20's own trdd-id is
+// `903b7a20-bddf-4368-...` while sixteen children cite `TRDD-903b7a20`.
+const norm = (s) => String(s).trim().replace(/^TRDD-/i, '').toUpperCase().slice(0, 8)
+
+function parseFrontmatter(text) {
+  if (!text.startsWith('---')) return null
+  const end = text.indexOf('\n---', 3)
+  if (end === -1) return null
+  const fm = {}
+  for (const line of text.slice(4, end).split('\n')) {
+    const m = /^([a-zA-Z0-9_-]+):\s*(.*)$/.exec(line)
+    if (!m) continue
+    fm[m[1]] = m[2].trim()
+  }
+  return fm
+}
+
+const list = (v) => {
+  if (!v || v === '[]' || v === 'null') return []
+  const inner = v.replace(/^\[/, '').replace(/\]$/, '')
+  return inner.split(',').map(s => s.trim()).filter(Boolean).map(norm)
+}
+
+const docs = new Map()
+for (const folder of FOLDERS) {
+  let files = []
+  try { files = readdirSync(join(ROOT, folder)).filter(f => f.endsWith('.md')) } catch { continue }
+  for (const f of files) {
+    const text = readFileSync(join(ROOT, folder, f), 'utf8')
+    const fm = parseFrontmatter(text)
+    // Pre-frontmatter v0 TRDDs (a `**TRDD ID:**` line in the body). Legacy, not a
+    // violation of today's rules — counted, not checked.
+    if (!fm || !fm['trdd-id']) { console.log(`NO-FRONTMATTER ${folder}/${f}`); continue }
+    const id = norm(fm['trdd-id'])
+    if (docs.has(id)) console.log(`DUPLICATE-ID ${id}: ${docs.get(id).file} vs ${folder}/${f}`)
+    docs.set(id, {
+      id, folder, file: `${folder}/${f}`,
+      column: fm.column || '(none)',
+      derived: fm.derived === 'true',
+      hasDerivedField: fm.derived !== undefined,
+      derivedKind: fm['derived-kind'] || null,
+      parent: fm['parent-trdd'] && fm['parent-trdd'] !== 'null' ? norm(fm['parent-trdd']) : null,
+      npt: list(fm.npt), eht: list(fm.eht), blockedBy: list(fm['blocked-by']),
+      legacyTier: fm['approval-tier'] !== undefined,
+      minApproval: fm['min-approval-requirement'] || null,
+    })
+  }
+}
+
+console.log(`\nparsed ${docs.size} TRDDs\n`)
+
+const V = { depth1: [], parentIsDerived: [], unclaimed: [], twoParents: [], cycles: [], kindMismatch: [],
+            parentMismatch: [], childMissing: [], childDerivedFalse: [], falseComplete: [],
+            blockedNotBlocked: [], danglingBlocker: [], unknownBlocker: [] }
+// Not violations — the `derived:` field postdates most of the corpus (migrate-on-touch).
+const MIGRATE = { childMissingDerivedField: [] }
+
+// Build the claim map: who names whom as npt/eht.
+const claims = new Map() // childId -> [{parent, kind}]
+for (const d of docs.values()) {
+  for (const c of d.npt) (claims.get(c) ?? claims.set(c, []).get(c)).push({ parent: d.id, kind: 'npt' })
+  for (const c of d.eht) (claims.get(c) ?? claims.set(c, []).get(c)).push({ parent: d.id, kind: 'eht' })
+}
+
+for (const d of docs.values()) {
+  // A. depth-1
+  if (d.derived && (d.npt.length || d.eht.length)) V.depth1.push(`${d.id} (${d.file}) npt=${d.npt} eht=${d.eht}`)
+  // B. no parent-trdd points at a derived TRDD
+  if (d.parent) {
+    const p = docs.get(d.parent)
+    if (!p) V.childMissing.push(`${d.id} parent-trdd=${d.parent} NOT FOUND`)
+    else if (p.derived) V.parentIsDerived.push(`${d.id} (${d.file}) parent ${d.parent} is derived`)
+  }
+  // C. ONE PARENT — a child claimed by 2+ parents violates the law regardless of
+  // whether it declares `derived:` yet. Cycles are the degenerate 2-parent case.
+  const cs = claims.get(d.id) ?? []
+  if (cs.length > 1) V.twoParents.push(`${d.id} claimed by ${cs.map(c => c.parent + ':' + c.kind).join(', ')}`)
+  if (cs.some(c => docs.get(c.parent)?.npt.includes(d.id) || docs.get(c.parent)?.eht.includes(d.id))) {
+    for (const c of cs) {
+      if (d.npt.includes(c.parent) || d.eht.includes(c.parent)) V.cycles.push(`${d.id} and ${c.parent} each claim the other as a child`)
+    }
+  }
+  if (d.derived) {
+    if (cs.length === 0) V.unclaimed.push(`${d.id} (${d.file}) derived but no parent lists it`)
+    else if (cs.length === 1) {
+      const [c] = cs
+      if (d.derivedKind && d.derivedKind !== c.kind) V.kindMismatch.push(`${d.id} says ${d.derivedKind}, parent ${c.parent} lists it under ${c.kind}`)
+      if (d.parent !== c.parent) V.parentMismatch.push(`${d.id} parent-trdd=${d.parent} but claimed by ${c.parent}`)
+    }
+  }
+  // D. every named child exists; and it must not claim `derived: false`
+  for (const kind of ['npt', 'eht']) {
+    for (const c of d[kind]) {
+      const child = docs.get(c)
+      if (!child) V.childMissing.push(`${d.id}.${kind} names ${c} — NOT FOUND`)
+      else if (child.hasDerivedField && !child.derived) V.childDerivedFalse.push(`${d.id}.${kind} names ${c}, which says derived: false`)
+      else if (!child.hasDerivedField) MIGRATE.childMissingDerivedField.push(`${c} (claimed by ${d.id}.${kind}) has no derived: field`)
+    }
+  }
+  // E. completion gate
+  if (TERMINAL_DONE.has(d.column)) {
+    const open = [...d.npt, ...d.eht].filter(c => { const k = docs.get(c); return k && !TERMINAL_DONE.has(k.column) })
+    if (open.length) V.falseComplete.push(`${d.id} column=${d.column} but open children: ${open}`)
+  }
+  // F. blocked consistency
+  if (d.blockedBy.length) {
+    if (!TERMINAL_DONE.has(d.column) && d.column !== 'blocked') V.blockedNotBlocked.push(`${d.id} column=${d.column} with blocked-by=${d.blockedBy}`)
+    for (const b of d.blockedBy) {
+      const bd = docs.get(b)
+      if (!bd) V.unknownBlocker.push(`${d.id} blocked-by ${b} — NOT FOUND`)
+      else if (TERMINAL_DONE.has(bd.column)) V.danglingBlocker.push(`${d.id} blocked-by ${b} which is ${bd.column} (stale)`)
+    }
+  }
+}
+
+let total = 0
+for (const [k, arr] of Object.entries(V)) {
+  console.log(`## ${k}: ${arr.length}`)
+  for (const line of arr) console.log(`   - ${line}`)
+  total += arr.length
+}
+console.log(`\nTOTAL VIOLATIONS: ${total}`)
+console.log(`\n--- MIGRATION (not violations) ---`)
+for (const [k, arr] of Object.entries(MIGRATE)) {
+  console.log(`## ${k}: ${arr.length}`)
+  for (const line of [...new Set(arr)]) console.log(`   - ${line}`)
+}
+console.log(`legacy approval-tier: ${[...docs.values()].filter(d => d.legacyTier).length}`)
+console.log(`min-approval-requirement: ${[...docs.values()].filter(d => d.minApproval).length}`)

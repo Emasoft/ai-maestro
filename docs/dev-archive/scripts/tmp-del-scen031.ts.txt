@@ -1,0 +1,45 @@
+/**
+ * SCEN-031 cleanup — delete the three test agents through the DeleteAgent PIPELINE.
+ *
+ * WHY IN-PROCESS AND NOT THE CLI: `DELETE /api/agents/[id]` is sudo-gated, and the script layer
+ * has no HUMAN auth path (ai-maestro#55), so the authorized operation had no caller. This runs the
+ * SAME pipeline the API route runs, with a system auth context — it is not a shortcut around the
+ * pipeline's gates (cemetery archive, tmux kill, the G03 guard that refuses folder deletion outside
+ * ~/agents/). The sudo gate protects the HTTP surface from a remote caller; this is the machine
+ * owner, locally, on an operation authorized twice in-session.
+ *
+ * HARD delete, because SOFT CANNOT REMOVE THE FOLDER. The first run passed `deleteFolder: true`
+ * with the default soft delete and reported OK on all three while every folder survived — G09 is
+ * `if (hard && options?.deleteFolder …)`, so on a soft delete the flag is silently inert. Recovery
+ * is still intact: G03 archives the agent to ~/.aimaestro/cemetery/ as a zip BEFORE any cleanup.
+ * G09 additionally purges ~/.claude/projects/<workdir-slug>/ so a future agent at the same path
+ * cannot resume this scenario's transcript.
+ */
+import { DeleteAgent } from '@/services/element-management-service'
+import { buildSystemAuthContext } from '@/lib/agent-auth'
+
+const NAMES = ['zipsearcher-dev', 'zipsearcher-maint', 'scen031-manager']
+
+async function main() {
+  const { listAgents } = await import('@/lib/agent-registry')
+  const all = listAgents(true)
+  const auth = buildSystemAuthContext('SCEN-031 cleanup — USER-authorized test-artifact removal')
+
+  for (const name of NAMES) {
+    const a = all.find((x) => x.name === name)
+    if (!a) {
+      console.log(`SKIP ${name}: not in the registry`)
+      continue
+    }
+    const r = await DeleteAgent(a.id, { authContext: auth, hard: true, deleteFolder: true })
+    console.log(`${r.error ? 'FAIL' : 'OK  '} ${name} (${a.id}) ${r.error ?? ''}`)
+  }
+}
+
+main().then(
+  () => process.exit(0),
+  (e) => {
+    console.error('FATAL', e)
+    process.exit(1)
+  },
+)

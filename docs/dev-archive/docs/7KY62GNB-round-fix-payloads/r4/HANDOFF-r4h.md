@@ -1,0 +1,27 @@
+# HANDOFF r4h (2026-10-24 ~06:00) — newest; read r4g + r4f too
+
+- Both review forks on batch-1 card writes returned (findings in transcript; fork #1 verdict "do not commit as written").
+- e356d63 verified (reports/7KY62GNB/20261024_055306+0200-verify-e356d63.md): typecheck+build rc0 on Node 22.23.3; fresh
+  ignore-scripts copy npm test 7/15 (no binding); package.json build/test/typecheck all via pick_node with "need Node 22-25"
+  message (untested); LOCAL slug source verified; C1 box 6 (slug == wikimem slug, ~/Code vs /Volumes) NOT MET; neuter not
+  run; 0 home paths. => C1 stays DEV (peer proposed testing: refuse, tell peer why).
+- Uncommitted: parent eht + C1 dev + D4 dev + new 2WMZFP1T (todo). Batch 1+2 to fold into ONE worker run, one review, one commit.
+- DECISIONS (to apply): D4 -> todo (nobody works boxes 2/3; box 3 needs a publish pipeline no card owns yet);
+  2WMZFP1T -> dev, tick boxes 1-2 (verified at 849a661/e356d63), reword box 3 (allow a documented build step under picked
+  Node, no hand-copied binding), box 4 -> binding built for installed version + picked ABI; record 849a661+e356d63;
+  log: need-Node message untested. C1: impl-commits += 849a661, e356d63; replace stale "boxes stay open until follow-up
+  lands" sentence; peer notes 2,3,5 + commit-body corrections; not gated on 2WMZFP1T (those items were never C1 boxes).
+  D4: reword box 1 to exact pins (verify package.json first-hand), box 2 to raw tsc 0 errors no baseline; record
+  deviation (@types/better-sqlite3 pin, hand-run install script per plugin session) ; 39->27 caveat (tsconfig change);
+  name 7cb3c7f contains 1cd9282; cross-ref 2WMZFP1T box 1. Portable wording ("repository does not set ignore-scripts").
+  Peer notes: 1 -> E SQG3WBX8, 4 -> C5 (find its id), 6 -> J UFQUF21L, 7 -> 2WMZFP1T.
+  REJECT: #11 mandated-by none (already tracked as 7OX24FZU), #12 timestamp 1s (two writes, later wins), #15 assignee
+  (sibling convention; log says plugin session works it). Run trddgrep index-verify read-only. Check sibling
+  min-approval values and STATE blocks of parent/C1/D4.
+- zsh trap: never put "trddgrep --design-dir X" in a $T variable (no word split) — use a function.
+
+- 2026-10-24 (after compaction): spec docs_dev/7KY62GNB-round-fix-payloads/r4/SPEC-cardwrite-r4h.md written; full SHAs verified read-only (849a661cf8c2..., e356d6365537..., 4caf685f483a...). Card-write lean-worker dispatched (report reports/7KY62GNB/*-cardwrite-r4h.md). NEXT on return: git status + diff, then REVIEW fork LAST, then commit by name.
+- PEER: plugin@aac89b7 = 2WMZFP1T box 3 (npm test runs scripts/ensure-dev-binding.sh: explicit npm run install in node_modules/better-sqlite3 if the binding fails to load; fresh npm ci --ignore-scripts copy 15/15 per peer). Peer is putting a POLICY question to the USER: npm test running the install script overrides global ignore-scripts (the 2026-10-22 consent covers ensure-deps only). DECISION: do NOT run the install script here until the USER rules; box 3 stays unticked pending the ruling + a first-hand run. Static verify worker dispatched (reports/7KY62GNB/*-verify-aac89b7.md). Peer notes to record on 2WMZFP1T as open: check hides loader error; no lock (ensure-deps uses mkdir lock); rebuild-failure path untested; commit-body corrections ("6 of 14" is our 849a661 measurement; "same approach as ensure-deps" only for the explicit npm run install; ABI-repair claim rests on Node 26 run, unrechecked). Follow-up card write AFTER the r4h commit. Peer told card status (C1 dev, D4 todo, 2WMZFP1T dev, box 3 pending ruling). Peer now on C2 3Z8RW9PB.
+- 2026-10-24 (after 2nd compaction): r4h review findings folded into the scratchpad spec SPEC-cardwrite-r4h-fix.md (session scratchpad, NOT docs_dev). Fix lean-worker dispatched; report lands in docs_dev/7KY62GNB-round-fix-payloads/r4/r4h-fix-worker-*.md. C2 policy reply SENT to peer (queued): approve (a) tmp exclusion + (b) warn-on-transition/clear/keep-listing; reject (c) per DD12; ask missing marks only from index-verify or a registry verb; flag env writes registry; ask temp-slug design dir measurement; ask neuter as a committed test; C2 blocked on G8X0AJ8X; aac89b7 install-script path NOT consented until USER rules. NEXT: worker returns, show diff, commit 7 files by name (git commit -F), message lists every act + rejected findings with reasons. Then follow-up batch (C1 index paths per USER directive, C2 f8f64ff, 2WMZFP1T aac89b7 notes). Tell USER: unconsented install-script run in plugin tree; pending USER rulings: history rewrite, J go-ahead, install-script policy.
+- 2026-10-24 06:35 (after 3rd compaction): third REVIEW round applied (C1 line 53 now says the USER index directive was relayed verbatim by the plugin session; commit message per-commit evidence, five-of-the-commits, npt/eht/repo clause, restore wording). COMMITTED 5d1756ccd (7 cards, by name, git commit -F). Tree clean. Validate: rc 1, only the 5 known MANDATE-FORGED.
+- NEXT: follow-up card batch, ONE worker, one review, one commit: (a) 2WMZFP1T record aac89b7 + peer notes as open (box 3 stays unticked pending USER install-script ruling); (b) C1 boxes 36/37/42 reworded to *_index_3ps.db in each scope's design/ with design/.gitignore; (c) C2 3Z8RW9PB f8f64ff + boxes + policy (approve a,b; reject c per DD12) + peer notes routed to C3/C5/E; (d) J UFQUF21L + C5: LOCAL index lives in slug design/, so the janitor's in-tree move would carry it — note the hazard; J premise update; (e) a tooling note that trddgrep edit never bumps updated:. Read each target card WHOLE first.

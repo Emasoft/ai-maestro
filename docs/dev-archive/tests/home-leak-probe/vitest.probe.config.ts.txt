@@ -1,0 +1,22 @@
+import { defineConfig } from 'vitest/config'
+
+// Throwaway config for TRDD-3AUQ2CL9's HOME-leak probe (see report at
+// reports/trdd-implementer/). This deliberately sets NOTHING for
+// pool/isolate/fileParallelism -- matching the real repo vitest.config.ts,
+// which sets none of them either (verified with `tldr search`). --maxWorkers
+// 1 is passed on the CLI to force everything through as few OS processes as
+// possible; even so, vitest's default pool='forks' + isolate=true spawns a
+// FRESH child process per test FILE, so probe-a and probe-b never share a
+// process and process.env.HOME can never leak between them.
+//
+// A second, throwaway variant with `isolate: false` (not kept here, see the
+// report) DOES put both files in the same process (same pid) -- confirming
+// the leak mechanism is real in principle -- but even there probe-b saw the
+// real HOME, because vitest still runs file A to full completion (including
+// its afterAll restore) before file B starts.
+export default defineConfig({
+  test: {
+    globals: true,
+    include: ['tests_dev/home-leak-probe/*.test.ts'],
+  },
+})

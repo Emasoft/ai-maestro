@@ -1,0 +1,58 @@
+/* FORBIDDEN PATTERN — DO NOT REUSE OR COPY (R50.4, 2026-07-26).
+ * This script invokes a pipeline IN-PROCESS, bypassing the sudo-gated API endpoint.
+ * That is now explicitly forbidden: it performs a privileged mutation with no signed
+ * token and outside the audit path. Kept only as the record of a one-off the USER
+ * authorized before the rule existed. The correct path is the UI button, or the same
+ * endpoint with a valid signed token; a missing auth path is a BLOCKING gap (#55).
+ */
+/**
+ * Drop PersistedSession rows whose agent no longer exists AND whose id is scenario/e2e test litter.
+ *
+ * These predate the G05b unpersist gate: their agents were deleted (often long ago) while the
+ * pipeline had no unpersist step, so the rows outlived them. A persisted-but-absent session is
+ * read as a DEAD agent by the liveness path, so these are live inputs, not inert bookkeeping.
+ *
+ * Guard: only remove a row when NO registry agent claims it (by id or agentId). A row belonging to
+ * a live agent is never touched, whatever its name looks like.
+ */
+import { loadPersistedSessions, unpersistSession } from '@/lib/session-persistence'
+import { listAgents } from '@/lib/agent-registry'
+
+const TEST_ID =
+  /^(scen|e2e-|dummy-|g5g6-|zipsearcher|tarot-reader|weather-reporter|my-test-|alexandre$|luckas-bot$|jhonny-bot$|jack-bot$|genny-bot$|ecos-|backend-infra)/i
+
+async function main() {
+  const dryRun = process.argv.includes('--dry-run')
+  const agents = listAgents(true)
+  const liveIds = new Set(agents.map((a) => a.id))
+  const liveNames = new Set(agents.map((a) => a.name))
+
+  const rows = loadPersistedSessions()
+  const orphanLitter = rows.filter((r) => {
+    const claimed = liveNames.has(r.id) || (r.agentId ? liveIds.has(r.agentId) : false)
+    return !claimed && TEST_ID.test(r.id)
+  })
+
+  console.log(`${rows.length} rows | ${orphanLitter.length} orphan test rows${dryRun ? ' (dry-run)' : ''}`)
+  if (dryRun) {
+    for (const r of orphanLitter) console.log('  ' + r.id)
+    return
+  }
+  let removed = 0
+  for (const r of orphanLitter) {
+    const outcome = await unpersistSession(r.id)
+    if (outcome === 'ok') removed++
+    else console.log(`  ${r.id}: ${outcome}`)
+  }
+  const left = loadPersistedSessions()
+  console.log(`removed ${removed} | remaining ${left.length}`)
+  for (const s of left) console.log(`  - ${s.id}`)
+}
+
+main().then(
+  () => process.exit(0),
+  (e) => {
+    console.error('FATAL', e)
+    process.exit(1)
+  },
+)

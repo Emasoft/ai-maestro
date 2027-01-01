@@ -1,0 +1,1 @@
+Comment-only fix in tests/unit/agent-route-authorization-coverage.test.ts. vitest 12/12 pass, eslint clean, diff 6+/3- comments only.

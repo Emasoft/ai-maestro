@@ -1,0 +1,8 @@
+import { defineConfig } from 'vitest/config'
+import path from 'path'
+const repo = path.resolve(__dirname, '../..')
+export default defineConfig({
+  root: repo,
+  test: { globals: true, environment: 'node', include: ['scripts_dev/41m8xtvk/*.test.ts'], testTimeout: 60000 },
+  resolve: { alias: { '@': repo } },
+})

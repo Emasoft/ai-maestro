@@ -1,0 +1,25 @@
+# Brief: ai-maestro implementation TRDDs for spec ORH (oauth-rotation-and-chore-handover)
+
+Spec: design/specs/oauth-rotation-and-chore-handover-spec.md (commit 2ee69b7a6). Every card cites the ORH clause ids it implements
+(body text `spec ORH-n`), its evidence report paths, and the verification standard ORH VER-1 (a test that fails without the change;
+end-to-end = one observed automatic switch with sessions continuing, in the ownership direction that applies).
+All cards: scope project, project-id ai-maestro, column todo, task-type feature (bugfix where noted), labels [oauth-rotator, continuity, orh],
+min-approval-requirement none (Tier 0: in-scope, reversible, owner delegated protocol decisions to the two maintainers), created-by ai-maestro-hub-session.
+Evidence: reports/oauth-parity/20260924_080053+0200-decision-logic-parity.md (parity #n), reports/oauth-parity/20260924_080542+0200-handover-and-shared-state.md (gap Gn / Mn).
+
+PARENT card P: "Implement spec ORH on the ai-maestro server" — lists every child below in eht (derived: each child has derived: true, derived-kind eht, parent-trdd P). Body: scope, the owner quotes as the spec records them (cite, do not retype), dependency order below, and the note that the "server owns" end-to-end proof is blocked until the server boots (dev-mode token guard decision, TRDD-7IJ08EUV).
+
+Children (one atomic change each; files are starting points, the implementer verifies):
+C1 policy file: read <DATA>/oauth-rotator/rotation-policy.json at the start of every tick, built-in defaults = agreed set, loud log on missing/corrupt, ROTATOR_* env ignored outside tests (ORH clauses for M6, R4). Replace tick.ts constants 88-127 and model-fallback.ts SCOPED_SWITCH_AT_PCT/ACCOUNT_HEADROOM_PCT; fix the false "match rotator.py" header. bugfix. Parity #4, #7, #17.
+C2 scoped: modelsInUse keeps is_active:false as evidence (tick.ts:575-583); scoped veto = port of token_burn.scoped_rotation_veto, bars SAFE_5H/SAFE_7D per base window, demote-not-drop (replaces SAFE_SCOPED); scoped rotate-away via the model_fallback_verdict semantics. bugfix. Parity #1, #7, #15, #16. blocked-by C1.
+C3 429 policy: reset headers only schedule the re-probe (usage-cooldown.ts classify429 no longer changes meaning); every usage 429 counts toward the debounce; ALT_429_DEBOUNCE with slots[e].alt_429_streak (read+write, janitor field). bugfix. Parity #2, #3, #24. blocked-by C1.
+C4 burn gate: port janitor oauth_rotator/burn_gate.py (projected_near, learned caps, walls-soon alternate filter, burn-only stop) on the shared state fields usage_samples / learned_caps. Parity #5. blocked-by C1.
+C5 setup-token live slot: a live 403 on a no-refresh slot stays put (port is_setup_token_slot). Parity #8. (Server ADDITION, per spec.)
+C6 switch parity: switchLiveTo writes <DATA>/global-state/rotation-success.ts (janitor format), clears rotation-stuck.json, mirrors live into the OUTGOING slot before the write (absorbs TRDD-VXFI1BR5 — cite it; do not edit that card), stamps beacon; mirror rules (owner-only, fp differs AND expiresAt newer, existing slots only, switch proceeds if live read fails). Parity #6, #19; gaps G2, G6.
+C7 shared lock: replace lib/oauth-rotator/tick-lock.ts internal lock with the janitor's flock files (both eras, janitor order) via /usr/bin/lockf holder child that signals acquisition and dies with the server; every credential/state write path takes it (fileSlot, reauth). Record that this supersedes the 2026-07-17 ruling (tick-lock.ts:5-10). Gap G1, G12(server half).
+C8 leases + claims: per-chore owner-lease.json (lease_until = now + max(150 s, 2.5 x cadence)) under one dedicated lease lock; renewed only by a completed run; claim only when able; chore stamp inside the gate after completion; first claim after first completed run; server-capabilities.json; honour janitor-capabilities.json before switching behaviour (R2); flag removal releases every lease (R3). Gaps G1, G4, G8. blocked-by C7.
+C9 vault: <DATA>/oauth-rotator/vault/slots-vault.json (0700 dir with .metadata_never_index, 0600 file, tmutil addexclusion, modes re-asserted, .bak/.sha256 sidecars), live_snapshot replaces -livebak, migration copies keychain slots + livebak with read-back verify, keychain items kept. Replaces the plaintext slot fallback in slots.ts. blocked-by C7.
+C10 latches: primary-read latch separate from the shared latch (denial trips at once, 3 consecutive timeouts, 600 s cooldown), shared latch unchanged for everything else. Gap G9.
+C11 immediate tick: a fresh live statusline snapshot at/over a switch or scoped threshold, or a retry-wedge detection, SCHEDULES a tick (never feeds the decision), respecting cache/cooldown, max one per MIN_DWELL_S. blocked-by C1.
+C12 harness pane wake: after any rotation (rotation-success epoch), ESC + resume for harness agents whose pane tail shows the retry-wedge signature, not attempt advance. Gap G3 (server half), M5. blocked-by C6.
+C13 logging + keepalive causes: every decision line to the shared rotator.log with the aim-server tag; keepalive failure classification aligned to the janitor's vocabulary. Parity #12, #18.

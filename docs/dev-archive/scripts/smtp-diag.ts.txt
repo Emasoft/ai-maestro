@@ -1,0 +1,24 @@
+import nodemailer from 'nodemailer'
+import { autodetectSMTP, verifyCredentials } from '../lib/smtp-autodetect'
+
+async function main() {
+  const email = '[REDACTED-BY-SECRET-SHIELD. Type: email. ID: 8f39487c-3e90-4d60-9250-97a80946a89d]'
+  const badPass = 'this is not a real password 000'
+  const d = await autodetectSMTP(email)
+  console.log('DETECTED:', JSON.stringify(d))
+  if (!d) return
+
+  // Raw nodemailer verify to capture the exact error shape Gmail returns.
+  const t = nodemailer.createTransport({ host: d.host, port: d.port, secure: d.secure, connectionTimeout: 8000, greetingTimeout: 8000, auth: { user: email, pass: badPass } })
+  try {
+    await t.verify()
+    console.log('RAW: verify() unexpectedly succeeded')
+  } catch (e: any) {
+    console.log('RAW ERROR:', JSON.stringify({ name: e?.name, code: e?.code, responseCode: e?.responseCode, command: e?.command, message: e?.message }))
+  } finally { t.close() }
+
+  // The classified result the route would produce.
+  const r = await verifyCredentials({ host: d.host, port: d.port, secure: d.secure, usernameFormat: d.usernameFormat }, email, badPass)
+  console.log('CLASSIFIED:', JSON.stringify({ status: r.status, instructions: r.instructions }))
+}
+main().catch((e) => { console.error('SCRIPT ERROR', e); process.exit(1) })

@@ -1,0 +1,1 @@
+Forged-IBCT assertion tightened to 401 + error regex, blank line added. vitest 4 passed, eslint clean, diff only the one file. Not committed.

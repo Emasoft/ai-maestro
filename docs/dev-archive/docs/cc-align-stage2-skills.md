@@ -1,0 +1,23 @@
+# Stage 2 scan: skills bucket (TRDD-2PFVKO7P)
+
+Counts: bullets 80 | quicksilver matched 66 (threshold 0.4; 27 of those listed as borderline 0.25-0.55) | filter dropped 14 | ADOPT 0 | REMOVE-WORKAROUND 0 | DEFER 1 | N/A rest (grouped below)
+Quicksilver run: 1 run, exit code 0. Receipt: `80 scanned . 66 matched . 27 borderline . 4.8s . jev 29.6k tok ($0.0012) . via openrouter`.
+Note: the filter was loose (66/80 matched), so I triaged by grep of the code each bullet could touch rather than one entry per bullet. Scratch: /tmp/skills.jsonl, /tmp/skills-qs.txt, /tmp/skills-grep.txt.
+
+## ADOPT: none. REMOVE-WORKAROUND: none.
+(For ADOPT items the addendum asks for min CC version and repo: none exist.)
+
+## DEFER
+- v2.1.275-4 "Added syncing of the skills and plugins enabled on your claude.ai account to terminal sessions signed in with it; opt out with `syncClaudeAiSkills: false` or `syncClaudeAiPlugins: false`"
+  Verdict: DEFER (? INFERRED). Min CC v2.1.275; repo: ai-maestro itself (the code that writes agent settings.json). Agents signed in with the owner's claude.ai account may now load account skills/plugins that ai-maestro did not install, which breaks the controlled plugin set (role-plugins). Whether to write `syncClaudeAiSkills:false` / `syncClaudeAiPlugins:false` into agent settings is a user decision.
+  Searched: grep -rnE 'syncClaudeAi' in lib services app server.mjs scripts .claude rules components, 0 hits (grep miss only; the settings-writer file was not read).
+
+## NOT-APPLICABLE (tmux keystrokes / screen parsing considered)
+- v2.1.287-80 (`claude agents` replies queued; slash commands other than `/stop` sent while a turn runs now run when it ends). Touches the keystroke path. ✓ VERIFIED: lib/agent-commands.ts:32,45,185 and the entries at :60,:86,:100,:143-175 are all `requiresIdle: true`, so injection only happens at the idle prompt and the new queue behavior does not change it. Optional later: this might allow non-idle injection, not needed. No `claude agents` or `queued message` reference in lib/services (grep, 0).
+- v2.1.260-3 (`/reload-plugins` in headless) and v2.1.283-55/269-52 (Skill tool error wording). ✓ lib/agent-commands.ts:51-53 injects `/reload-plugins` into the interactive REPL; no parsing of the Skill-tool error text found (grep 'Unknown skill' not run: ? INFERRED).
+- v2.1.287-67, v2.1.222-18 (`disable-model-invocation` handling). ✓ Used in .claude/skills/*/SKILL.md (scenarios-rules, scenario-step-batch, scenario-region-capture = true). Behavior only improves; no code reads it.
+- v2.1.277-46 (project skills missing in `--worktree` when .claude/skills untracked). ✓ `git ls-files .claude/skills` lists them, so tracked; worktree agents (.claude/agents/parallel-worker-agent.md:12, scenario-improvement-implementer.md:12) are unaffected.
+- v2.1.280-20 (~/.claude/skills moved to .trash when manifest.json lists them). ✓ No ai-maestro code writes manifest.json under ~/.claude/skills (only plugin.manifest.json, plugin-builder-service.ts:464+, and a zip manifest in agents-transfer-service.ts:441,633).
+- v2.1.282-62/63, 281-115, 269-58, 283-68, 260-14, 228-12, 273-5, 275-46 (anthropic-skills / claude-ai namespace, Skill() deny rules, skillOverrides, synced skills). ✓ grep for `anthropic-skills`, `claude-ai:`, `skillOverrides`, `Skill(` deny keys in lib/services/app/scripts/rules/components: 0 relevant hits (`Skill\(` hits are unrelated function names in agent-registry.ts:2329,2407 and converter emitters).
+- v2.1.282-56/57, 286-64, 271-70, 260-50, 247-4/5, 243-52, 239-3, 238-35, 284-54 (bundled `claude-api` skill content). ✓ grep 'claude-api' 0 hits: ai-maestro does not ship or reference that skill.
+- v2.1.283-5 (`/doctor prompt-audit`), 261-4 (`/skill-doctor`), 257-6 (`/doctor` sandbox mask warning), 284-68 (`/recap`), 260-4 (`/advisor` text form), 222-21 (ultraplan removed), 281-151 (`/agents` entry removed), ultrareview/code-review/VSCode/web/Slack/Claude Tag/cost/usage/effort/export/copy/status/sandbox/bug/feedback/autofix/rate-limit/teleport bullets (284-63, 257-5, 243-1, 243-9, 243-45, 280-64/76/86-91, 277-59/64/65/70/72/75, 275-55/84, 274-103, 273-31/39, 269-78/97, 268-43/44/79, 267-33, 265-38, 286-47, 285-94/97, 284-5, 282-39, 281-116/117/176, 260-48, 257-75/103, 229-28, 223-18/19). ✓ grep for '/recap', '/advisor', 'ultraplan', 'skill-doctor|prompt-audit' in lib/services/app/scripts: 0 hits; interactive UI-only or cloud/IDE features; ai-maestro injects only the keys in lib/agent-commands.ts and never screen-parses these outputs (? INFERRED for the screen parser: lib/statusline-normalize.ts and jsonl-reader-protocol.ts were not opened; none of these bullets changes statusline or transcript fields).

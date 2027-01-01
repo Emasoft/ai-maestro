@@ -1,0 +1,5 @@
+# Handoff r4d (TRDD-7KY62GNB) — after review round 2 of 2
+
+- Review round-2 report (full text, 9 findings): /private/tmp/claude-501/-Users-USER-ai-maestro/4a5c0c51-f62d-42a6-8ef2-6e8af7df0c73/tasks/ada0bc4e6a4d24196.output (last assistant message). No third round: any residue goes to the parent STATE via the worker.
+- Card dumps with line numbers at HEAD 9d4401996: scratchpad cards-r4d.txt (E SQG3WBX8, J UFQUF21L, D2 7N3XAFKS, C5 D9VQWLCS).
+- NEXT: verify findings 3b (does E carry a corpusRootFor box?), 3c, 7-D3 (does the server list in-tree LOCAL cards today? grep lib/ for .claude/local/design), then revise WORKER-BRIEF-r4d.md (accept: 2 D2 version thresholds; 3a Step-8 wording; 3b provenance; 3c census method; 4 DRIFT positive control recorded NOW from dispatch.log + after-half on post-install process; 5 anchor text + single multi-line append; 6 overclaims + in-tree-wins reason; 7 removal tied to reverse move, CC slug comparison, all installed_plugins entries, claude-process definition; 9 wording). Commit body lists each decision separately. Then dispatch lean-worker.

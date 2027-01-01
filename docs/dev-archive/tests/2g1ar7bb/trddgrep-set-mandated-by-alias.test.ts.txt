@@ -1,0 +1,47 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { setTrddField, isoLocal } from '@/lib/trdd-store'
+
+// TRDD-2G1AR7BB acceptance box: `trddgrep set <id> mandated-by self|none` are both accepted (readers alias them).
+let designDir: string
+
+function writeTask(id: string): string {
+  const dir = path.join(designDir, 'tasks')
+  fs.mkdirSync(dir, { recursive: true })
+  const file = path.join(dir, `TRDD-20260709_102705+0200-${id}-alias.md`)
+  fs.writeFileSync(
+    file,
+    `---\ntrdd-id: ${id}\ntitle: alias title\ncolumn: dev\ncreated: 2026-07-09T10:27:08+0200\nupdated: 2026-07-09T10:27:08+0200\n---\n\n# ${id} body\n\n## Approval log\n`,
+  )
+  return file
+}
+
+beforeEach(() => {
+  designDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mbalias-'))
+})
+afterEach(() => {
+  fs.rmSync(designDir, { recursive: true, force: true })
+})
+
+describe('trddgrep set mandated-by top-rung spellings', () => {
+  it.each(['self', 'none'])('setTrddField accepts mandated-by=%s and changes nothing but that line and updated:', async (value) => {
+    const file = writeTask('ALIAS001')
+    const before = fs.readFileSync(file, 'utf-8')
+    const r = await setTrddField(designDir, 'ALIAS001', 'mandated-by', value, { iso: isoLocal().iso })
+    expect(r.ok).toBe(true)
+    const after = fs.readFileSync(file, 'utf-8')
+    expect(after).toMatch(new RegExp(`^mandated-by: ${value}$`, 'm'))
+    const strip = (s: string) => s.split('\n').filter((l) => !/^(mandated-by|updated):/.test(l)).join('\n')
+    expect(strip(after)).toBe(strip(before))
+  })
+
+  it('neuter: an off-ladder value is refused, so acceptance above is not vacuous', async () => {
+    const file = writeTask('ALIAS002')
+    const before = fs.readFileSync(file, 'utf-8')
+    const r = await setTrddField(designDir, 'ALIAS002', 'mandated-by', 'banana', { iso: isoLocal().iso })
+    expect(r.ok).toBe(false)
+    expect(fs.readFileSync(file, 'utf-8')).toBe(before)
+  })
+})

@@ -1,0 +1,32 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+let ORIGINAL_HOME: string | undefined
+let TMP_HOME: string
+
+beforeAll(() => {
+  ORIGINAL_HOME = process.env.HOME
+  TMP_HOME = mkdtempSync(join(tmpdir(), 'aim-home-leak-probe-'))
+  process.env.HOME = TMP_HOME
+  // eslint-disable-next-line no-console
+  console.log('[probe-a] pid=', process.pid, 'set HOME to', TMP_HOME)
+})
+
+afterAll(() => {
+  if (ORIGINAL_HOME === undefined) {
+    delete process.env.HOME
+  } else {
+    process.env.HOME = ORIGINAL_HOME
+  }
+  rmSync(TMP_HOME, { recursive: true, force: true })
+})
+
+describe('probe A — mimics the real fix: mutate process.env.HOME directly', () => {
+  it('overrides HOME and holds it long enough to overlap with probe B', async () => {
+    expect(process.env.HOME).toBe(TMP_HOME)
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(process.env.HOME).toBe(TMP_HOME)
+  })
+})

@@ -1,0 +1,15 @@
+import matter from 'gray-matter'
+const forms = [
+  ['conforming local offset', 'updated: 2026-08-22T17:31:23+0200'],
+  ['conforming UTC as offset', 'updated: 2026-08-22T15:31:23+0000'],
+  ['NON-conforming Z + ms',    'updated: 2026-08-22T15:31:24.411Z'],
+  ['NON-conforming Z no ms',   'updated: 2026-08-22T15:31:24Z'],
+  ['offset WITH colon',        'updated: 2026-08-22T17:31:23+02:00'],
+]
+for (const [label, line] of forms) {
+  const v = matter(`---\n${line}\n---\nbody\n`).data.updated
+  console.log(
+    (v instanceof Date ? 'DATE  ' : typeof v === 'string' ? 'STRING' : 'OTHER '),
+    '|', label.padEnd(26), '|', JSON.stringify(v instanceof Date ? v.toISOString() : v)
+  )
+}

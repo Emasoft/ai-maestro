@@ -1,0 +1,9 @@
+import { getRuntime } from '../lib/agent-runtime'
+async function main() {
+  for (const s of ['frank', 'testbot']) {
+    const zero = await getRuntime().capturePane(s, 0)
+    const def = await getRuntime().capturePane(s)
+    console.log(`${s}: capturePane(s,0)=${zero.trim().length} chars | capturePane(s)=${def.trim().length} chars`)
+  }
+}
+main()

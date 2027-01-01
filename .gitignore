@@ -287,3 +287,7 @@ rust-tools/**/target/
 # tracked, pushed repository — one `git add` from shipping a live session to every clone.
 # Ignored rather than deleted (RULE 0), so it stays readable on disk and stops dirtying the tree.
 /.kuri/
+# >>> ai-maestro-janitor: credential ignore rules (TRDD-V4DQJ1NV) >>>
+id_rsa*
+*.key
+# <<< ai-maestro-janitor: credential ignore rules (TRDD-V4DQJ1NV) <<<

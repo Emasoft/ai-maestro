@@ -684,7 +684,7 @@
 - **Auth-before-RBAC (S010 → 401, S011 → 401)** — Same as SCEN-009/010. Filed P1-PROP-003 with concrete fix using `~/agents/<name>/.aimaestro/secret`.
 - **R4.7 COS Immutability VERIFIED** — PUT /api/teams/:id with agentIds excluding COS → 400 "Cannot remove the Chief-of-Staff..."
 - **R12 composition complete VERIFIED** — 5 members, all 5 required titles present (chief-of-staff/architect/orchestrator/integrator/member).
-- **R16 password leak check — vacuously verified** — grep for `mYkri1-xoxrap-gogtan` in agent dirs/conversations/AMP messages all returned no matches. MANAGER never produced output to leak.
+- **R16 password leak check — vacuously verified** — grep for `[REDACTED-PASSWORD]` in agent dirs/conversations/AMP messages all returned no matches. MANAGER never produced output to leak.
 - **STATE-WIPE perfect** — 4 files SHA256-matched. Pre-existing 20 user agents + 3 user teams fully preserved.
 
 ### Workflow patterns confirmed SCEN-011
@@ -3253,7 +3253,7 @@ const delForever = buttons.find(b => b.textContent === 'Delete Forever' && !b.di
 delForever.click();
 // Then sudo modal:
 const pwInput = sudoDialog.querySelector('input[type="password"]');
-setter.call(pwInput, 'mYkri1-xoxrap-gogtan');
+setter.call(pwInput, '[REDACTED-PASSWORD]');
 pwInput.dispatchEvent(new Event('input', {bubbles: true}));
 const sudoConfirm = sudoButtons.find(b => b.textContent === 'Confirm');
 sudoConfirm.click();

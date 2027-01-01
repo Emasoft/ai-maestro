@@ -52,7 +52,7 @@ prerequisites:
   - No pre-existing agent named "scen016-r18-test"
   - Codex CLI installed (`which codex` succeeds)
   - Claude CLI installed (`which claude` succeeds)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 32a7f4eb-02c6-4c1a-98f2-f66b791302e1]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/teams/groups.json
@@ -112,7 +112,7 @@ author: AI Maestro Team
 ## Phase 1: Create a Claude Agent with Role Plugin
 
 #### S006: Login with governance password
-- **Action:** Navigate to http://localhost:23000, fill governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to http://localhost:23000, fill governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 32a7f4eb-02c6-4c1a-98f2-f66b791302e1]`, click Sign In
 - **Goal:** Authenticated MAESTRO session
 - **Creates:** Session cookie
 - **Modifies:** browser cookies

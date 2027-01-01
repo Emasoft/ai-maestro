@@ -45,7 +45,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No pre-existing agent named "scen013-codex-r17-test"
   - Codex CLI installed (`which codex` succeeds)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0bde9bd7-2c60-4812-abb1-79be8cd5343b]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -83,7 +83,7 @@ author: AI Maestro Team
 - **Verify:** `tmux list-sessions | grep scen012` returns nothing
 
 #### S005: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, enter governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0bde9bd7-2c60-4812-abb1-79be8cd5343b]`, click Sign In
 - **Goal:** Authenticated session established
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -239,7 +239,7 @@ author: AI Maestro Team
 - **Verify:** File content shows `"ai-maestro-plugin@ai-maestro-plugins": false`. Screenshot: SCEN-013/S022-manually-disabled.png
 
 #### S023: Hibernate the agent via the UI
-- **Action:** Select scen013-codex-r17-test in the sidebar, then click the Hibernate button in the Agent Profile header (or the sidebar hibernate button on the row). When the sudo password modal appears, enter the governance password `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Select scen013-codex-r17-test in the sidebar, then click the Hibernate button in the Agent Profile header (or the sidebar hibernate button on the row). When the sudo password modal appears, enter the governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0bde9bd7-2c60-4812-abb1-79be8cd5343b]` and click Confirm.
 - **Goal:** Agent session is killed and the agent status changes to hibernated/offline in the sidebar
 - **Creates:** nothing
 - **Modifies:** Agent session status → offline, tmux session killed
@@ -302,7 +302,7 @@ author: AI Maestro Team
 - **Verify:** File content shows enabledPlugins without any ai-maestro-plugin key. Screenshot: SCEN-013/S028-plugin-removed.png
 
 #### S029: Hibernate the agent via the UI
-- **Action:** Select scen013-codex-r17-test in the sidebar, then click the Hibernate button in the Agent Profile header (or the sidebar hibernate button on the row). When the sudo password modal appears, enter the governance password `mYkri1-xoxrap-gogtan` and click Confirm.
+- **Action:** Select scen013-codex-r17-test in the sidebar, then click the Hibernate button in the Agent Profile header (or the sidebar hibernate button on the row). When the sudo password modal appears, enter the governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0bde9bd7-2c60-4812-abb1-79be8cd5343b]` and click Confirm.
 - **Goal:** Agent session is killed and the agent status changes to hibernated/offline in the sidebar
 - **Creates:** nothing
 - **Modifies:** Agent session status → offline, tmux session killed

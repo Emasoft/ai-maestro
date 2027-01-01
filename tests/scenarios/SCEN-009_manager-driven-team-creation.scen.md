@@ -59,7 +59,7 @@ prerequisites:
   - No MANAGER currently assigned
   - Claude Code CLI available
   - Sufficient API credits for MANAGER agent to run autonomously (~15 min)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -101,7 +101,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -126,7 +126,7 @@ author: AI Maestro Team
 - **Verify:** Agent in sidebar. Screenshot: SCEN-009/S007-agent-created.png
 
 #### S008: Assign MANAGER title
-- **Action:** AUTONOMOUS badge -> MANAGER -> password `mYkri1-xoxrap-gogtan`
+- **Action:** AUTONOMOUS badge -> MANAGER -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]`
 - **Goal:** MANAGER active with plugin
 - **Creates:** Plugin entry
 - **Modifies:** Governance, title
@@ -259,14 +259,14 @@ author: AI Maestro Team
 ## Phase 9: Stress Test -- MANAGER Removal/Re-assignment
 
 #### S023: Remove MANAGER title
-- **Action:** Click MANAGER badge -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Click MANAGER badge -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]`
 - **Goal:** MANAGER removed, team blocked (R9.5)
 - **Creates:** nothing
 - **Modifies:** Governance, team blocked
 - **Verify:** AUTONOMOUS. `hasManager: false`. Team `blocked: true`. Screenshot: SCEN-009/S023-mgr-removed.png
 
 #### S024: Re-assign MANAGER title
-- **Action:** AUTONOMOUS badge -> MANAGER -> password `mYkri1-xoxrap-gogtan`
+- **Action:** AUTONOMOUS badge -> MANAGER -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]`
 - **Goal:** MANAGER restored, team unblocked (R9.6)
 - **Creates:** nothing
 - **Modifies:** Governance, team unblocked
@@ -287,13 +287,13 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S025: Delete team with all agents
-- **Action:** Teams -> Delete team -> password `mYkri1-xoxrap-gogtan` -> Delete Agents Too
+- **Action:** Teams -> Delete team -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]` -> Delete Agents Too
 - **Goal:** Team and all team agents deleted via DeleteTeam 8-gate pipeline
 - **Removes:** Team, COS, all team members and folders
 - **Verify:** Team gone. No team agent IDs in agents list. Screenshot: SCEN-009/S025-team-deleted.png
 
 #### S026: Remove MANAGER title
-- **Action:** MANAGER badge -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** MANAGER badge -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea6f429d-169d-48ba-9231-4cc515b1aabc]`
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-009/S026-no-manager.png
 

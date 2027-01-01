@@ -39,7 +39,7 @@ prerequisites:
   - Governance password set + MANAGER exists (needed for title changes)
   - `ai-maestro-plugin` installed at user scope
   - `ai-maestro-programmer-agent` role-plugin available in local marketplace
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: b5a2a53d-985f-486f-89e9-775fcd174cfc]"
 commit: TBD
 ---
 
@@ -151,7 +151,7 @@ commit: TBD
 - **Action:** Profile → Advanced → Danger Zone → Delete Agent. Check
   "Also delete agent folder". Type agent name. Click Delete Forever.
   When the sudo password modal appears (DELETE /api/agents/[id] is
-  strict), enter governance password `mYkri1-xoxrap-gogtan` and click
+  strict), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: b5a2a53d-985f-486f-89e9-775fcd174cfc]` and click
   Confirm.
 - **Removes:** The test agent + its folder + tmux session
 - **Verify:** Agent no longer in sidebar; registry, folder, session all

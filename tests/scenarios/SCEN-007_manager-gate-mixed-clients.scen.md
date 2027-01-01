@@ -54,7 +54,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No MANAGER currently assigned (or willingness to temporarily reassign)
   - Codex CLI installed and available
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -96,7 +96,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate and Preconditions
 
 #### S005: Log in with governance password
-- **Action:** Fill password `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -121,7 +121,7 @@ author: AI Maestro Team
 ## Phase 2: Assign MANAGER (Claude Agent)
 
 #### S008: Create and assign MANAGER `scen7-manager`
-- **Action:** Wizard: Claude Code -> `scen7-manager` -> AUTONOMOUS -> finish. Then assign MANAGER with password `mYkri1-xoxrap-gogtan`.
+- **Action:** Wizard: Claude Code -> `scen7-manager` -> AUTONOMOUS -> finish. Then assign MANAGER with password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]`.
 - **Goal:** MANAGER active with Claude-native plugin
 - **Creates:** Agent, plugin
 - **Modifies:** Governance, registry
@@ -215,14 +215,14 @@ author: AI Maestro Team
 ## Phase 8: Title Swaps -- Per-Client Plugin Format
 
 #### S018: Assign ORCHESTRATOR to Claude agent
-- **Action:** Click Claude agent -> title badge -> ORCHESTRATOR -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Click Claude agent -> title badge -> ORCHESTRATOR -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]`
 - **Goal:** Claude-native orchestrator plugin installed
 - **Creates:** nothing
 - **Modifies:** Title, plugin (Claude format)
 - **Verify:** ORCHESTRATOR badge, `ai-maestro-orchestrator-agent`. Screenshot: SCEN-007/S018-claude-orchestrator.png
 
 #### S019: Assign ARCHITECT to Codex agent
-- **Action:** Click Codex agent -> title badge -> ARCHITECT -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Click Codex agent -> title badge -> ARCHITECT -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]`
 - **Goal:** Codex-converted architect plugin installed
 - **Creates:** nothing
 - **Modifies:** Title, plugin (Codex format)
@@ -269,7 +269,7 @@ author: AI Maestro Team
 ## Phase 11: Delete Team (Keep Agents)
 
 #### S024: Delete team with governance password
-- **Action:** Teams -> delete `scen7-mixed-team` -> Delete -> password `mYkri1-xoxrap-gogtan` -> Keep Agents
+- **Action:** Teams -> delete `scen7-mixed-team` -> Delete -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]` -> Keep Agents
 - **Goal:** Team deleted via 8-gate pipeline, surviving agents revert
 - **Creates:** nothing
 - **Modifies:** Team removed, all titles -> AUTONOMOUS
@@ -297,7 +297,7 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S026: Remove MANAGER title from `scen7-manager`
-- **Action:** Title -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Title -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: e9c853d3-4f4c-457c-9233-8e030017f503]`
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-007/S026-no-manager.png
 

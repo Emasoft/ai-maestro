@@ -51,7 +51,7 @@ prerequisites:
   - A small, non-destructive test plugin available in some marketplace.
     Suggested: `rechecker-plugin` or any minor utility plugin. The exact
     plugin name is recorded in the scenario report.
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -75,7 +75,7 @@ commit: TBD
 - **Verify:** Health OK; backups exist.
 
 ### S002: Login
-- **Action:** Navigate to `/`; enter password `mYkri1-xoxrap-gogtan`; click
+- **Action:** Navigate to `/`; enter password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]`; click
   Login.
 - **Goal:** Session established.
 - **Creates:** session cookie
@@ -220,28 +220,28 @@ commit: TBD
 - **Action:** Alpha → Config → Plugins → click X on the local plugin.
   Confirm dialog. When the sudo password modal appears (DELETE
   /api/agents/role-plugins/install is strict), enter governance
-  password `mYkri1-xoxrap-gogtan` and click Confirm.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]` and click Confirm.
 - **Removes:** local-scope install from scen021-alpha
 - **Verify:** Plugin no longer listed; sudo modal appeared once.
 
 ### S018: Uninstall user-scope plugin from Settings (Rule 12 sudo)
 - **Action:** Settings → Plugins → Uninstall the user-scope plugin.
   When the sudo password modal appears, enter governance password
-  `mYkri1-xoxrap-gogtan` and Confirm.
+  `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]` and Confirm.
 - **Removes:** user-scope install
 - **Verify:** Plugin no longer in the user list; sudo modal appeared.
 
 ### S019: Delete scen021-alpha (Rule 12 sudo)
 - **Action:** Profile → Advanced → Delete Agent (check "Also delete agent
   folder" checkbox, type `scen021-alpha`). When the sudo password
-  modal appears, enter governance password `mYkri1-xoxrap-gogtan` and
+  modal appears, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]` and
   Confirm.
 - **Removes:** Agent alpha + folder + tmux session
 - **Verify:** Not in sidebar; sudo modal appeared.
 
 ### S020: Delete scen021-beta (Rule 12 sudo)
 - **Action:** Same flow as S019 (type `scen021-beta`, enter sudo
-  password `mYkri1-xoxrap-gogtan` when prompted).
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ea903615-aff3-4d1e-b506-be9e369c255a]` when prompted).
 - **Removes:** Agent beta + folder + tmux session
 - **Verify:** Not in sidebar; sudo modal appeared.
 

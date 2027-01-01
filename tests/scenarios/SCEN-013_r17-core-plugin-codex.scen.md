@@ -45,7 +45,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No pre-existing agent named "scen013-codex-r17-test"
   - Codex CLI installed (`which codex` succeeds)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: b471897c-3a29-49dc-bcf4-3c9c568df370]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -83,7 +83,7 @@ author: AI Maestro Team
 - **Verify:** `tmux list-sessions | grep scen012` returns nothing
 
 #### S005: Login to dashboard
-- **Action:** Navigate to `http://localhost:23000/`, enter governance password `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: b471897c-3a29-49dc-bcf4-3c9c568df370]`, click Sign In
 - **Goal:** Authenticated session established
 - **Creates:** Session cookie
 - **Modifies:** nothing

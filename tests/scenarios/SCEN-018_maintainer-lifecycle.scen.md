@@ -73,7 +73,7 @@ prerequisites:
       - `scripts/publish.py` — the strict publish pipeline
       - `.githooks/pre-push` — the process-ancestry enforcement hook
       - `LICENSE`, `README.md`, `pyproject.toml`
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: af5f5a81-bd0a-4390-bf58-7c2675a10a67]"
 commit: TBD
 ---
 
@@ -237,7 +237,7 @@ commit: TBD
 - **Action:** Profile → Advanced → Danger Zone → Delete Agent with
   folder cleanup. When the sudo password modal appears (DELETE
   /api/agents/[id] is strict), enter governance password
-  `mYkri1-xoxrap-gogtan` and Confirm.
+  `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: af5f5a81-bd0a-4390-bf58-7c2675a10a67]` and Confirm.
 - **Removes:** Agent + folder + session
 - **Verify:** Not in sidebar; sudo modal appeared once.
 

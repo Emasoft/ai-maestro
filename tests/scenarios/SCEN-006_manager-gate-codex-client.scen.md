@@ -56,7 +56,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No MANAGER currently assigned (or willingness to temporarily reassign)
   - Codex CLI installed and available on PATH (verify with `which codex`)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0520551d-b11b-4943-aa04-73ba95ac1c55]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -101,7 +101,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate and Preconditions
 
 #### S005: Log in with governance password
-- **Action:** Fill password with `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0520551d-b11b-4943-aa04-73ba95ac1c55]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -151,7 +151,7 @@ author: AI Maestro Team
 ## Phase 3: Assign MANAGER (Claude Code)
 
 #### S011: Create and assign MANAGER `scen006-manager`
-- **Action:** Create agent via wizard (Claude Code, `scen006-manager`, AUTONOMOUS), then assign MANAGER title with password `mYkri1-xoxrap-gogtan`
+- **Action:** Create agent via wizard (Claude Code, `scen006-manager`, AUTONOMOUS), then assign MANAGER title with password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0520551d-b11b-4943-aa04-73ba95ac1c55]`
 - **Goal:** MANAGER active with plugin
 - **Creates:** Agent, plugin
 - **Modifies:** Governance state, agent registry
@@ -284,7 +284,7 @@ author: AI Maestro Team
 ## Phase 10: Delete Team via DeleteTeam Pipeline
 
 #### S026: Delete team with governance password
-- **Action:** Teams tab -> delete `scen006-governance-team` -> Delete -> password `mYkri1-xoxrap-gogtan` -> "Keep Agents"
+- **Action:** Teams tab -> delete `scen006-governance-team` -> Delete -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0520551d-b11b-4943-aa04-73ba95ac1c55]` -> "Keep Agents"
 - **Goal:** Team deleted via 8-gate pipeline, agents revert
 - **Creates:** nothing
 - **Modifies:** Team removed, titles -> AUTONOMOUS, plugins removed
@@ -312,7 +312,7 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S028: Remove MANAGER title from `scen006-manager`
-- **Action:** Title dialog -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Title dialog -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0520551d-b11b-4943-aa04-73ba95ac1c55]`
 - **Goal:** No MANAGER
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-006/S027-no-manager.png

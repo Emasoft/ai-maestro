@@ -48,7 +48,7 @@ prerequisites:
   - A small, non-destructive test plugin available in some marketplace.
     Suggested: `rechecker-plugin` or any minor utility plugin. The exact
     plugin name is recorded in the scenario report.
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 45c3f166-40ab-4e7a-b464-a2d11dd55ab2]"
 commit: TBD
 ---
 
@@ -175,7 +175,7 @@ commit: TBD
 ### S017: Uninstall local-scope plugin from scen021-alpha (Rule 12 sudo)
 - **Action:** Alpha → Config → Plugins → click X on the local plugin.
   Confirm dialog. When the sudo password modal appears, enter governance
-  password `mYkri1-xoxrap-gogtan` and click Confirm.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 45c3f166-40ab-4e7a-b464-a2d11dd55ab2]` and click Confirm.
 - **Removes:** local-scope install
 - **Verify:** Plugin no longer listed; sudo modal appeared once.
 
@@ -189,7 +189,7 @@ commit: TBD
 ### S019: Delete scen021-alpha (Rule 12 sudo)
 - **Action:** Profile → Advanced → Delete Agent (check folder checkbox,
   type name). When the sudo password modal appears, enter governance
-  password `mYkri1-xoxrap-gogtan` and Confirm.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 45c3f166-40ab-4e7a-b464-a2d11dd55ab2]` and Confirm.
 - **Removes:** Agent alpha + folder + session
 - **Verify:** Not in sidebar; sudo modal appeared.
 

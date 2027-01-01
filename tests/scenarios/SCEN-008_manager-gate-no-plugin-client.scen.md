@@ -48,7 +48,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered
   - No MANAGER currently assigned (or willingness to temporarily reassign)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -90,7 +90,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate and Preconditions
 
 #### S005: Log in with governance password
-- **Action:** Fill password `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -115,7 +115,7 @@ author: AI Maestro Team
 ## Phase 2: Assign MANAGER (Claude Code)
 
 #### S008: Create and assign MANAGER `scen8-manager`
-- **Action:** Wizard: Claude Code, `scen8-manager`, AUTONOMOUS, finish. Assign MANAGER with password `mYkri1-xoxrap-gogtan`.
+- **Action:** Wizard: Claude Code, `scen8-manager`, AUTONOMOUS, finish. Assign MANAGER with password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]`.
 - **Goal:** MANAGER active
 - **Creates:** Agent, plugin
 - **Modifies:** Governance, registry
@@ -184,7 +184,7 @@ author: AI Maestro Team
 ## Phase 7: Change Gemini Title to ORCHESTRATOR -- NO Plugin
 
 #### S015: Open Title Dialog and assign ORCHESTRATOR
-- **Action:** Click MEMBER badge -> ORCHESTRATOR -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Click MEMBER badge -> ORCHESTRATOR -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]`
 - **Goal:** Title changes, plugin skipped (Gemini no-plugin)
 - **Creates:** nothing
 - **Modifies:** Agent title
@@ -224,7 +224,7 @@ author: AI Maestro Team
 ## Phase 10: Delete Team via DeleteTeam Pipeline
 
 #### S019: Delete team with "Delete Agents Too"
-- **Action:** Teams -> delete `scen8-noplugin-team` -> Delete -> password `mYkri1-xoxrap-gogtan` -> Delete Agents Too
+- **Action:** Teams -> delete `scen8-noplugin-team` -> Delete -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]` -> Delete Agents Too
 - **Goal:** Team and COS deleted. Gemini agent survives (already left).
 - **Creates:** nothing
 - **Modifies:** Team removed, COS deleted
@@ -252,7 +252,7 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S021: Remove MANAGER title
-- **Action:** Title -> AUTONOMOUS -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Title -> AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 159f7a15-bb48-4396-b74d-f5236cbfdeb7]`
 - **Removes:** MANAGER title
 - **Verify:** `hasManager: false`. Screenshot: SCEN-008/S021-no-manager.png
 

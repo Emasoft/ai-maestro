@@ -44,7 +44,7 @@ prerequisites:
   - Internet access for cloning marketplace from GitHub
   - `which gh && gh auth status` succeeds
   - Marketplace used for testing: https://github.com/cblecker/claude-plugins
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ff36db21-9eb6-49a5-8471-95bf5b5fb7f2]"
 commit: TBD
 ---
 
@@ -69,7 +69,7 @@ commit: TBD
 
 ### S003: Navigate to login + authenticate
 - **Action:** `navigate_page` to `http://localhost:23000/`, enter governance
-  password `mYkri1-xoxrap-gogtan`, click Login.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ff36db21-9eb6-49a5-8471-95bf5b5fb7f2]`, click Login.
 - **Goal:** Dashboard loads with the logged-in user.
 - **Creates:** `aim_session` cookie
 - **Modifies:** in-memory session map
@@ -205,7 +205,7 @@ commit: TBD
 ### S017: Uninstall the test plugin (Rule 12 sudo password)
 - **Action:** Click Uninstall on the test plugin. When the sudo password
   modal appears (Rule 12 — DELETE /api/agents/role-plugins/install is
-  classified strict), enter governance password `mYkri1-xoxrap-gogtan`
+  classified strict), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ff36db21-9eb6-49a5-8471-95bf5b5fb7f2]`
   and click Confirm. Then confirm the uninstall dialog.
 - **Goal:** Plugin removed from user settings + cache cleaned.
 - **Removes:** The installed plugin

@@ -47,7 +47,7 @@ prerequisites:
   - `aimaestro-agent.sh` installed at `~/.local/bin/`
   - $AID_AUTH exported in MANAGER's environment (auto-populated on wake)
   - Small test plugin available in a registered marketplace
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: f899b614-d877-495c-9548-0213c7d5c3ba]"
 commit: TBD
 ---
 

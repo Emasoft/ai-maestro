@@ -55,7 +55,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered (Emasoft/ai-maestro-plugins)
   - Role-plugin defaults synced (ai-maestro-integrator-agent, ai-maestro-programmer-agent available)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: dd9d9c3c-cc91-413c-bff0-802fae8e16af]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -97,7 +97,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: dd9d9c3c-cc91-413c-bff0-802fae8e16af]`, click "Login" button
 - **Goal:** Dashboard loads with sidebar and agent list
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -376,7 +376,7 @@ author: AI Maestro Team
 - **Verify:** Agent no longer appears in sidebar. Screenshot: SCEN-003/S039-member-deleted.png
 
 #### S040: Delete scen-test-wizard-team via DeleteTeam pipeline
-- **Action:** Switch to "Teams" tab, find `scen-test-wizard-team` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `mYkri1-xoxrap-gogtan`, click "Delete Agents Too".
+- **Action:** Switch to "Teams" tab, find `scen-test-wizard-team` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: dd9d9c3c-cc91-413c-bff0-802fae8e16af]`, click "Delete Agents Too".
 - **Goal:** Test team fully removed via DeleteTeam 8-gate pipeline. Auto-COS agent deleted. Pending transfers cancelled. Team task files deleted.
 - **Creates:** nothing
 - **Modifies:** Teams registry (entry removed), auto-COS agent deleted

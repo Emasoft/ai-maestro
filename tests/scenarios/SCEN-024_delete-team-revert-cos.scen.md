@@ -46,7 +46,7 @@ prerequisites:
   - ai-maestro-plugins marketplace registered
   - No pre-existing agents matching "scen024-*"
   - No pre-existing team named "scen024-team"
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -89,7 +89,7 @@ author: AI Maestro Team
 - **Verify:** 200 response. Screenshot: SCEN-024/S003-server.jpg
 
 #### S004: Login
-- **Action:** Navigate to `http://localhost:23000/`, enter `mYkri1-xoxrap-gogtan`, click Sign In
+- **Action:** Navigate to `http://localhost:23000/`, enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]`, click Sign In
 - **Goal:** Authenticated session
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -114,7 +114,7 @@ author: AI Maestro Team
 - **Verify:** Agent in sidebar. Screenshot: SCEN-024/S006-mgr-created.jpg
 
 #### S007: Assign MANAGER title to `scen024-mgr-01`
-- **Action:** Open scen024-mgr-01 profile → click title badge → select MANAGER → enter sudo password `mYkri1-xoxrap-gogtan` → Confirm
+- **Action:** Open scen024-mgr-01 profile → click title badge → select MANAGER → enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]` → Confirm
 - **Goal:** Agent becomes MANAGER
 - **Creates:** nothing
 - **Modifies:** Registry (governanceTitle=manager), settings.local.json (MANAGER role-plugin installed)
@@ -142,7 +142,7 @@ author: AI Maestro Team
 - **Verify:** Team in sidebar. `GET /api/teams/<id>` returns the new team with both agentIds. Screenshot: SCEN-024/S010-team-created.jpg
 
 #### S011: Promote scen024-cos-01 to CHIEF-OF-STAFF
-- **Action:** Open scen024-cos-01 profile → click title badge → CHIEF-OF-STAFF → select `scen024-team` in the team picker → enter sudo password `mYkri1-xoxrap-gogtan` → Confirm
+- **Action:** Open scen024-cos-01 profile → click title badge → CHIEF-OF-STAFF → select `scen024-team` in the team picker → enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]` → Confirm
 - **Goal:** Agent becomes COS of scen024-team
 - **Creates:** nothing
 - **Modifies:** Registry (governanceTitle=chief-of-staff), teams.json (chiefOfStaffId set), settings.local.json (COS role-plugin installed)
@@ -167,7 +167,7 @@ author: AI Maestro Team
 - **Verify:** Dialog visible with governance password field. Screenshot: SCEN-024/S013-delete-dialog.jpg
 
 #### S014: Submit team deletion
-- **Action:** Enter governance password `mYkri1-xoxrap-gogtan` in the dialog. Click "Delete Team". Wait for the success response.
+- **Action:** Enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]` in the dialog. Click "Delete Team". Wait for the success response.
 - **Goal:** Team deleted, pipeline runs G03 revert on all former members
 - **Creates:** nothing
 - **Modifies:** teams.json (team removed), registry (cos+mbr titles reverted to autonomous), settings.local.json on former COS (COS role-plugin uninstalled)
@@ -217,7 +217,7 @@ author: AI Maestro Team
 ## Phase CLEANUP: Restore Original State
 
 #### S020: Delete scen024-cos-01 via UI
-- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Enter sudo password `mYkri1-xoxrap-gogtan`. Check "Also delete agent folder". Type `scen024-cos-01`. Delete Forever.
+- **Action:** Profile → Advanced → Danger Zone → Delete Agent. Enter sudo password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 0dbefb16-1051-4e26-8ee6-db1e8ceaaf35]`. Check "Also delete agent folder". Type `scen024-cos-01`. Delete Forever.
 - **Goal:** Agent removed
 - **Removes:** Registry entry, ~/agents/scen024-cos-01/, tmux session
 - **Verify:** Agent not in sidebar. Screenshot: SCEN-024/S020-cos-deleted.jpg

@@ -50,7 +50,7 @@ required_tools:
   - mcp__chrome-devtools__type_text
   - mcp__chrome-devtools__upload_file
   - mcp__chrome-devtools__press_key
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 47c543ab-1a97-42c6-a00a-9aa1bbccb2e0]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -99,7 +99,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S006: Log in with governance password
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 47c543ab-1a97-42c6-a00a-9aa1bbccb2e0]`, click "Login" button
 - **Goal:** Dashboard loads with sidebar and agent list
 - **Creates:** Session cookie
 - **Modifies:** nothing

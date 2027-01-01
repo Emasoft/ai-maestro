@@ -213,36 +213,11 @@ export async function getConversationMessages(
                            (recentText.includes('esc to interrupt') && !recentText.includes('esc to cancel'))
 
         if (!isThinking) {
-          const separators: number[] = []
-
-          for (let i = recentLines.length - 1; i >= 0; i--) {
-            const line = recentLines[i].trim()
-            if (line.match(/^[─╌═]{10,}$/)) {
-              separators.push(i)
-              if (separators.length === 2) break
-            }
-          }
-
-          let promptContent: string[] = []
-          if (separators.length === 2) {
-            const [bottomSep, topSep] = separators
-            promptContent = recentLines.slice(topSep + 1, bottomSep)
-              .map(l => l.trim())
-              .filter(l => l)
-          }
-
-          const promptText = promptContent.join('\n')
+          const { content: promptContent, isPermission } = readPromptBlock(tmuxLines)
           const isOnlyInputPrompt = promptContent.length === 1 && promptContent[0].match(/^>\s*$/)
 
-          const hasPermissionIndicator = promptContent.some(line =>
-            line.startsWith('Do you want to') ||
-            line.match(/^❯\s*\d+\./) ||
-            line.match(/^\d+\.\s+(Yes|No|Type|Skip)/) ||
-            line.startsWith('Esc to cancel')
-          )
-
-          if (hasPermissionIndicator && promptContent.length > 0) {
-            terminalPrompt = promptText
+          if (isPermission) {
+            terminalPrompt = promptContent.join('\n')
             promptType = 'permission'
           } else if (isOnlyInputPrompt) {
             terminalPrompt = 'Ready for input'
@@ -268,6 +243,42 @@ export async function getConversationMessages(
     },
     status: 200
   }
+}
+
+/** Lines at the bottom of the pane that can hold the current prompt or menu. */
+const PROMPT_WINDOW_LINES = 15
+
+/**
+ * Read the prompt Claude Code is showing at the bottom of a captured pane.
+ *
+ * Two layouts exist, and both must be read (TRDD-2PFVKO7P item A7):
+ *   - older: the menu sits BETWEEN the last two separator lines;
+ *   - current (captured on 2.1.358): the separators wrap only the command
+ *     preview and the menu hangs BELOW the last one, with nothing under it.
+ *     Reading between the separators there yields the bare command, so the
+ *     menu went unseen and chat text was typed into it as an answer.
+ * When idle, the text below the last separator is only the status bar.
+ */
+function readPromptBlock(paneLines: string[]): { content: string[]; isPermission: boolean } {
+  const lines = paneLines.slice(-PROMPT_WINDOW_LINES).map((l) => l.trim())
+  const separators = lines.flatMap((l, i) => (/^[─╌═]{10,}$/.test(l) ? [i] : []))
+  const bottomSep = separators.at(-1)
+  const topSep = separators.at(-2)
+
+  const isMenu = (block: string[]) =>
+    block.some(
+      (line) =>
+        line.startsWith('Do you want to') ||
+        /^❯\s*\d+\./.test(line) ||
+        /^\d+\.\s+(Yes|No|Type|Skip)/.test(line) ||
+        line.startsWith('Esc to cancel')
+    )
+
+  const below = bottomSep === undefined ? [] : lines.slice(bottomSep + 1).filter(Boolean)
+  if (isMenu(below)) return { content: below, isPermission: true }
+
+  const between = topSep === undefined ? [] : lines.slice(topSep + 1, bottomSep).filter(Boolean)
+  return { content: between, isPermission: isMenu(between) }
 }
 
 /**
@@ -352,41 +363,11 @@ async function detectTuiMenu(
   try {
     const runtime = getRuntime()
     const stdout = await runtime.capturePane(sessionName, 40)
-    const tmuxLines = stdout.trim().split('\n')
-    const recentLines = tmuxLines.slice(-15)
-
-    // Look for the most recent block bracketed by separator lines (Claude
-    // renders menus inside a box drawn with ─/═/╌). If the bracketed content
-    // contains a permission-style choice list, we're in a menu.
-    const separators: number[] = []
-    for (let i = recentLines.length - 1; i >= 0; i--) {
-      if (recentLines[i].trim().match(/^[─╌═]{10,}$/)) {
-        separators.push(i)
-        if (separators.length === 2) break
-      }
-    }
-
-    if (separators.length === 2) {
-      const [bottomSep, topSep] = separators
-      const promptContent = recentLines
-        .slice(topSep + 1, bottomSep)
-        .map((l) => l.trim())
-        .filter((l) => l)
-
-      const hasPermissionIndicator = promptContent.some(
-        (line) =>
-          line.startsWith('Do you want to') ||
-          line.match(/^❯\s*\d+\./) ||
-          line.match(/^\d+\.\s+(Yes|No|Type|Skip)/) ||
-          line.startsWith('Esc to cancel')
-      )
-
-      if (hasPermissionIndicator && promptContent.length > 0) {
-        return {
-          inMenu: true,
-          reason:
-            'Agent is showing a TUI menu in the terminal. Answer the menu (or press Esc to dismiss it) before sending a chat message.',
-        }
+    if (readPromptBlock(stdout.trim().split('\n')).isPermission) {
+      return {
+        inMenu: true,
+        reason:
+          'Agent is showing a TUI menu in the terminal. Answer the menu (or press Esc to dismiss it) before sending a chat message.',
       }
     }
   } catch {

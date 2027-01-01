@@ -144,6 +144,55 @@ describe('sendChatMessage — TUI menu refusal (P0-003)', () => {
     expect(mockRuntime.sendKeys).not.toHaveBeenCalled()
   })
 
+  // Both panes below are real captures from Claude Code 2.1.358 (2027-01-01), separators shortened.
+  it('refuses send on the 2.1.358 permission menu, which sits below the last separator', async () => {
+    mockRuntime.capturePane.mockResolvedValue([
+      '❯ Run this exact bash command now: touch probe-file.txt',
+      '',
+      '⏺ Bash(touch probe-file.txt)',
+      '  ⎿  Waiting…',
+      '',
+      '────────────────────────────────────────',
+      ' Bash command',
+      ' Create empty file probe-file.txt',
+      '',
+      '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌',
+      ' touch probe-file.txt',
+      '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌',
+      '',
+      ' Do you want to proceed?',
+      ' ❯ 1. Yes',
+      '   2. Yes, and always allow access to /private/tmp/aim-prompt-probe from this project',
+      '   3. Yes, and switch to auto mode · auto mode handles these prompts for you',
+      '   4. No',
+      '',
+      ' tab to amend · ctrl+x r to report unwanted prompt · esc to cancel',
+      '',
+    ].join('\n'))
+
+    const { sendChatMessage } = await import('@/services/agents-chat-service')
+    const result = await sendChatMessage(TEST_AGENT.id, 'hello there')
+
+    expect(result.status).toBe(409)
+    expect(result.error).toMatch(/TUI menu/)
+    expect(mockRuntime.sendKeys).not.toHaveBeenCalled()
+  })
+
+  it('allows send on the 2.1.358 input box, whose status bar sits below the last separator', async () => {
+    mockRuntime.capturePane.mockResolvedValue([
+      '────────────────────────────────────────',
+      '❯ Run this exact bash command now: touch probe-file.txt',
+      '────────────────────────────────────────',
+      '  ⏸ manual mode on',
+    ].join('\n'))
+
+    const { sendChatMessage } = await import('@/services/agents-chat-service')
+    const result = await sendChatMessage(TEST_AGENT.id, 'hello there')
+
+    expect(result.status).toBe(200)
+    expect(mockRuntime.sendKeys).toHaveBeenCalledOnce()
+  })
+
   it('allows send when notificationType=idle_prompt (safe state)', async () => {
     mockExistsSync.mockImplementation((p: string) => p === STATE_FILE_PATH)
     mockReadFileSync.mockReturnValue(JSON.stringify({

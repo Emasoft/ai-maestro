@@ -52,7 +52,7 @@ prerequisites:
   - Governance password set
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered (Emasoft/ai-maestro-plugins)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -94,7 +94,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]`, click "Login" button
 - **Goal:** Login succeeds, dashboard loads with sidebar and agent list
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -278,7 +278,7 @@ author: AI Maestro Team
 - **Verify:** Blue border on CHIEF-OF-STAFF card. Screenshot: SCEN-002/S028-cos-selected.png
 
 #### S029: Enter governance password and confirm
-- **Action:** Click Confirm, password dialog appears. Type `mYkri1-xoxrap-gogtan`, click Confirm.
+- **Action:** Click Confirm, password dialog appears. Type `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]`, click Confirm.
 - **Goal:** Title changes to CHIEF-OF-STAFF, COS role-plugin auto-installed
 - **Creates:** Plugin entry in agent's settings.local.json
 - **Modifies:** Agent governanceTitle (MEMBER -> CHIEF-OF-STAFF), team chiefOfStaffId, plugin state
@@ -331,7 +331,7 @@ author: AI Maestro Team
 - **Verify:** ORCHESTRATOR card is not grayed out, is clickable. Screenshot: SCEN-002/S034-orchestrator-available.png
 
 #### S035: Select ORCHESTRATOR and confirm with password
-- **Action:** Click ORCHESTRATOR, click Confirm. Enter `mYkri1-xoxrap-gogtan` in password dialog, submit.
+- **Action:** Click ORCHESTRATOR, click Confirm. Enter `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]` in password dialog, submit.
 - **Goal:** Title changes to ORCHESTRATOR, orchestrator role-plugin auto-installed
 - **Creates:** Plugin entry in agent's settings.local.json
 - **Modifies:** Agent governanceTitle (MEMBER -> ORCHESTRATOR), plugin state
@@ -437,7 +437,7 @@ author: AI Maestro Team
 - **Verify:** Title badge shows "MEMBER". Screenshot: SCEN-002/S047-alpha-member-again.png
 
 #### S048: Re-assign ORCHESTRATOR title
-- **Action:** Click title badge, select ORCHESTRATOR, confirm with `mYkri1-xoxrap-gogtan`
+- **Action:** Click title badge, select ORCHESTRATOR, confirm with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]`
 - **Goal:** Title changes back to ORCHESTRATOR, plugin re-installed
 - **Creates:** Plugin entry in settings.local.json
 - **Modifies:** Agent governanceTitle (MEMBER -> ORCHESTRATOR), plugin state
@@ -522,7 +522,7 @@ author: AI Maestro Team
 - **Verify:** Agent no longer appears in sidebar. Screenshot: SCEN-002/S056-beta-deleted.png
 
 #### S057: Delete scen-test-team-alpha via DeleteTeam pipeline
-- **Action:** Switch to "Teams" tab, find `scen-test-team-alpha` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `mYkri1-xoxrap-gogtan`, click "Delete Agents Too".
+- **Action:** Switch to "Teams" tab, find `scen-test-team-alpha` team card, click delete icon. First dialog: click Delete. Second dialog: enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 43e389d9-da28-484e-b866-9b49413f558c]`, click "Delete Agents Too".
 - **Goal:** Test team fully removed via DeleteTeam 8-gate pipeline. All agents (including auto-COS) reverted to AUTONOMOUS with no role-plugin, then deleted. Pending transfers cancelled. Team task files deleted.
 - **Creates:** nothing
 - **Modifies:** Teams registry (entry removed), all team agents deleted

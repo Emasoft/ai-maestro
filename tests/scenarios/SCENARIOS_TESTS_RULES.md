@@ -375,7 +375,7 @@ Steps are numbered sequentially across all phases: S001, S002, ... S028. Never r
 
 | Field | Required | Content |
 |-------|----------|---------|
-| `Action` | yes | Exact UI sequence. Spell out button labels, input values, passwords. Never write "enter password" — write `enter password \`mYkri1-xoxrap-gogtan\``. |
+| `Action` | yes | Exact UI sequence. Spell out button labels, input values, passwords. Never write "enter password" — write `enter password \`[REDACTED-PASSWORD]\``. |
 | `Goal` | yes | Single verifiable assertion. Not a wish — a testable fact. |
 | `Creates` | yes | List of artifacts created, or `nothing`. Include where (registry, filesystem, tmux). |
 | `Modifies` | yes | List of state changes, or `nothing`. Be specific (field names, file paths). |

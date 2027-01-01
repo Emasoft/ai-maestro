@@ -53,7 +53,7 @@ prerequisites:
   - No MANAGER currently assigned
   - GitHub CLI (gh) authenticated for issue creation
   - Role-plugins have message templates in shared/ or references/
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ab4f37f0-c8c1-40ea-8c83-3cb629e22494]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -95,7 +95,7 @@ author: AI Maestro Team
 ## Phase 1: LoginGate Authentication
 
 #### S005: Log in with governance password
-- **Action:** Fill password `mYkri1-xoxrap-gogtan`, click Login
+- **Action:** Fill password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ab4f37f0-c8c1-40ea-8c83-3cb629e22494]`, click Login
 - **Goal:** Dashboard loads
 - **Creates:** Session cookie
 - **Modifies:** nothing
@@ -106,7 +106,7 @@ author: AI Maestro Team
 ## Phase 2: Create MANAGER and Full Team
 
 #### S006: Create MANAGER agent and assign title
-- **Action:** Wizard: Claude Code -> `scen-r15-mgr` -> No team -> AUTONOMOUS -> Auto-folder -> Create -> Assign MANAGER -> password `mYkri1-xoxrap-gogtan`
+- **Action:** Wizard: Claude Code -> `scen-r15-mgr` -> No team -> AUTONOMOUS -> Auto-folder -> Create -> Assign MANAGER -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ab4f37f0-c8c1-40ea-8c83-3cb629e22494]`
 - **Goal:** MANAGER active with plugin
 - **Creates:** Agent, tmux session, folder, plugin
 - **Modifies:** Governance state
@@ -234,13 +234,13 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S020: Delete team with all agents via DeleteTeam pipeline
-- **Action:** Teams -> Delete `r15-test-team` -> password `mYkri1-xoxrap-gogtan` -> Delete Agents Too
+- **Action:** Teams -> Delete `r15-test-team` -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ab4f37f0-c8c1-40ea-8c83-3cb629e22494]` -> Delete Agents Too
 - **Goal:** Team and all agents deleted via 8-gate pipeline (governance password verified, tokens revoked, transfers cancelled, team data deleted)
 - **Removes:** Team + all agents
 - **Verify:** Team gone. Screenshot: SCEN-011/S020-team-deleted.png
 
 #### S021: Remove MANAGER and delete agent
-- **Action:** AUTONOMOUS -> password `mYkri1-xoxrap-gogtan` -> Delete agent with folder
+- **Action:** AUTONOMOUS -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: ab4f37f0-c8c1-40ea-8c83-3cb629e22494]` -> Delete agent with folder
 - **Removes:** MANAGER agent + folder
 - **Verify:** Agent gone. `hasManager: false`. Screenshot: SCEN-011/S021-mgr-deleted.png
 

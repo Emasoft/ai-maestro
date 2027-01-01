@@ -43,7 +43,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered
   - At least 1 existing team with available slots
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -92,7 +92,7 @@ author: AI Maestro Team
 - **Verify:** Session API confirms not authenticated. Screenshot: SCEN-001/S005-no-session.png
 
 #### S006: Enter governance password and log in
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]`, click "Login" button
 - **Goal:** Login succeeds, dashboard loads with sidebar and agent list
 - **Creates:** Session cookie set in browser
 - **Modifies:** nothing
@@ -213,7 +213,7 @@ author: AI Maestro Team
 - **Verify:** "Enter Governance Password" dialog with input field. Screenshot: SCEN-001/S020-password-dialog.png
 
 #### S021: Enter governance password and submit
-- **Action:** Type governance password `mYkri1-xoxrap-gogtan`, click Confirm
+- **Action:** Type governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]`, click Confirm
 - **Goal:** Title changes to ORCHESTRATOR, role-plugin installed
 - **Creates:** Plugin entry in agent's settings.local.json
 - **Modifies:** Agent governanceTitle in registry, plugin state
@@ -231,7 +231,7 @@ author: AI Maestro Team
 - **Verify:** Dialog shows with ORCHESTRATOR pre-selected. Screenshot: SCEN-001/S022-title-dialog-orchestrator.png
 
 #### S023: Select ARCHITECT and confirm with password
-- **Action:** Select ARCHITECT, click Confirm, enter password `mYkri1-xoxrap-gogtan`, submit
+- **Action:** Select ARCHITECT, click Confirm, enter password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]`, submit
 - **Goal:** Title swaps to ARCHITECT, plugin swaps to architect
 - **Creates:** nothing (plugin swap)
 - **Modifies:** Agent title (-> ARCHITECT), plugin (orchestrator -> architect)
@@ -249,7 +249,7 @@ author: AI Maestro Team
 ## Phase 6: Revert to MEMBER
 
 #### S025: Click ARCHITECT title badge -> select MEMBER -> password
-- **Action:** Open title dialog, select MEMBER, confirm with password `mYkri1-xoxrap-gogtan`
+- **Action:** Open title dialog, select MEMBER, confirm with password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]`
 - **Goal:** Title reverts to MEMBER, programmer plugin auto-installed
 - **Creates:** nothing
 - **Modifies:** Agent title (-> MEMBER), plugin (-> ai-maestro-programmer-agent)
@@ -267,7 +267,7 @@ author: AI Maestro Team
 ## Phase 7: Singleton Constraint Check
 
 #### S027: Assign ORCHESTRATOR to test agent again
-- **Action:** Open title dialog, select ORCHESTRATOR, password `mYkri1-xoxrap-gogtan`
+- **Action:** Open title dialog, select ORCHESTRATOR, password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 20224359-69a7-4af0-8299-62a437df839d]`
 - **Goal:** Test agent is now ORCHESTRATOR
 - **Creates:** Plugin entry
 - **Modifies:** Agent title, plugin

@@ -57,7 +57,7 @@ prerequisites:
   - Chrome browser open with DevTools accessible via CDP
   - ai-maestro-plugins marketplace registered
   - No MANAGER currently assigned (or willingness to temporarily reassign)
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]"
 commit: TBD
 author: AI Maestro Team
 ---
@@ -113,7 +113,7 @@ author: AI Maestro Team
 - **Verify:** Not authenticated. Screenshot: SCEN-005/S005-no-session.png
 
 #### S006: Log in with governance password
-- **Action:** Fill password field with `mYkri1-xoxrap-gogtan`, click "Login" button
+- **Action:** Fill password field with `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]`, click "Login" button
 - **Goal:** Login succeeds, dashboard loads with sidebar and agent list
 - **Creates:** Session cookie set in browser
 - **Modifies:** nothing
@@ -226,7 +226,7 @@ author: AI Maestro Team
 - **Verify:** Blue border on MANAGER card, Confirm not disabled. Screenshot: SCEN-005/S020-select-manager-title.png
 
 #### S021: Confirm and enter governance password
-- **Action:** Click Confirm, enter governance password `mYkri1-xoxrap-gogtan`, submit
+- **Action:** Click Confirm, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]`, submit
 - **Goal:** Title changes to MANAGER, role-plugin installed
 - **Creates:** Plugin entry in agent's settings
 - **Modifies:** Agent governanceTitle in registry, governance state (hasManager: true), plugin state
@@ -510,7 +510,7 @@ author: AI Maestro Team
 - **Verify:** Second dialog with Keep Agents and Delete Agents Too buttons. Screenshot: SCEN-005/S056-delete-dialog-2.png
 
 #### S057: Enter governance password and choose "Keep Agents"
-- **Action:** Enter governance password `mYkri1-xoxrap-gogtan` if prompted, click "Keep Agents"
+- **Action:** Enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]` if prompted, click "Keep Agents"
 - **Goal:** Team deleted via DeleteTeam 8-gate pipeline (governance password verified, agents revert to AUTONOMOUS, transfers cancelled, team data files deleted)
 - **Creates:** nothing
 - **Modifies:** Teams registry (team removed), agent titles (all -> AUTONOMOUS), plugins stripped
@@ -570,7 +570,7 @@ author: AI Maestro Team
 - **Verify:** Dialog visible. Screenshot: SCEN-005/S064-title-dialog.png
 
 #### S065: Change title to AUTONOMOUS (remove MANAGER)
-- **Action:** Select AUTONOMOUS, click Confirm, enter governance password `mYkri1-xoxrap-gogtan`, submit
+- **Action:** Select AUTONOMOUS, click Confirm, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]`, submit
 - **Goal:** MANAGER title removed, agent becomes AUTONOMOUS. Blocking cascade triggers (R9.8).
 - **Creates:** nothing
 - **Modifies:** Agent title (-> AUTONOMOUS), governance state (hasManager: false), all teams blocked, team agents hibernated
@@ -619,19 +619,19 @@ author: AI Maestro Team
 > **NEVER use bash to delete agent folders or kill tmux sessions. That is a Rule 6 violation.**
 
 #### S070: Re-assign MANAGER to unblock teams for cleanup
-- **Action:** Open title dialog for `scen-test-manager`, select MANAGER, enter governance password `mYkri1-xoxrap-gogtan`, confirm
+- **Action:** Open title dialog for `scen-test-manager`, select MANAGER, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]`, confirm
 - **Goal:** MANAGER restored so teams can be deleted
 - **Removes:** nothing
 - **Verify:** `GET /api/governance` shows `hasManager: true`. Screenshot: SCEN-005/S070-manager-restored.png
 
 #### S071: Delete team `scen-test-blocking-team` with "Delete Agents Too"
-- **Action:** Navigate to Teams tab, click delete on `scen-test-blocking-team`. Delete -> password `mYkri1-xoxrap-gogtan` -> "Delete Agents Too".
+- **Action:** Navigate to Teams tab, click delete on `scen-test-blocking-team`. Delete -> password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]` -> "Delete Agents Too".
 - **Goal:** Team AND all its agents deleted
 - **Removes:** Team, auto-COS, any members
 - **Verify:** Team gone from `GET /api/teams`. Screenshot: SCEN-005/S071-blocking-team-deleted.png
 
 #### S072: Remove MANAGER title from `scen-test-manager`
-- **Action:** Open title dialog, select AUTONOMOUS, enter governance password `mYkri1-xoxrap-gogtan`, confirm
+- **Action:** Open title dialog, select AUTONOMOUS, enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: fdfb5581-e24e-4154-b0d6-1a346f67d397]`, confirm
 - **Goal:** No MANAGER on host
 - **Removes:** MANAGER title
 - **Verify:** `GET /api/governance` shows `hasManager: false`. Screenshot: SCEN-005/S072-no-manager.png

@@ -48,7 +48,7 @@ prerequisites:
   - Internet access for cloning marketplace from GitHub
   - "'which gh && gh auth status' succeeds"
   - Marketplace used for testing: https://github.com/cblecker/claude-plugins
-governance_password: "mYkri1-xoxrap-gogtan"
+governance_password: "[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7c9e6290-7ffe-4013-b9af-d2fd41b40a92]"
 rewipe-list:
   - ~/.aimaestro/governance.json
   - ~/.aimaestro/agents/registry.json
@@ -81,7 +81,7 @@ commit: TBD
 
 ### S003: Navigate to login + authenticate
 - **Action:** `navigate_page` to `http://localhost:23000/`, enter governance
-  password `mYkri1-xoxrap-gogtan`, click Login.
+  password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7c9e6290-7ffe-4013-b9af-d2fd41b40a92]`, click Login.
 - **Goal:** Dashboard loads with the logged-in user.
 - **Creates:** `aim_session` cookie
 - **Modifies:** in-memory session map
@@ -226,7 +226,7 @@ commit: TBD
 ### S017: Uninstall the test plugin (Rule 12 sudo password)
 - **Action:** Click Uninstall on the test plugin. When the sudo password
   modal appears (Rule 12 — DELETE /api/agents/role-plugins/install is
-  classified strict), enter governance password `mYkri1-xoxrap-gogtan`
+  classified strict), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7c9e6290-7ffe-4013-b9af-d2fd41b40a92]`
   and click Confirm. Then confirm the uninstall dialog.
 - **Goal:** Plugin removed from user settings + cache cleaned.
 - **Removes:** The installed plugin
@@ -237,7 +237,7 @@ commit: TBD
 - **Action:** Switch to Marketplaces subtab. Click Remove on the
   `claude-plugins` marketplace card. When the sudo password modal
   appears (Rule 12 — DELETE /api/settings/marketplaces is classified
-  strict), enter governance password `mYkri1-xoxrap-gogtan` and click
+  strict), enter governance password `[REDACTED-BY-SECRET-SHIELD. Type: assignment. ID: 7c9e6290-7ffe-4013-b9af-d2fd41b40a92]` and click
   Confirm. Then confirm the removal dialog.
 - **Goal:** Marketplace unregistered from Claude CLI + cache removed.
   Per commit a2f90e0e, `DELETE /api/settings/marketplaces` now routes

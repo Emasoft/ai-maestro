@@ -1,0 +1,58 @@
+[
+  {
+    "angle": "REUSE",
+    "file": "services/plugin-storage-service.ts",
+    "line": 987,
+    "summary": "New readRoleClientMarketplacePlugins/ensureRoleClientMarketplace/updateRoleClientMarketplaceManifest (TRDD-YFCNYVYB, lines 987-1069) are near byte-for-byte copies of the pre-existing readCustomClientMarketplacePlugins/ensureCustomClientMarketplace/updateCustomClientMarketplaceManifest (lines 833-965). Both trios read/seed/update a per-client marketplace.json via getRoleMarketplacePathForClient vs getCustomMarketplacePathForClient (both already imported before this wave) and differ only in the marketplace-name string used (bare LOCAL_MARKETPLACE_NAME vs `${CUSTOM_MARKETPLACE_NAME}-${targetClient}`). The new function's own doc comment admits it 'Mirrors the custom-client helpers above'.",
+    "failure_scenario": "~85 lines of manifest read/parse/seed/write logic now exist twice. A future fix to the manifest-parsing edge cases (e.g. the Claude-string-vs-Codex-object `source` field handling, or a new client's manifest shape) has to be applied in both readCustomClientMarketplacePlugins and readRoleClientMarketplacePlugins — whoever fixes one and forgets the other reintroduces the bug for either every ROLE-plugin conversion or every CUSTOM-plugin conversion, and nothing in the type system or tests forces the second edit."
+  },
+  {
+    "angle": "REUSE",
+    "file": "scripts/amp-name-resolve.sh",
+    "line": 32,
+    "summary": "New `_amp_resolve_name_to_id` (TRDD-VGTXJTZ3) reimplements the same jq-based case-insensitive name->UUID lookup over ~/.agent-messaging/agents/.index.json that scripts/amp-helper.sh's `_index_lookup` (amp-helper.sh:115-130) already provides. The file's own header comment justifies the split on a real pre-source ordering constraint (amp-name-resolve.sh is sourced before amp-helper.sh so CLAUDE_AGENT_ID can be set pre-source), but that only explains why the CALL SITE must be separate, not why the ~15-line jq lookup body itself was retyped instead of factored into a small function-only file both scripts source before the resolution block runs.",
+    "failure_scenario": ".index.json's schema or the case-insensitivity rule changes (e.g. a future multi-tenant key format); amp-helper.sh's `_index_lookup` gets updated (its stricter/looser fallback tweaked) but amp-name-resolve.sh's independent copy — deliberately written STRICTER (rejects ambiguous matches instead of silently picking the first) — silently keeps the old behavior, so `--name` resolution and the internal env-var resolution path diverge on the exact same input for scripts sourcing both files."
+  },
+  {
+    "angle": "REUSE",
+    "file": "contexts/SudoContext.tsx",
+    "line": 76,
+    "summary": "The new op/subject-mismatch toast (TRDD-HZDD1CUD, lines 76-84 state + ~206-221 render) hand-rolls yet another `useState<string|null>` + `useEffect(() => setTimeout(dismiss, N))` + dismiss-button toast, the same shape already implemented independently in components/settings/SecuritySection.tsx (`toast` state, `setTimeout(() => setToast(null), 4000)`) and duplicated again across AgentProfilePanel.tsx, MessageCenter.tsx, MobileMessageCenter.tsx, TeamOverviewSection.tsx, ClientSection.tsx. No shared useToast()/ToastProvider hook exists anywhere in the codebase for any of these ~6+ call sites to share.",
+    "failure_scenario": "Each toast reimplementation picks its own auto-dismiss duration (4000ms in SecuritySection vs 8000ms here) and its own markup/positioning, so toasts stack inconsistently if two fire at once (e.g. a sudo-mismatch toast and a save-success toast in the same view) and a future a11y/consistency fix (focus management, stacking order, animation) has to be hand-applied to every one of the 6+ copies instead of one hook."
+  },
+  {
+    "angle": "SIMPLIFICATION",
+    "file": "app/api/settings/marketplaces/route.ts",
+    "line": 10,
+    "summary": "Diagnostics-flagged dead code sitting in the file wave W6 (local-dir marketplaces, TRDD-4IYPNZWT) heavily modified: `mkdir` import (line 10) has zero call sites in the file; `LOCAL_MARKETPLACE_NAME` import (line 15) is referenced nowhere but its own import line; the `rmTargetPath` local (declared line 699, assigned per-case in the elementType switch at lines 700-707) is never read afterward — the actual removal switch a few lines below (712-753) re-derives each path independently (e.g. `join(HOME,'.claude','skills',elementName)`) instead of using it; `setPluginEnabled` (defined line 1649) has zero call sites anywhere in the file. None of these specific lines were touched by this diff range (verified via `git diff 81eb6135..HEAD` — no `+` on any of them), so they pre-date the wave, but the wave added +72/-x lines to this exact file without removing them.",
+    "failure_scenario": "A reader following `rmTargetPath`'s assignment in the first switch statement reasonably assumes it feeds the removal logic below and wastes time cross-referencing two switch statements that turn out to be independent; a future contributor extending remove-element support copies the rmTargetPath pattern (since it looks load-bearing) instead of the actually-used inline `join()` calls, and setPluginEnabled/mkdir/LOCAL_MARKETPLACE_NAME linger as false leads for anyone grepping this file for 'where do we set plugin enabled state' or 'where do we create the local-dir marketplace folder'."
+  },
+  {
+    "angle": "SIMPLIFICATION",
+    "file": "services/sessions-service.ts",
+    "line": 32,
+    "summary": "Diagnostics-flagged dead imports in a file this wave changed by 107 lines (TRDD-13MZ7EFO registry reconcile + TRDD-I75EMTK0 ensureCorePluginInstalled wiring): `getSelfHostId` (imported line 32 from '@/lib/hosts-config') has zero call sites in the file; `execAsync` (`const execAsync = promisify(exec)`, line 45) has zero call sites — its only other appearance is inside a comment at line 343 ('SVC2-MIN-03: was previously execAsync(...)') documenting that the code it used to power was already refactored away. Neither line was added by this diff range (pre-existing), but the wave touched this same file extensively without removing them.",
+    "failure_scenario": "The `exec`/`promisify` import and the unused `getSelfHostId` stay in every bundle and every future reader's mental model of the file's dependencies ('this file shells out via execAsync' and 'this file needs to know its own host id') even though neither claim is true anymore, adding noise exactly where TRDD-13MZ7EFO's new reconcileRegistrySessions logic needs the reader's full attention to reason about the registry/tmux reconciliation this wave introduced."
+  },
+  {
+    "angle": "EFFICIENCY",
+    "file": "services/element-management-service.ts",
+    "line": 2195,
+    "summary": "TRDD-AOFL94O3's new Gate 8b (COS self-demotion guard) moved the `loadTeams()` call and the `allTeamsG8.find(...)` membership lookup OUT of the `if (newTitle && SINGLETON_TEAM_TITLES.has(newTitle))` branch so it now runs UNCONDITIONALLY on every ChangeTitle invocation (lines 2195-2197), instead of only for orchestrator/architect/integrator target titles as before. lib/team-registry.ts's loadTeams() has NO mtime-based cache (unlike lib/agent-registry.ts's loadAgents(), which skips the re-read+parse when the file's mtime is unchanged) — every call does a synchronous fs.readFileSync + JSON.parse of teams.json plus an O(n) migration-scan loop over every team.",
+    "failure_scenario": "Every ChangeTitle call that has nothing to do with team membership at all (e.g. MANAGER<->AUTONOMOUS, MAINTAINER title edits, or any title change for an agent that isn't on any team) now pays a full uncached teams.json disk read + parse + per-team migration scan it never paid before, purely so Gate 8b can check `memberTeamG8.chiefOfStaffId === agentId` — a check that is only ever true for a small subset of agents and could instead be reached by keeping the load conditional on 'agent belongs to some team' (cheap membership index) rather than 'newTitle is a singleton team title'."
+  },
+  {
+    "angle": "ALTITUDE",
+    "file": "lib/sudo-guard.ts",
+    "line": 240,
+    "summary": "STRICT_AGENT_RULES (lines 240-259) is a hand-maintained map keyed by literal `'METHOD /path/template'` strings that must independently agree with (a) security-registry.json's own strict-route classification, (b) the exact pathTemplate string literal each route handler passes to requireSudoToken(request, method, template), and (c) STRICT_ROUTE_TO_PORTFOLIO_OP's own separate map. This wave's own comments document that this exact 4-way string-duplication has ALREADY caused two production-class bugs it had to patch with fixes layered on top rather than removing the duplication: TRDD-XTIOLWJH added `findBestMatch`/`wildcardCount` (security-registry.ts:24,82) to disambiguate a sudo token minted for `/api/agents/role-plugins` normalizing to the wrong `/api/agents/[id]` template, and TRDD-HZDD1CUD (lib/sudo-fetch.ts) added a whole new SudoRetryRejected error class + UI toast (see the REUSE toast finding above) purely to surface the SAME class of op-binding mismatch to the user instead of silently reverting.",
+    "failure_scenario": "Every new strict route (this wave alone added 'POST /api/agents/[id]/ensure-core' at line 245 and 'POST /api/teams' at line 258) requires a human to correctly retype the identical path template in 3-4 separate files by hand; a single typo or an unnoticed wildcard-specificity collision (the exact TRDD-XTIOLWJH bug) 403s a legitimate user action with sudo_operation_mismatch, and the fix each time has been another band-aid (specificity scoring, a retry-rejection toast) rather than deriving the rule set from Next.js's own route registration so the template can never drift from the actual handler."
+  },
+  {
+    "angle": "ALTITUDE",
+    "file": "app/api/settings/marketplaces/route.ts",
+    "line": 1350,
+    "summary": "New handleAddMarketplaceFromPath (TRDD-4IYPNZWT, lines 1350-1370ish) calls the CreateMarketplace gateway pipeline and then does its OWN raw `readJsonSafe(SETTINGS_PATH)` + mutate `extraKnownMarketplaces` + `writeFile` to register the local-path source — continuing this same file's pre-existing pattern where handleInstall, handleUninstall, handleDeleteMarketplace and handleUpdateMarketplace each independently patch settings.json 'below the AIO line' after calling their respective pipeline function, because none of CreateMarketplace/DeleteMarketplace/UpdateMarketplace own their own settings.json registration end-to-end.",
+    "failure_scenario": "A 4th call site now has to remember the exact `extraKnownMarketplaces[name] = { source: {...} }` shape (here `{source:'local',path}` vs the git-clone path's `{source:'github',repo}` vs the reverse-lookup fallback shape resolveCliMarketplaceName reads from `known_marketplaces.json`); a future change to how Claude CLI stores marketplace source info requires hunting down and updating every one of these independent raw-write call sites in this one file instead of one place inside the CreateMarketplace pipeline, and a missed one produces the exact orphaned-extraKnownMarketplaces-key class of bug this file's own comments (BUG-MKTNAME-001, SCEN-019 BUG-002/BUG-003) already document happening from this pattern."
+  }
+]

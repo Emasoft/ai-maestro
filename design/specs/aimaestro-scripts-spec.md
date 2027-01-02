@@ -816,7 +816,7 @@ Install (the USER's own ~/.claude/settings.json — this script never edits it):
 With no inner command it runs in CAPTURE-ONLY mode: it ingests and prints
 nothing, which is the correct behaviour for a user who has no status bar yet.
 
-── THE FOUR PROPERTIES THIS SCRIPT EXISTS TO GUARANTEE ─────────────────────
+── THE FIVE PROPERTIES THIS SCRIPT EXISTS TO GUARANTEE ─────────────────────
 
 1. NOTHING EXTRA ON STDOUT, EVER. Stray output corrupts the user's status bar.
    Our own diagnostics go to stderr, and only under AIMAESTRO_STATUSLINE_DEBUG.
@@ -836,9 +836,24 @@ nothing, which is the correct behaviour for a user who has no status bar yet.
    replayed by redirect, never through a shell variable — command substitution
    strips trailing newlines, and this payload is not ours to alter.
 
+5. NOTHING IS LEFT BEHIND WHEN THE CAPTURE IS CANCELLED (TRDD-4BMUJT4Z).
+   Cancellation is ROUTINE — it is what the 300ms debounce is for — and before
+   this property the cancelled path left two things behind, every tick, on
+   every machine with the status line installed:
+     (a) the already-forked ingest tree, orphaned to launchd (ppid 1) with
+         nothing left to reap it — MEASURED on the reporting host: 19-30 live
+         copies, each with a detached ingest + curl grandchild, and the curl
+         grandchild is the actual network POST, so every refresh left a
+         detached POST running;
+     (b) the payload temp file, because the EXIT trap cannot run on SIGKILL.
+   The ingest is now forked into its OWN process group and killed on the
+   cancel path, and a LEASE lets a later run reclaim what a SIGKILL left.
+   The measurements are at each site below.
+
 Environment:
-  AIMAESTRO_STATUSLINE_CLI    override the path to aimaestro-statusline.sh
-  AIMAESTRO_STATUSLINE_DEBUG  print diagnostics to stderr (off by default)
+  AIMAESTRO_STATUSLINE_CLI         override the path to aimaestro-statusline.sh
+  AIMAESTRO_STATUSLINE_DEBUG       print diagnostics to stderr (off by default)
+  AIMAESTRO_STATUSLINE_LEASE_DIR   override the directory the lease lives in
 ```
 
 ---

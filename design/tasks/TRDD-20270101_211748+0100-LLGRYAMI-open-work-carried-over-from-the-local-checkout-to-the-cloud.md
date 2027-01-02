@@ -4,7 +4,7 @@ title: Open work carried over from the local checkout to the cloud
 column: todo
 status: tasked
 created: 2027-01-01T21:17:48+0100
-updated: 2027-01-02T01:23:44+0100
+updated: 2027-01-02T01:45:51+0100
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -23,12 +23,12 @@ approval-datetime: 2027-01-01T21:17:48+0100
 
 ## Problem
 
-The local checkout was deleted on 2027-01-01 when the project moved to the cloud. This card lists what was still open, and where the material that lived outside git went.
+The local checkout was deleted in January 2027, when the project moved to the cloud. This card lists what was still open, and where the material that lived outside git went.
 
 ## Where things are
 
 - `governance-rules` on the fork holds all tracked work.
-- The private repository `Emasoft/ai-maestro-archive` is the place for what is not public: local task cards and memory notes, reports that some cards cite by the same path, patches of old local branches and stashes, some helper scripts (the ones the code scanner refused were left out) and the original artwork. Its README lists the folders. Two old branches with unmerged work are on the fork: w4mtw35a-identity-seal (TRDD-W4MTW35A) and f1sl03ck-portfolio-flip (TRDD-F1SL03CK). Chat history, logs and builds were discarded.
+- The private repository `Emasoft/ai-maestro-archive` is the place for what is not public: local task cards and memory notes, reports that some cards cite by the same path, patches of old local branches and stashes, some helper scripts (the ones the code scanner refused were left out) and the original artwork. Its README lists the folders. Two old branches with unmerged work are on the fork: w4mtw35a-identity-seal (TRDD-W4MTW35A) and f1sl03ck-portfolio-flip (TRDD-F1SL03CK). Chat history, logs and builds were discarded. On 2027-01-02 this repository was still empty: the files were in /tmp/aim-sel-private on the old Mac (commit aa872b6679b85332f7a44b95dfa051f8366fa3a6, 1,426 files) and the owner had to upload them. If the repository is empty, they were not saved.
 - The notes and reports that open cards, specs or code refer to are tracked in their own `*_dev` folders.
 
 ## Open work
@@ -37,6 +37,7 @@ The local checkout was deleted on 2027-01-01 when the project moved to the cloud
 2. TRDD-2PFVKO7P: item A7 is fixed in 05af74b14 but was not built or deployed. The reader in getConversationMessages has no test of its own. Item A1 is filed as ai-maestro-janitor#473, ai-maestro-assistant-manager-agent#42 and ai-maestro-integrator-agent#29. The other items of TRDD-LJL6YUZ4 wait for the user.
 3. The pre-commit hook in .githooks runs only the address check. The owner should decide whether it also runs the janitor secret shield.
 4. First start on the cloud machine. (a) Allow npm install scripts: with `ignore-scripts=true` node-pty and better-sqlite3 have no compiled file and the server stops at `Cannot find module ../build/Release/pty.node`. (b) Start in the normal mode once, because headless mode has no setup routes (they answer 404). (c) The dashboard asks for a code; on a server read it from `~/.aimaestro/setup-code.txt` (valid 5 minutes). (d) Only localhost and Tailscale addresses are accepted. Tested on 2027-01-02 on macOS at the code of aeee75a3e, with an empty home and no Claude CLI: `~/.aimaestro` and `~/agents` were created, and the dashboard, first password, login and empty agent, session and team lists answered 200. That test used compiled node-pty and better-sqlite3 files copied from another install, and it was not run on Linux.
+5. The startup fix aeee75a3e (server.mjs and lib/startup-marketplaces.mjs) was pushed without a new run of the full test suite. Item 1 describes an earlier commit.
 
 ## Acceptance
 

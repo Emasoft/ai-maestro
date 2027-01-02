@@ -1788,6 +1788,18 @@ async function startServer(handleRequest) {
       console.error('[Startup] Manager gate check failed:', error)
     }
 
+    // Recreate ~/agents/ and its plugin containers when missing (fresh clone, deleted folder).
+    // Before the marketplace registration, which needs them, and outside its try block, so a
+    // host without the Claude CLI gets the folder too.
+    try {
+      const { homedir } = await import('os')
+      const { ensureLocalPluginContainers } = await import('./lib/startup-marketplaces.mjs')
+      const created = ensureLocalPluginContainers(homedir())
+      if (created.length > 0) console.log(`[Startup] Created ${created.length} plugin container manifest(s) under ~/agents/`)
+    } catch (error) {
+      console.error('[Startup] Could not create the plugin containers under ~/agents/:', error)
+    }
+
     // R17.17: Disable ai-maestro-plugin at USER scope if found.
     // User-scope installation would make the plugin load in ALL Claude projects on
     // this host, not just AI Maestro agents. It must be local-scope only. This is

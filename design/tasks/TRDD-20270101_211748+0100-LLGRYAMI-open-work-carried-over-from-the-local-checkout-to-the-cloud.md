@@ -4,7 +4,7 @@ title: Open work carried over from the local checkout to the cloud
 column: todo
 status: tasked
 created: 2027-01-01T21:17:48+0100
-updated: 2027-01-01T21:17:48+0100
+updated: 2027-01-02T01:23:44+0100
 current-owner: main-agent@ai-maestro
 created-by: main-agent@ai-maestro
 task-type: infra
@@ -36,6 +36,7 @@ The local checkout was deleted on 2027-01-01 when the project moved to the cloud
 1. Full test run of 2027-01-01 at 031e7e846: 62 tests failed in 20 files and 8,356 passed, plus one file in tests/services that timed out in its setup hook. No earlier run was compared, so it is not known which failures are new. Most are in the trddgrep and pillar CLI tests (trddgrep-archive-verb, trddgrep-new-and-move, pillar-cli-e2e, pillar-design-root). Several jobs ran on the machine at the same time, so some may be timeouts.
 2. TRDD-2PFVKO7P: item A7 is fixed in 05af74b14 but was not built or deployed. The reader in getConversationMessages has no test of its own. Item A1 is filed as ai-maestro-janitor#473, ai-maestro-assistant-manager-agent#42 and ai-maestro-integrator-agent#29. The other items of TRDD-LJL6YUZ4 wait for the user.
 3. The pre-commit hook in .githooks runs only the address check. The owner should decide whether it also runs the janitor secret shield.
+4. First start on the cloud machine. (a) Allow npm install scripts: with `ignore-scripts=true` node-pty and better-sqlite3 have no compiled file and the server stops at `Cannot find module ../build/Release/pty.node`. (b) Start in the normal mode once, because headless mode has no setup routes (they answer 404). (c) The dashboard asks for a code; on a server read it from `~/.aimaestro/setup-code.txt` (valid 5 minutes). (d) Only localhost and Tailscale addresses are accepted. Tested on 2027-01-02 on macOS at the code of aeee75a3e, with an empty home and no Claude CLI: `~/.aimaestro` and `~/agents` were created, and the dashboard, first password, login and empty agent, session and team lists answered 200. That test used compiled node-pty and better-sqlite3 files copied from another install, and it was not run on Linux.
 
 ## Acceptance
 
